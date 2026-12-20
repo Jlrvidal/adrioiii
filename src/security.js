@@ -36,7 +36,7 @@ export function security(api, canEnroll) {
     if (pending && id) await mfa.unenroll({ factorId: id }).catch(() => {})
     else if (id) await api.auth.signOut({ scope: 'local' })
   }
-  $('cancelCode').onclick = cancel
+  $('dismissCode').onclick = $('cancelCode').onclick = cancel
   dialog.oncancel = (e) => {
     e.preventDefault()
     cancel()

@@ -12,17 +12,18 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=3.5.0'
-import { security } from './security.js?v=3.5.0'
-import { backup } from './backup.js?v=3.5.0'
+import { administration, panel } from './admin.js?v=3.6.0'
+import { security } from './security.js?v=3.6.0'
+import { backup } from './backup.js?v=3.6.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=3.5.0'
-import { renderChart, element } from './chart.js?v=3.5.0'
-import { diary } from './diary.js?v=3.5.0'
-import { album, comments } from './album.js?v=3.5.0'
-import { moderation } from './moderation.js?v=3.5.0'
-import { overview, phaseDetail } from './overview.js?v=3.5.0'
-import { news } from './news.js?v=3.5.0'
+import { ScheduleStore } from './sync.js?v=3.6.0'
+import { renderChart, element } from './chart.js?v=3.6.0'
+import { diary } from './diary.js?v=3.6.0'
+import { album, comments } from './album.js?v=3.6.0'
+import { moderation } from './moderation.js?v=3.6.0'
+import { overview, phaseDetail } from './overview.js?v=3.6.0'
+import { news } from './news.js?v=3.6.0'
+import { planning } from './planning.js?v=3.6.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news()
@@ -34,6 +35,18 @@ phone.onchange = () => {
   extrasChanged()
 }
 scale.onchange = extrasChanged
+const explorer = planning((value) => {
+  scale.value = value
+  extrasChanged()
+})
+$('phaseDialog').addEventListener(
+  'click',
+  (e) => {
+    if (e.target.closest('.phasePhotos')) explorer.close()
+  },
+  true,
+)
+$('quickReview').addEventListener('click', explorer.close, true)
 const sections = [...document.querySelectorAll('.navlinks a')].map((link) => [
   link,
   document.querySelector(link.hash),
@@ -49,6 +62,9 @@ function currentSection() {
         : sections.findLast(
             ([, section]) => section.getBoundingClientRect().top <= edge,
           )
+  const nav = document.querySelector('.navlinks')
+  nav.style.setProperty('--current', Math.max(0, sections.indexOf(active)))
+  nav.classList.toggle('hasCurrent', !!active)
   for (const [link] of sections) {
     if (link === active?.[0]) link.setAttribute('aria-current', 'location')
     else link.removeAttribute('aria-current')
@@ -57,6 +73,16 @@ function currentSection() {
 window.addEventListener('scroll', currentSection, { passive: true })
 window.addEventListener('resize', currentSection)
 currentSection()
+if ('IntersectionObserver' in window) {
+  const reveal = new IntersectionObserver((entries) => {
+    for (const entry of entries)
+      if (entry.isIntersecting) {
+        entry.target.classList.add('revealed')
+        reveal.unobserve(entry.target)
+      }
+  })
+  for (const [, section] of sections) reveal.observe(section)
+}
 const requestedScenario = new URL(location.href).searchParams.get('escenario')
 let mode = requestedScenario === 'optimista' ? 'optimista' : 'pesimista'
 let visitorPreview = false,
@@ -274,16 +300,26 @@ function render() {
     )
     renderChart($('chart'), state, mode, now, enabled && !compare, {
       scale: scale.value,
-      center: centerToday,
+      center: explorer.center,
       photoDays: gallery?.dates() ?? [],
-      openMonth: gallery?.openMonth,
+      openMonth: explorer.openMonth,
+      jump: explorer.jump,
       compare,
-      detail,
+      detail: explorer.selectPhase,
       lock: (v) => {
         store.editing = v
       },
       commit: safe(commit),
       warn,
+    })
+    explorer.update({
+      state,
+      mode,
+      now,
+      compare,
+      gallery,
+      detail,
+      canSync: !store?.draft || visitorPreview,
     })
     manual(state, enabled && !compare)
     lastState = state
@@ -305,6 +341,17 @@ for (const m of [...Object.keys(scenarioNames), 'comparar'])
     mode = compare ? 'pesimista' : m
     extraVersion++
     render()
+    if (animate && compare)
+      for (const bar of document.querySelectorAll('#chart .secondBar')) {
+        const first = bar.previousElementSibling
+        bar.animate(
+          [
+            { left: first.style.left, width: first.style.width, opacity: 0 },
+            { left: bar.style.left, width: bar.style.width, opacity: 0.9 },
+          ],
+          { duration: 420, easing: 'ease-out' },
+        )
+      }
     if (animate)
       bars().forEach((bar, i) => {
         const { style } = bar
@@ -346,17 +393,6 @@ $('returnEdit').onclick = () => {
   extraVersion++
   render()
   $('admin').scrollIntoView()
-}
-$('goToday').onclick = centerToday
-function centerToday() {
-  const pane = document.querySelector('.scroll'),
-    marker = document.querySelector('.todayline'),
-    label = document.querySelector('.caption')
-  if (marker)
-    pane.scrollLeft +=
-      marker.getBoundingClientRect().left -
-      pane.getBoundingClientRect().left -
-      (pane.clientWidth + label.clientWidth) / 2
 }
 try {
   api = connect(window.ADRIO, window.supabase)
@@ -669,7 +705,6 @@ $('history').onclick = safe(async () => {
   if (!rows.length) $('list').textContent = 'Sin versiones anteriores.'
   $('versions').showModal()
 })
-$('close').onclick = () => $('versions').close()
 
 if (!api && !window.ADRIO)
   window.addEventListener('online', () => location.reload(), { once: true })

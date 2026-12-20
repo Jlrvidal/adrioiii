@@ -1,6 +1,7 @@
+import { illustratePhase } from './planning.js?v=3.6.0'
 import { delivery, format, phases, scenarioNames } from './schedule.js'
 import { descriptions, guides, icon, day } from './phases.js'
-import { element as el, comparison } from './chart.js?v=3.5.0'
+import { element as el, comparison } from './chart.js?v=3.6.0'
 const $ = (id) => document.getElementById(id)
 function list(title, items, cls) {
   const box = el('section', '', 'phaseGuide ' + cls),
@@ -9,8 +10,30 @@ function list(title, items, cls) {
   box.append(el('h3', title), ul)
   return box
 }
+export function elapsedPercent(plan, now) {
+  const first = plan[0].s,
+    last = delivery(plan)
+  return Math.max(
+    0,
+    Math.min(100, Math.floor((100 * (now - first)) / (last - first))),
+  )
+}
+export function remaining(end, now) {
+  const months = end - Math.floor(now)
+  if (months < 0) return 'Fecha prevista superada'
+  if (!months) return 'Este mes'
+  const y = Math.floor(months / 12),
+    m = months % 12
+  const parts = []
+  if (y) parts.push(y + (y === 1 ? ' año' : ' años'))
+  if (m) parts.push(m + (m === 1 ? ' mes' : ' meses'))
+  return 'En ' + parts.join(' y ')
+}
 export function overview(state, mode, now, known, entries, photos, compare) {
   const actual = state.completed.filter(Boolean).length
+  const elapsed = elapsedPercent(state.plans.pesimista, now)
+  $('elapsedArc').setAttribute('stroke-dashoffset', 100 - elapsed)
+  $('elapsedPercent').textContent = elapsed + '%'
   $('count').textContent = known ? actual + ' de 7' : 'Sin datos'
   // Una marca por fase, rellena cuando su hito está confirmado.
   $('countBar').replaceChildren(
@@ -28,9 +51,22 @@ export function overview(state, mode, now, known, entries, photos, compare) {
     ['optimista', 'early'],
   ]) {
     const end = delivery(state.plans[scenario])
-    $(id).textContent = format(end)
-    $(id + 'Delta').textContent =
-      Math.max(0, Math.ceil(end - now)) + ' meses restantes'
+    const next = format(end)
+    if ($(id).textContent !== next) {
+      if (
+        $(id).textContent &&
+        matchMedia('(prefers-reduced-motion:no-preference)').matches
+      )
+        $(id).animate(
+          [
+            { opacity: 0.4, transform: 'translateY(4px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 300 },
+        )
+      $(id).textContent = next
+    }
+    $(id + 'Delta').textContent = remaining(end, now)
   }
   function detail(i) {
     phaseDetail(i, state, mode, entries, photos, compare)
@@ -41,10 +77,10 @@ export function overview(state, mode, now, known, entries, photos, compare) {
 export function phaseDetail(i, state, mode, entries, photos, compare = false) {
   const p = state.plans[mode][i],
     box = $('phaseBody')
+  $('phaseDialogTitle').textContent = phases[i][1]
   box.replaceChildren(
     icon(i),
     el('small', descriptions[i][0]),
-    el('h2', phases[i][1]),
     el('p', descriptions[i][2], 'phaseLead'),
     el(
       'p',
@@ -121,7 +157,7 @@ export function phaseDetail(i, state, mode, entries, photos, compare = false) {
       'phaseDisclaimer',
     ),
   )
+  illustratePhase(i)
   $('phaseDialog').showModal()
-  // showModal enfoca «Cerrar», al final: volver al principio de la explicación.
   $('phaseDialog').scrollTop = 0
 }

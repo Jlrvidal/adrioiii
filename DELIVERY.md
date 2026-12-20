@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.6
+
+The interactive calendar shows a model for each selected scenario, links to monthly photographs and supports full screen and touch zoom. Compare both models at the same date. The time indicator follows the published Realista schedule for visitors. Confirmed milestones remain separate. Dialogs keep their close control visible while scrolling, including in the photo viewer. Read-only dialogs support native light dismissal where available.
+
+Deploy the static site and service worker 3.6.0 together. No Supabase migration, permission change or new endpoint is required. Restore the static files from `0c0628c` to return to 3.5.
+
 ## Version 3.5
 
 The cover uses elapsed time in each phase of the published Realista schedule to illustrate concurrent construction. It offers manual playback, a date slider, a link to the selected month's photos, rotation, selectable parts and theme-dependent lighting. The illustration has no effect on confirmed milestones. No new dependencies, permissions, Supabase calls or migrations are required.

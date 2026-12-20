@@ -1,5 +1,5 @@
 import { day } from './phases.js'
-import { simulation } from './simulation.js?v=3.5.0'
+import { simulation } from './simulation.js?v=3.6.0'
 
 const $ = (id) => document.getElementById(id)
 export function cover(source, archive, key, chooseDay, openPhase, openMonth) {
@@ -179,5 +179,5 @@ export function cover(source, archive, key, chooseDay, openPhase, openMonth) {
     if (current && !photos.some((r) => key(r) === key(current))) showDrawing()
     showPhoto()
   }
-  return { updatePhotos, updatePlan: model.updatePlan }
+  return { updatePhotos, updatePlan: model.updatePlan, setTime: model.setTime }
 }

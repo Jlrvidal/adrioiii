@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { readFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
-import { defaults, phases, edit } from '../src/schedule.js'
+import { defaults, phases, edit, monthISO, offsetOf } from '../src/schedule.js'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const root = new URL('../', import.meta.url)
 const server = createServer(async (req, res) => {
@@ -820,6 +820,22 @@ try {
   await page.locator('#periodPhotos').waitFor()
   await page.evaluate(() => window.scrollTo(0, 0))
   await shot('month-link')
+  const calendar = page.locator('#calendario')
+  const showCalendar = () =>
+    calendar.evaluate((el) =>
+      el.scrollIntoView({ block: 'start', behavior: 'instant' }),
+    )
+  await showCalendar()
+  await page.locator('#monthPeek img[src]').waitFor()
+  await page.locator('#expandCalendar').click()
+  await page.locator('#calendario.expanded').waitFor()
+  await page.locator('#monthPeek').click()
+  await page.waitForFunction(
+    () =>
+      !document.fullscreenElement &&
+      !document.body.classList.contains('calendarOpen'),
+  )
+  assert.equal(await page.locator('#albumDate').inputValue(), '2026-12')
   await page.locator('#periodPhotos').click()
   assert.equal(await page.locator('#albumDate').inputValue(), '2026-12')
   await seek(1)
@@ -872,6 +888,30 @@ try {
       assert.ok(await page.locator('#chart .bar').first().isVisible())
       await page.locator('#chart').scrollIntoViewIfNeeded()
       await shot('mobile-calendar')
+      const zoom = await page.context().newCDPSession(page)
+      await zoom.send('Emulation.setTouchEmulationEnabled', {
+        enabled: true,
+        maxTouchPoints: 2,
+      })
+      const grid = await page.locator('.scroll').boundingBox()
+      const yZoom = grid.y + grid.height / 2
+      for (const [type, span] of [
+        ['touchStart', 25],
+        ['touchMove', 65],
+        ['touchEnd', 0],
+      ]) {
+        await zoom.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: span
+            ? [
+                { x: 236 - span, y: yZoom, id: 0 },
+                { x: 236 + span, y: yZoom, id: 1 },
+              ]
+            : [],
+        })
+      }
+      await zoom.detach()
+      assert.equal(await page.locator('#scale').inputValue(), '1')
       await page.locator('#scale').selectOption('12')
       assert.equal(await page.locator('.months').isVisible(), false)
       await page.locator('#scale').selectOption('1')
@@ -886,7 +926,21 @@ try {
       await shot('mobile-list')
       await page.locator('#compactList button').first().click()
       await page.locator('#phaseDialog[open] .phaseWhen strong').waitFor()
-      await page.locator('#phaseDialog form button').click()
+      const popup = page.locator('#phaseDialog')
+      const closePhase = popup.getByRole('button', {
+        name: 'Cerrar',
+        exact: true,
+      })
+      const initialClose = await closePhase.boundingBox()
+      await popup.evaluate((el) => (el.scrollTop = el.scrollHeight))
+      assert.ok(await popup.evaluate((el) => el.scrollTop > 0))
+      assert.ok(initialClose.width >= 44 && initialClose.height >= 44)
+      assert.ok(
+        Math.abs((await closePhase.boundingBox()).y - initialClose.y) < 1,
+      )
+      await shot('mobile-close')
+      await closePhase.click()
+      assert.ok(await popup.isHidden())
       await page.locator('.navlinks [href="#album"]').click()
       await page.locator('.navlinks [href="#album"][aria-current]').waitFor()
       await page.locator('.navlinks [href="#calendario"]').click()
@@ -896,6 +950,66 @@ try {
   await page.reload()
   await page.locator('#theme').selectOption('light')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page
+    .locator('#status')
+    .filter({ hasText: 'Publicación sincronizada' })
+    .waitFor()
+  assert.equal(await page.locator('#elapsedPercent').textContent(), '2%')
+  assert.equal(
+    await page.locator('#lateDelta').textContent(),
+    'En 2 años y 4 meses',
+  )
+  assert.equal(await page.locator('#count').textContent(), '0 de 7')
+  await page.locator('#comparar').click()
+  assert.ok(Number(await page.locator('#planTime').inputValue()) > 1)
+  await page.locator('#realista').click()
+  assert.ok(await page.locator('#planCursor').isHidden())
+  await seek(6)
+  await page.locator('#comparar').click()
+  await showCalendar()
+  assert.equal(await page.locator('#planTime').inputValue(), '6')
+  assert.match(await page.locator('#realModel b').textContent(), /Garajes/)
+  assert.match(await page.locator('#optModel b').textContent(), /Estructura/)
+  assert.ok(await page.locator('#planCursor').isVisible())
+  await page.locator('#nextMonth').click()
+  assert.equal(await slider.inputValue(), '7')
+  await shot('comparison-desktop')
+  await page.locator('#goToday').click()
+  assert.ok(await page.locator('#planCursor').isHidden())
+  assert.ok(await page.locator('#coverToday').isDisabled())
+  await page.locator('#realista').click()
+  await page.locator('#expandCalendar').click()
+  await page.locator('#calendario.expanded').waitFor()
+  assert.ok(
+    await page
+      .locator('header')
+      .first()
+      .evaluate((el) => el.inert),
+  )
+  await page.locator('#chart button.caption').nth(2).click()
+  await page
+    .locator('#phaseDialog[open] #detailModel [data-layer="2"].illuminated')
+    .waitFor()
+  await page.locator('#phaseDialog .dismiss').click()
+  await page.locator('#expandCalendar').click()
+  await page.waitForFunction(
+    () =>
+      !document.fullscreenElement &&
+      !document.body.classList.contains('calendarOpen'),
+  )
+  await page.evaluate(() =>
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      value: false,
+    }),
+  )
+  await page.locator('#expandCalendar').click()
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(
+    () => !document.body.classList.contains('calendarOpen'),
+  )
+  await page.evaluate(() => delete document.fullscreenEnabled)
+  await page.locator('#goToday').click()
   // Sin repeticiones: un enlace por sección y portada sin textos duplicados.
   assert.deepEqual(
     await page
@@ -934,6 +1048,7 @@ try {
   await page.locator('#comparar').click()
   assert.equal(await page.locator('.secondBar').count(), 7)
   await page.locator('.secondBar').first().click()
+  assert.ok(Number(await page.locator('#planTime').inputValue()) < 3)
   assert.match(
     await page.locator('.phaseWhen').textContent(),
     /Realista.*Optimista.*1 mes antes/,
@@ -959,7 +1074,12 @@ try {
   ])
     await page.locator('#phaseBody h3', { hasText: title }).waitFor()
   await shot('phase-detail')
-  await page.locator('#phaseDialog form button').click()
+  await page.keyboard.press('Escape')
+  await page.locator('#phaseDialog').waitFor({ state: 'hidden' })
+  await page.locator('#chart button.caption').first().click()
+  await page.locator('#phaseDialog[open]').waitFor()
+  await page.mouse.click(5, 5)
+  await page.locator('#phaseDialog').waitFor({ state: 'hidden' })
   await page.locator('#diario').scrollIntoViewIfNeeded()
   assert.equal(
     await page.locator('#addDaily').textContent(),
@@ -1106,9 +1226,13 @@ try {
   await shot('admin')
   await page.locator('#chart').scrollIntoViewIfNeeded()
   const handle = await page.locator('.bar .handle').nth(1).boundingBox()
+  const monthWidth = await page
+    .locator('#chart .months span')
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().width)
   await page.mouse.move(handle.x + 6, handle.y + 9)
   await page.mouse.down()
-  await page.mouse.move(handle.x + 46, handle.y + 9, { steps: 5 })
+  await page.mouse.move(handle.x + 6 + monthWidth, handle.y + 9, { steps: 5 })
   await page.mouse.up()
   async function publishDraft(count) {
     await page.locator('#draftBar').waitFor()
@@ -1146,7 +1270,7 @@ try {
     y = bounds.y + bounds.height / 2
   for (const [type, points] of [
     ['touchStart', [{ x, y }]],
-    ['touchMove', [{ x: x + 44, y }]],
+    ['touchMove', [{ x: x + monthWidth, y }]],
     ['touchEnd', []],
   ]) {
     await touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
@@ -1163,7 +1287,7 @@ try {
   await page.keyboard.press('Enter')
   const end = page.locator('#manual input').nth(1)
   await end.focus()
-  await end.fill('2027-08')
+  await end.fill(monthISO(offsetOf(await end.inputValue()) + 1))
   await page.keyboard.press('Tab')
   await publishDraft(2)
   await page.waitForFunction(

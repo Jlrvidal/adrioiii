@@ -9,13 +9,14 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.5.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.5.0" />
+    <link rel="stylesheet" href="./style.css?v=3.6.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.6.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=3.5.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=3.5.0" />
-    <script defer src="./config.js?v=3.5.0"></script>
-    <script type="module" src="./src/app.js?v=3.5.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=3.6.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=3.6.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=3.6.0" />
+    <script defer src="./config.js?v=3.6.0"></script>
+    <script type="module" src="./src/app.js?v=3.6.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -54,8 +55,26 @@
           ><span>Adrio <em>III</em></span></a
         >
         <div class="navlinks" role="navigation" aria-label="Secciones">
-          <a href="#calendario">Calendario</a><a href="#album">Fotos</a
-          ><a href="#diario">Diario de obra</a>
+          <a href="#calendario"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M7 3v4m10-4v4M3 10h18M7 14h5m-1 3h6" /></svg
+            >Calendario</a
+          >
+          <a href="#album"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <circle cx="9" cy="10" r="2" />
+              <path d="m4 18 5-4 3 2 5-6 4 5" /></svg
+            >Fotos</a
+          >
+          <a href="#diario"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h14M8 7h8m-8 4h5"
+              /></svg
+            >Diario de obra</a
+          >
         </div>
         <nav>
           <label
@@ -231,12 +250,40 @@
             aria-label="Detalles de las fases"
           ></span>
         </article>
+        <article class="elapsed">
+          <div class="timeRing">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" />
+              <circle
+                id="elapsedArc"
+                cx="24"
+                cy="24"
+                r="21"
+                pathLength="100"
+                stroke-dasharray="100"
+                stroke-dashoffset="100"
+              /></svg
+            ><b id="elapsedPercent"></b>
+          </div>
+          <div>
+            <span class="eyelabel">Tiempo transcurrido</span
+            ><small>Plan realista</small>
+          </div>
+        </article>
       </section>
       <section id="calendario" class="planning">
-        <div class="sectionTitle">
-          <div>
-            <h2>Calendario de obra</h2>
-          </div>
+        <div class="sectionTitle" id="calendarTop">
+          <h2>Calendario de obra</h2>
+          <button
+            id="expandCalendar"
+            aria-label="Pantalla completa"
+            title="Pantalla completa"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" />
+            </svg>
+          </button>
           <div class="tabs" aria-label="Escenario">
             <button id="realista">Realista</button
             ><button id="optimista">Optimista</button
@@ -247,31 +294,64 @@
           <span id="draftStatus"></span
           ><button id="quickReview">Previsualizar cambios</button>
         </div>
-        <div class="toolbar">
-          <span id="toolhint" class="toolhint"
-            >Pulsa una fase o su barra para ver qué incluye.</span
-          >
-          <label class="scaleLabel"
-            >Vista
-            <select id="scale">
-              <option value="1">Meses</option>
-              <option value="3">Trimestres</option>
-              <option value="12">Años</option>
-              <option value="list">Lista</option>
-            </select>
-          </label>
-          <button id="goToday">Ir a hoy</button>
-        </div>
-        <div class="scroll" tabindex="0" aria-label="Calendario desplazable">
-          <div id="chart"></div>
-        </div>
-        <div id="compactList" hidden></div>
-        <button id="priorPhotos" hidden></button>
-        <p id="compareKey" hidden>
-          R · Realista (arriba) &nbsp; O · Optimista (abajo)
-        </p>
-        <div class="chartfoot">
-          <span id="yearKey"></span><small id="today"></small>
+        <div id="planningLayout">
+          <aside id="calendarModel" aria-label="Simulación del calendario">
+            <div class="sceneControls">
+              <div class="dateControls">
+                <button id="prevMonth" aria-label="Mes anterior">←</button
+                ><strong id="planDate"></strong
+                ><button id="nextMonth" aria-label="Mes siguiente">→</button>
+              </div>
+              <input
+                type="range"
+                id="planTime"
+                step="0.01"
+                aria-label="Fecha para comparar edificios"
+              />
+              <div id="dateSummary"></div>
+              <button id="monthPeek" hidden><img alt="" /><span></span></button>
+            </div>
+            <button id="realModel" class="modelButton">
+              <span>Realista</span
+              ><svg viewBox="0 0 590 424" aria-hidden="true"></svg><b></b>
+            </button>
+            <button id="optModel" class="modelButton" hidden>
+              <span>Optimista</span
+              ><svg viewBox="0 0 590 424" aria-hidden="true"></svg><b></b>
+            </button>
+          </aside>
+          <div id="calendarGrid">
+            <div class="toolbar">
+              <span id="toolhint" class="toolhint"
+                >Pulsa una fase o su barra para ver qué incluye.</span
+              >
+              <label class="scaleLabel"
+                >Vista
+                <select id="scale">
+                  <option value="1">Meses</option>
+                  <option value="3">Trimestres</option>
+                  <option value="12">Años</option>
+                  <option value="list">Lista</option>
+                </select>
+              </label>
+              <button id="goToday">Ir a hoy</button>
+            </div>
+            <div
+              class="scroll"
+              tabindex="0"
+              aria-label="Calendario desplazable"
+            >
+              <div id="chart"></div>
+            </div>
+            <div id="compactList" hidden></div>
+            <button id="priorPhotos" hidden></button>
+            <p id="compareKey" hidden>
+              R · Realista (arriba) &nbsp; O · Optimista (abajo)
+            </p>
+            <div class="chartfoot">
+              <span id="yearKey"></span><small id="today"></small>
+            </div>
+          </div>
         </div>
         <details class="readGuide">
           <summary><h3>Cómo leer el calendario</h3></summary>
@@ -307,8 +387,9 @@
               <p>
                 <strong>La línea HOY es la fecha actual.</strong> Lo que queda a
                 su izquierda ya debería estar hecho según la previsión; lo de la
-                derecha está por llegar. «Ir a hoy» lleva el calendario hasta
-                esa línea, y en el móvil puedes deslizarlo hacia los lados.
+                derecha está por llegar. «Ir a hoy» vuelve a esa fecha. La línea
+                verde sigue el mes que explores. En el móvil puedes deslizar el
+                gráfico o usar dos dedos para cambiar la escala.
               </p>
             </li>
             <li>
@@ -349,7 +430,8 @@
                 <strong>Hay dos previsiones.</strong> La realista deja margen
                 para imprevistos; la optimista supone que todo sale bien. Juntas
                 dan una horquilla de fechas. «Comparar» las muestra a la vez:
-                arriba la realista (R) y abajo la optimista (O).
+                arriba la realista (R) y abajo la optimista (O). Mueve el
+                control de fecha para ver ambos edificios en el mismo momento.
               </p>
             </li>
             <li>
@@ -579,12 +661,18 @@
         <span id="notice" role="status"></span>
       </footer>
     </main>
-    <dialog id="auth">
+    <dialog id="auth" aria-labelledby="authTitle">
+      <div class="dialogHead">
+        <h2 id="authTitle">Acceso administrador</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
       <form id="authform">
-        <h2>Acceso administrador</h2>
         <label
           >Correo electrónico<input
             id="email"
+            autofocus
             type="email"
             autocomplete="username"
             required /></label
@@ -603,7 +691,12 @@
       </form>
     </dialog>
     <dialog id="reviewDialog" aria-labelledby="reviewTitle">
-      <h2 id="reviewTitle">Cambios antes de publicar</h2>
+      <div class="dialogHead">
+        <h2 id="reviewTitle">Cambios antes de publicar</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
       <p id="reviewInfo"></p>
       <div id="changes"></div>
       <div class="actions">
@@ -611,13 +704,33 @@
         ><button id="continueEditing">Seguir editando</button>
       </div>
     </dialog>
-    <dialog id="pendingDialog">
+    <dialog
+      id="pendingDialog"
+      aria-labelledby="pendingDialogTitle"
+      closedby="any"
+    >
+      <div class="dialogHead">
+        <h2 id="pendingDialogTitle">Foto pendiente</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
       <img id="pendingLarge" alt="Foto pendiente de revisión" />
-      <form method="dialog"><button>Cerrar</button></form>
     </dialog>
-    <dialog id="mfaDialog">
+    <dialog id="mfaDialog" aria-labelledby="mfaDialogTitle">
+      <div class="dialogHead">
+        <h2 id="mfaDialogTitle">Verificación en dos pasos</h2>
+        <button
+          type="button"
+          class="dismiss"
+          id="dismissCode"
+          aria-label="Cerrar"
+          title="Cerrar"
+        >
+          ×
+        </button>
+      </div>
       <form id="mfaForm">
-        <h2>Verificación en dos pasos</h2>
         <p id="mfaHelp"></p>
         <img
           id="mfaQR"
@@ -638,13 +751,24 @@
         ><button type="button" id="cancelCode">Cancelar</button>
       </form>
     </dialog>
-    <dialog id="versions">
-      <h2>Historial de publicaciones</h2>
+    <dialog id="versions" aria-labelledby="versionsTitle" closedby="any">
+      <div class="dialogHead">
+        <h2 id="versionsTitle">Historial de publicaciones</h2>
+        <form method="dialog">
+          <button class="dismiss" id="close" aria-label="Cerrar" title="Cerrar">
+            ×
+          </button>
+        </form>
+      </div>
       <div id="list"></div>
-      <button id="close">Cerrar</button>
     </dialog>
-    <dialog id="preview">
-      <h2>Vista previa de restauración</h2>
+    <dialog id="preview" aria-labelledby="previewTitle">
+      <div class="dialogHead">
+        <h2 id="previewTitle">Vista previa de restauración</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
       <p>
         Se cargará como borrador local. Podrás revisar los cambios antes de
         publicar.
@@ -653,14 +777,24 @@
       <button id="apply">Confirmar restauración</button
       ><button id="back">Cancelar</button>
     </dialog>
-    <dialog id="phaseDialog">
+    <dialog id="phaseDialog" aria-labelledby="phaseDialogTitle" closedby="any">
+      <div class="dialogHead">
+        <h2 id="phaseDialogTitle"></h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
+      <div id="detailModel" aria-hidden="true">
+        <svg viewBox="0 0 590 424"></svg>
+      </div>
       <div id="phaseBody"></div>
-      <form method="dialog"><button>Cerrar</button></form>
     </dialog>
-    <dialog id="newsDialog" aria-labelledby="allNews">
-      <div class="newsHead">
+    <dialog id="newsDialog" aria-labelledby="allNews" closedby="any">
+      <div class="dialogHead">
         <h2 id="allNews">Novedades</h2>
-        <form method="dialog"><button>Cerrar</button></form>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
       </div>
       <div id="visitNews" hidden></div>
       <div id="newsList"></div>
@@ -750,22 +884,37 @@
         <small id="viewerStatus" role="status"></small>
       </div>
     </dialog>
-    <dialog id="photoPeriods" aria-labelledby="periodTitle">
-      <h2 id="periodTitle">Fotos por mes</h2>
+    <dialog id="photoPeriods" aria-labelledby="periodTitle" closedby="any">
+      <div class="dialogHead">
+        <h2 id="periodTitle">Fotos por mes</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
       <div id="monthOptions"></div>
-      <form method="dialog"><button>Cerrar</button></form>
     </dialog>
-    <dialog id="photoDialog">
+    <dialog id="photoDialog" aria-labelledby="photoDialogTitle" closedby="any">
+      <div class="dialogHead">
+        <h2 id="photoDialogTitle">Fotos del diario</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
       <div id="photoBody"></div>
-      <form method="dialog"><button>Cerrar</button></form>
     </dialog>
-    <dialog id="entryDialog">
+    <dialog id="entryDialog" aria-labelledby="entryDialogTitle">
+      <div class="dialogHead">
+        <h2 id="entryDialogTitle">Observación de obra</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
       <form id="entryForm">
-        <h2>Observación de obra</h2>
         <label
           >Fecha de observación<input
             type="date"
             id="observed"
+            autofocus
             required /></label
         ><label>Fase<select id="entryPhase"></select></label
         ><label>Título<input id="entryTitle" required maxlength="100" /></label

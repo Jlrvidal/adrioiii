@@ -1,13 +1,13 @@
 import { delivery, format, monthISO } from './schedule.js'
 import { descriptions } from './phases.js'
-import { building } from './building.js?v=3.5.0'
+import { building } from './building.js?v=3.6.0'
 
 const $ = (id) => document.getElementById(id)
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 
 // El avance representa tiempo transcurrido, nunca certificaciones de la obra.
-export function constructionAt(state, time) {
-  const plan = state.plans.pesimista
+export function constructionAt(state, time, scenario = 'pesimista') {
+  const plan = state.plans[scenario]
   const active = [],
     progress = plan.map(({ s, d }, i) => {
       if (s <= time && time < s + d) active.push(i)
@@ -66,7 +66,7 @@ export function simulation(openPhase, openMonth) {
     pause()
     openMonth(lastMonth)
   }
-  function show(t, focus, assemble = false) {
+  function show(t, focus, assemble = false, notify = true) {
     time = bounded(t)
     const snapshot = constructionAt(state, following ? now : time)
     selected = focus ?? snapshot.index
@@ -118,6 +118,12 @@ export function simulation(openPhase, openMonth) {
     )
     $('coverToday').disabled = following
     scene.render(snapshot.progress, assemble, Boolean(frame))
+    if (notify)
+      $('building').dispatchEvent(
+        new CustomEvent('plan-date', {
+          detail: { time, following, playing: Boolean(frame) },
+        }),
+      )
   }
   function home() {
     pause()
@@ -217,10 +223,16 @@ export function simulation(openPhase, openMonth) {
       pause()
     }
     if (visible && (following || changed))
-      show(following ? now : time, undefined, initial)
+      show(following ? now : time, undefined, initial, false)
   }
   return {
     updatePlan,
+    setTime(t, live) {
+      if (!visible) return
+      pause()
+      following = live
+      show(live ? now : t, undefined, false, false)
+    },
     step,
     inspect,
     pause,
