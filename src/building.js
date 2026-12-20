@@ -3,7 +3,7 @@ import {
   sitePoint,
   withinFloor,
   elevations,
-} from './site.js?v=4.2.1'
+} from './site.js?v=4.2.2'
 import { descriptions } from './phases.js'
 
 // Axonometría ilustrativa. Cada grupo añade una fase, sin consultar hitos reales.
@@ -19,6 +19,7 @@ export function building(svg) {
   // Tres proyecciones del mismo edificio. La vista de calle conserva las verticales.
   let exterior = false,
     aerial = false,
+    garageDetail = false,
     angle = 45,
     cos = Math.SQRT1_2,
     sin = Math.SQRT1_2,
@@ -55,7 +56,9 @@ export function building(svg) {
       } else {
         projected = [
           295 + (u * cos - v * sin) * 26.8,
-          218 + (u * sin + v * cos) * 11.8 - z * 28,
+          garageDetail
+            ? 137 + (u * sin + v * cos) * 7.6 - z * 69
+            : 207 + (u * sin + v * cos) * 11.8 - z * 28,
         ]
       }
     }
@@ -370,6 +373,47 @@ export function building(svg) {
     }
     deck(z, '#679689', mint)
   }
+  // Los dos alzados se dibujan en coordenadas locales. u recorre la fachada
+  // y el último valor desplaza el punto hacia la calle (balcones en voladizo).
+  const face = (side, u, z, out = 0) =>
+    side ? [10 + out, 6 - u, z] : [u, 6 + out, z]
+  function panel(side, a, b, low, high, color, out = 0) {
+    return line(
+      [
+        face(side, a, low, out),
+        face(side, b, low, out),
+        face(side, b, high, out),
+        face(side, a, high, out),
+      ],
+      color,
+      0.45,
+      color,
+    )
+  }
+  // Sección de los frentes abiertos. Colores y pilares de referencia,
+  // sin atribuir al primer sótano la distribución de plazas del segundo.
+  const levels = [
+    { z: -2, tint: '#89d8ff', wall: '#17415c', shade: '#102d44' },
+    { z: -1, tint: '#ffe096', wall: '#634a31', shade: '#433321' },
+  ]
+  function garageSection({ z, tint, wall, shade }) {
+    group = node(group, 'g', { 'data-garage': z })
+    for (const side of [false, true]) {
+      const w = side ? 6 : 10
+      panel(side, 0, w, z, z + 0.88, side ? shade : wall)
+      panel(side, 0, w, z + 0.68, z + 0.88, '#132b32')
+      panel(side, 0, w, z, z + 0.17, side ? '#506769' : '#697f7e')
+      panel(side, 0, w, z + 0.17, z + 0.22, tint)
+      for (let i = 0; i < w; i += 2) {
+        panel(side, i + 0.52, i + 1.48, z + 0.72, z + 0.758, '#fffce2')
+        panel(side, i, i + 0.16, z, z + 0.88, '#a4b9b3')
+        panel(side, i, i + 0.16, z + 0.3, z + 0.52, tint)
+        panel(side, i + 0.16, i + 0.23, z, z + 0.88, '#465e60')
+      }
+      panel(side, w - 0.13, w, z, z + 0.88, '#afc4bd')
+      panel(side, 0, w, z - 0.085, z, '#d7e5df')
+    }
+  }
   const floor = (z) => {
     const n = z < 0 ? 2 : 4,
       k = z < 0 ? z + 2 : z
@@ -394,6 +438,7 @@ export function building(svg) {
     part((k + 1) / n)
     group.dataset.slab = z + 1
     slab(z + 1)
+    if (z < 0) garageSection(levels[k])
   }
   layer()
   floor(-2)
@@ -540,23 +585,6 @@ export function building(svg) {
         gold,
         2,
       )
-  }
-  // Los dos alzados se dibujan en coordenadas locales. u recorre la fachada
-  // y el último valor desplaza el punto hacia la calle (balcones en voladizo).
-  const face = (side, u, z, out = 0) =>
-    side ? [10 + out, 6 - u, z] : [u, 6 + out, z]
-  function panel(side, a, b, low, high, color, out = 0) {
-    return line(
-      [
-        face(side, a, low, out),
-        face(side, b, low, out),
-        face(side, b, high, out),
-        face(side, a, high, out),
-      ],
-      color,
-      0.45,
-      color,
-    )
   }
   layer()
   // Retornos al patio. La envolvente recorre los mismos vértices que los forjados.
@@ -912,17 +940,7 @@ export function building(svg) {
     rect(x, 1.14, 4.08, 0.32, 0.11, '#d99b73', '#d99b73')
   }
   layer()
-  // Cerramiento de los sótanos al concluir la obra en la vista de sección.
-  part(0)
-  group.setAttribute('class', 'basement')
-  for (const side of [false, true]) {
-    const w = side ? 6 : 10
-    panel(side, 0, w, -2.25, 0, side ? '#234b47' : '#326157', 0.03)
-    for (const z of [-2.18, -1.05, -0.08])
-      panel(side, 0, w, z, z + 0.07, '#81a59a', 0.03)
-    for (let i = 0; i < w; i += 2)
-      line([face(side, i, -2.18, 0.03), face(side, i, 0, 0.03)], '#638a80', 0.8)
-  }
+  // La acera marca la cota de calle y deja los dos cortes a la vista.
   part(0)
   group.setAttribute('class', 'pavement')
   rect(0, 6, 0, 10.44, 0.32, 'var(--walk)', 'var(--edge)')
@@ -990,6 +1008,50 @@ export function building(svg) {
       )
     }
   }
+  // Las cotas acompañan el giro de la maqueta. Antes de ejecutar cada
+  // forjado son referencias de profundidad, con línea y contorno discontinuos.
+  const depth = node(svg, 'g', {
+    class: 'garageDepth',
+    'pointer-events': 'none',
+  })
+  const depthTags = levels.map(({ z, tint }) => {
+    const tag = node(depth, 'g', { 'data-depth': z })
+    node(tag, 'path', { d: 'M-24 0H0', stroke: '#153534', 'stroke-width': 3.5 })
+    node(tag, 'path', { d: 'M-24 0H0', stroke: tint, 'stroke-width': 1.8 })
+    node(tag, 'circle', {
+      r: 3,
+      fill: tint,
+      stroke: '#132b32',
+      'stroke-width': 1.2,
+    })
+    node(tag, 'rect', {
+      x: -66,
+      y: -12,
+      width: 44,
+      height: 24,
+      rx: 7,
+      fill: '#102d30',
+      stroke: tint,
+      'stroke-width': 1.5,
+    })
+    node(tag, 'text', {
+      x: -44,
+      y: 6,
+      'text-anchor': 'middle',
+      'font-size': 18,
+      'font-weight': 700,
+      'font-family': 'system-ui,sans-serif',
+      fill: tint,
+    }).textContent = '−' + Math.abs(z)
+    const place = () =>
+      tag.setAttribute(
+        'transform',
+        'translate(' + point([0, 6, z + 0.45]) + ')',
+      )
+    project.push(place)
+    place()
+    return tag
+  })
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
   let sectionAngle
   function render(
@@ -999,6 +1061,19 @@ export function building(svg) {
     streetView = false,
     topView = false,
   ) {
+    const detail =
+      !streetView &&
+      progress[1] === 1 &&
+      progress.slice(2).every((value) => value === null)
+    if (detail !== garageDetail) {
+      garageDetail = detail
+      svg.classList.toggle('garageDetail', detail)
+      rotate(angle)
+    }
+    depth.style.display =
+      streetView || (progress[0] === null && progress[1] === null) ? 'none' : ''
+    for (const [i, tag] of depthTags.entries())
+      tag.classList.toggle('plannedDepth', (progress[1] ?? 0) < (i + 1) / 2)
     if (exterior !== streetView || aerial !== topView) {
       if (streetView && !exterior) sectionAngle = angle
       aerial = topView
@@ -1011,7 +1086,9 @@ export function building(svg) {
     pit.style.display = progress[1] >= 0.5 ? 'none' : ''
     lower.style.display = progress[1] >= 1 ? 'none' : ''
     base.style.display = crane.style.display =
-      progress[0] !== null && (progress[2] ?? 0) < 0.72 ? '' : 'none'
+      !garageDetail && progress[0] !== null && (progress[2] ?? 0) < 0.72
+        ? ''
+        : 'none'
     svg.classList.toggle('clad', progress[5] !== null)
     svg.classList.toggle('wired', (progress[4] ?? 0) > 0.65)
     for (const [i, g] of layers.entries()) {

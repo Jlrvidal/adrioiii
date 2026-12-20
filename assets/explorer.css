@@ -149,9 +149,6 @@
   filter: brightness(1.13);
   cursor: pointer;
 }
-#buildingExplorer[data-view='layers'] #explorerModel .basement {
-  display: none;
-}
 #buildingExplorer[data-view='layers'] #explorerModel .conduits {
   display: inline;
 }
@@ -529,6 +526,7 @@
 #explorerModel.aerial {
   width: 100%;
 }
+#depthNote:not([hidden]),
 #siteNote:not([hidden]) {
   display: block;
   font-size: 12px;
@@ -938,4 +936,22 @@
 #floorPins [data-zone='patio'] {
   left: 51%;
   top: 56%;
+}
+
+#garageLinks {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#garageLinks button {
+  flex: 1;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 4px;
+  border-radius: 12px;
+}
+#explorerModel.garageDetail :is([data-depth], [data-garage]) {
+  pointer-events: visiblePainted;
+  cursor: pointer;
 }

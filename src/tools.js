@@ -1,8 +1,8 @@
-import { element as el } from './chart.js?v=4.2.1'
+import { element as el } from './chart.js?v=4.2.2'
 import { phases, format, monthISO } from './schedule.js'
 import { descriptions, day } from './phases.js'
-import { angles } from './viewer.js?v=4.2.1'
-import { chapters, totals } from './chronicle.js?v=4.2.1'
+import { angles } from './viewer.js?v=4.2.2'
+import { chapters, totals } from './chronicle.js?v=4.2.2'
 
 const $ = (id) => document.getElementById(id)
 const normalize = (s) =>
@@ -303,7 +303,7 @@ export function portalTools(access) {
     download.disabled = period.disabled = true
     choices.inert = true
     try {
-      const { monthlyPDF } = await import('./report.js?v=4.2.1')
+      const { monthlyPDF } = await import('./report.js?v=4.2.2')
       const result = await monthlyPDF({
         title: monthName(month),
         month,

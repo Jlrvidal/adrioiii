@@ -9,17 +9,17 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.2.1" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.2.1" />
+    <link rel="stylesheet" href="./style.css?v=4.2.2" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.2.2" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.2.1" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.2.1" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.2.1" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.2.1" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.2.1" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.2.1" />
-    <script defer src="./config.js?v=4.2.1"></script>
-    <script type="module" src="./src/app.js?v=4.2.1"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.2.2" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.2.2" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.2.2" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.2.2" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.2.2" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.2.2" />
+    <script defer src="./config.js?v=4.2.2"></script>
+    <script type="module" src="./src/app.js?v=4.2.2"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -1143,6 +1143,14 @@
               <span id="phasePeriod"></span>
             </div>
             <p id="phasePurpose"></p>
+            <small id="depthNote" hidden
+              >Las líneas discontinuas marcan los niveles de garaje
+              previstos.</small
+            >
+            <div id="garageLinks" hidden>
+              <button data-depth="-1">Ver sótano −1</button>
+              <button data-depth="-2">Ver sótano −2</button>
+            </div>
             <small id="siteNote" hidden
               >Modelo orientativo basado en los planos V4D.06 y V3D.16 de Aelca.
               La ubicación de la piscina es aproximada.</small

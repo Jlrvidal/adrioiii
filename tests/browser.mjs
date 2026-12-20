@@ -646,12 +646,16 @@ try {
       .evaluate((path) => getComputedStyle(path).stroke),
     'rgb(9, 101, 189)',
   )
+  const depthLabels = page.locator('#building .garageDepth [data-depth]')
+  assert.equal(await page.locator('#building .plannedDepth:visible').count(), 2)
+  assert.equal(await page.locator('#building [data-garage]:visible').count(), 0)
   await shot('building-wide')
   const finish = page.locator('#finishBuilding')
   await finish.click()
   await phaseAtCover('Entrega', 5)
   await page.locator('#building.exterior[data-angle="32"]').waitFor()
   assert.equal(await page.locator('#building .crane:visible').count(), 0)
+  assert.ok(await depthLabels.first().isHidden())
   await shot('exterior')
   assert.ok(await page.locator('#building .street').isVisible())
   assert.equal(await page.locator('#building .pool:visible').count(), 0)
@@ -691,6 +695,15 @@ try {
     .filter({ hasText: 'Cimentación' })
     .waitFor()
   await page.locator('#phaseDialog form button').click()
+  await seek(5.5)
+  assert.ok(await page.locator('#building [data-garage="-2"]').isVisible())
+  assert.ok(await page.locator('#building [data-garage="-1"]').isHidden())
+  assert.ok(
+    await page.locator('#building [data-depth="-1"].plannedDepth').isVisible(),
+  )
+  await seek(8)
+  assert.equal(await page.locator('#building [data-garage]:visible').count(), 2)
+  assert.equal(await page.locator('#building .plannedDepth').count(), 0)
   for (let n = 1; n <= 4; n++) {
     await seek(7 + (5 * n) / 4)
     assert.equal(
@@ -1021,6 +1034,41 @@ try {
     ['Asignada', 'Por fecha', 'Por fecha'],
   )
   await shot('studio-mobile')
+  const checkDepth = async () => {
+    const upper = await model.locator('[data-depth="-1"]').boundingBox()
+    const lower = await model.locator('[data-depth="-2"]').boundingBox()
+    const bounds = await studio.locator('#explorerStage').boundingBox()
+    assert.ok(
+      upper.y + upper.height < lower.y &&
+        upper.x >= bounds.x &&
+        lower.y + lower.height <= bounds.y + bounds.height,
+    )
+  }
+  await chooseLayer.nth(1).click()
+  await model.locator('[data-garage="-1"]').waitFor()
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('#explorerModel.garageDetail [data-depth="-1"]')
+        ?.getBoundingClientRect().top +
+        22 <
+      document
+        .querySelector('#explorerModel [data-depth="-2"]')
+        .getBoundingClientRect().top,
+  )
+  await checkDepth()
+  await shot('garage-mobile')
+  await studio.locator('#spinRight').click()
+  await model.locator('g[data-depth="-2"]').click()
+  await studio.locator('#floorDrawing [data-plan="b2"]:visible').waitFor()
+  await studio.locator('[data-view=phase]').click()
+  await studio.locator('#garageLinks button').first().click()
+  await studio.locator('#floorDrawing [data-plan="b1"]:visible').waitFor()
+  await studio.locator('#zoneSelect').selectOption('all')
+  await studio.locator('[data-view=phase]').click()
+  await studio.locator('#explorerToday').click()
+  await studio.locator('#explorerPhotos img[src]').first().waitFor()
+
   const fingersOnModel = await page.context().newCDPSession(page)
   await fingersOnModel.send('Emulation.setTouchEmulationEnabled', {
     enabled: true,
@@ -1054,6 +1102,10 @@ try {
   await page.locator('#viewer').waitFor({ state: 'hidden' })
   assert.ok(await studio.isVisible())
   await studio.locator('[data-view=layers]').click()
+  await layers.nth(1).uncheck()
+  assert.ok(await model.locator('.garageDepth').isHidden())
+  await layers.nth(1).check()
+  await checkDepth()
   await chooseLayer.nth(3).click()
   await layers.nth(0).uncheck()
   assert.equal(await model.locator('[data-layer]:visible').count(), 6)

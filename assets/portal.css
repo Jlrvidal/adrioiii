@@ -891,7 +891,6 @@
   --lit: #ffda8b;
 }
 .withPhoto #blueprint,
-.architecture.exterior .basement,
 .architecture.clad .conduits,
 .withPhoto .modelActions {
   display: none;
@@ -1276,4 +1275,11 @@
   .skyline::before {
     width: min(17vw, 54px);
   }
+}
+
+.architecture .plannedDepth :is(rect, path:last-of-type) {
+  stroke-dasharray: 4 3;
+}
+.architecture .garageDepth {
+  font-variant-numeric: tabular-nums;
 }
