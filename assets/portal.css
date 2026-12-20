@@ -162,7 +162,7 @@
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
 }
-#building {
+:is(#building, #blueprint) {
   position: absolute;
   top: 1%;
   right: 2%;
@@ -348,10 +348,10 @@
     top: 14px;
     right: 14px;
   }
-  #building {
+  :is(#building, #blueprint) {
     width: 100%;
-    height: clamp(205px, 57vw, 262px);
-    top: 0;
+    height: clamp(185px, 60vw, 290px);
+    top: 39px;
     right: 0;
   }
   .withPhoto #coverLink::after {
@@ -507,7 +507,7 @@
 #coverFig:not(.withPhoto) #coverLink:active {
   cursor: grabbing;
 }
-#building {
+:is(#building, #blueprint) {
   overflow: visible;
   mask-image: radial-gradient(ellipse closest-side, #000 79%, transparent 145%);
 }
@@ -520,10 +520,10 @@
 #building > g:not([data-layer]) {
   pointer-events: none;
 }
-#turnBuilding {
+.modelActions {
   position: absolute;
-  top: 22px;
-  right: 24px;
+  top: 9px;
+  right: 12px;
   display: flex;
   gap: 7px;
   align-items: center;
@@ -533,10 +533,20 @@
   padding-inline: 8px;
   color: #f2f6d2;
 }
-#coverFig:has(#switchCover:not([hidden])) #turnBuilding {
-  right: 160px;
+#coverFig:has(#switchCover:not([hidden])) .modelActions {
+  right: 153px;
 }
-#turnBuilding:hover {
+.modelActions button {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+.modelActions button:hover {
   color: white;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -703,10 +713,10 @@
     bottom: 8px;
     right: var(--inset);
   }
-  #building {
-    top: 5%;
+  :is(#building, #blueprint) {
+    top: 9%;
     right: 3%;
-    height: 83%;
+    height: 80%;
   }
   #coverFig:not(.withPhoto) .coverInfo {
     max-width: clamp(200px, 28vw, 360px);
@@ -727,8 +737,8 @@
     --rail: 70px;
     min-height: 0;
   }
-  #turnBuilding,
-  #coverFig:has(#switchCover:not([hidden])) #turnBuilding {
+  .modelActions,
+  #coverFig:has(#switchCover:not([hidden])) .modelActions {
     left: 10px;
     right: auto;
     top: 10px;
@@ -811,14 +821,10 @@
   .buildEnds {
     display: none;
   }
-  #turnBuilding,
-  #coverFig:has(#switchCover:not([hidden])) #turnBuilding {
+  .modelActions,
+  #coverFig:has(#switchCover:not([hidden])) .modelActions {
     left: 6px;
     top: 3px;
-  }
-  #building {
-    top: 26px;
-    height: clamp(177px, 49vw, 239px);
   }
 }
 @media (max-width: 365px) {
@@ -836,5 +842,179 @@
   .coverActions button {
     padding-inline: 9px;
     gap: 4px;
+  }
+}
+
+/* Materiales de Adrio III en portada, calendario y visor de fotos. */
+.architecture {
+  --stone: #e8dfd3;
+  --return: #baaea3;
+  --band: #fff8eb;
+  --edge: #cfc6ba;
+  --shadow: #7d756d;
+  --clay: #c57d62;
+  --clayShade: #a3614c;
+  --glass: #40565c;
+  --side-glass: #283f49;
+  --lit: #96b0ad;
+  --recess: #73534a;
+  --balustrade: #9ab7b4;
+  --roof: #c5b9a7;
+  --water: #35adb7;
+  --walk: #93a6a0;
+  --road: #4a6364;
+}
+:root[data-theme='dark'] .architecture {
+  --stone: #afaba4;
+  --return: #797e84;
+  --band: #dad7cb;
+  --edge: #9b9e9d;
+  --shadow: #41444a;
+  --clay: #ac654d;
+  --clayShade: #784b43;
+  --glass: #213644;
+  --side-glass: #112735;
+  --lit: #446073;
+  --recess: #4a393b;
+  --balustrade: #759699;
+  --roof: #778389;
+  --water: #309ca9;
+  --walk: #637d81;
+  --road: #273f4a;
+}
+:root[data-theme='dark'] .architecture.wired {
+  --lit: #ffda8b;
+}
+.withPhoto #blueprint,
+.architecture.exterior .basement,
+.architecture.clad .conduits,
+.withPhoto .modelActions {
+  display: none;
+}
+.modelActions button[aria-pressed='true'] {
+  color: #ffe09f;
+}
+.modelActions button + button {
+  border-left: 1px solid #fff4;
+  border-radius: 0;
+  padding-left: 13px;
+}
+#blueprint {
+  color: #d3ecdf;
+  pointer-events: none;
+  opacity: 0;
+  stroke-width: 1.6;
+  overflow: visible;
+}
+#blueprint .guides {
+  opacity: 0.43;
+  stroke-width: 1;
+}
+#blueprint .fenestration {
+  stroke-width: 1.3;
+}
+#blueprint .roofLine {
+  stroke: #ffd98b;
+}
+.sketching #blueprint {
+  opacity: 1;
+}
+.sketching #building {
+  opacity: 0;
+}
+.sketching #coverLink:not(:has(.architecture)) ~ .modelActions {
+  visibility: hidden;
+}
+#building.exterior {
+  mask-image: none;
+  width: 44%;
+  right: 3.5%;
+}
+#building.exterior > g:first-child {
+  opacity: 0.07;
+}
+.sketching #coverFig:not(.withPhoto) figcaption,
+.sketching #simulation {
+  visibility: hidden;
+}
+@media (min-width: 721px) {
+  #coverFig:not(.withPhoto) #coverLabel {
+    text-align: right;
+  }
+  #coverFig:not(.withPhoto) #switchCover {
+    top: 10px;
+    right: 16px;
+  }
+}
+@media (max-width: 720px) {
+  .modelActions {
+    padding-inline: 0;
+    gap: 2px;
+  }
+  .modelActions button + button {
+    padding-left: 8px;
+  }
+  .modelActions button {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  #coverFig:not(.withPhoto) #switchCover {
+    top: 6px;
+  }
+
+  #building.exterior {
+    width: 84%;
+    right: 8%;
+  }
+  .covertext:has(+ #coverFig:not(.withPhoto)) {
+    padding-top: clamp(223px, calc(60vw + 32px), 321px);
+  }
+}
+@media (max-width: 365px) {
+  .modelActions button {
+    font-size: 11px;
+  }
+  #finishBuilding svg {
+    display: none;
+  }
+  #switchCover {
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #blueprint .outlines path,
+  #blueprint .fenestration path,
+  #blueprint .roofLine {
+    stroke-dasharray: 1;
+    animation: traceBuilding 1.05s cubic-bezier(0.27, 0.58, 0.25, 1) both;
+  }
+  #blueprint .fenestration path,
+  #blueprint .roofLine {
+    animation-delay: 0.18s;
+  }
+
+  .cover:not(.sketching) #blueprint {
+    animation: dissolvePlan 0.65s ease-in-out;
+  }
+
+  @keyframes dissolvePlan {
+    from {
+      opacity: 0.84;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  #building {
+    transition: opacity 0.38s ease-out;
+  }
+  @keyframes traceBuilding {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
   }
 }

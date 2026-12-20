@@ -9,16 +9,16 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.8.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.8.0" />
+    <link rel="stylesheet" href="./style.css?v=3.9.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.9.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=3.8.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=3.8.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=3.8.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=3.8.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=3.8.0" />
-    <script defer src="./config.js?v=3.8.0"></script>
-    <script type="module" src="./src/app.js?v=3.8.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=3.9.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=3.9.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=3.9.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=3.9.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=3.9.0" />
+    <script defer src="./config.js?v=3.9.0"></script>
+    <script type="module" src="./src/app.js?v=3.9.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -123,12 +123,13 @@
     </header>
     <main class="wrap">
       <button id="returnEdit" hidden>Volver a administración</button>
-      <section class="cover" id="portada">
+      <section class="cover sketching" id="portada">
         <div class="covertext">
           <span class="kicker">Cuaderno de obra</span>
           <h1>Adrio <i>III</i></h1>
           <div class="coverstatus">
-            <span id="status" role="status"></span><small id="stamp"></small>
+            <span id="status" role="status"></span
+            ><small id="stamp">Consultando la planificación…</small>
           </div>
           <div class="coverActions">
             <a href="#calendario"
@@ -150,29 +151,104 @@
         <figure id="coverFig">
           <button id="coverLink" aria-label="Ver detalle de la fase">
             <img id="coverPhoto" alt="" hidden />
-            <svg id="building" viewBox="0 0 590 424" aria-hidden="true"></svg>
-          </button>
-          <button
-            id="turnBuilding"
-            title="Arrastra el edificio para girarlo o pulsa para cambiar de ángulo"
-            aria-label="Girar edificio"
-          >
             <svg
-              width="22"
-              height="16"
-              viewBox="0 0 24 16"
+              id="blueprint"
+              viewBox="0 0 590 424"
               aria-hidden="true"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
               stroke-linejoin="round"
             >
+              <g class="guides" stroke-dasharray="4 6">
+                <path
+                  d="M37 193L540 358M51 287L515 135M117 32V296M366 77V391M515 62V325M56 96L380 202L549 147"
+                />
+                <path
+                  d="M117 207L366 289L515 240M117 287L366 369L515 320M117 207V287M366 289V369M515 240V320"
+                />
+              </g>
+              <g class="outlines">
+                <path
+                  pathLength="1"
+                  d="M117 207L366 289L515 240V86L266 4L117 53V207M117 53L366 135L515 86M366 135V289"
+                />
+                <path
+                  pathLength="1"
+                  d="M117 170L366 252L515 203M117 133L366 215L515 166M117 96L366 178L515 129M117 61L366 143L515 94"
+                />
+                <path
+                  pathLength="1"
+                  d="M117 163L366 245L515 196M117 126L366 208L515 159M117 89L366 171L515 122"
+                />
+              </g>
+              <g class="fenestration" transform="matrix(1 .329 0 1 117 53)">
+                <path
+                  pathLength="1"
+                  d="M41 8V36M61 8V36M72 8V36M103 8V36M114 8V36M143 8V36M154 8V36M210 8V36M17 43V73M37 43V73M70 43V73M83 43V73M114 43V73M128 43V73M46 81V110M60 81V110M97 81V110M108 81V110M186 81V110M203 81V110M15 117V145M47 117V145M69 117V145M98 117V145M111 117V145M175 117V154M239 117V154"
+                />
+                <path
+                  pathLength="1"
+                  d="M0 22H41V36H0ZM210 22H249V36H210ZM130 57H169V73H130ZM178 57H239V73H178ZM0 95H37V110H0ZM116 95H174V110H116Z"
+                />
+              </g>
+              <g class="fenestration" transform="matrix(1 -.329 0 1 366 135)">
+                <path
+                  pathLength="1"
+                  d="M0 22H37V36H0ZM77 22H118V36H77ZM46 57H86V73H46ZM110 57H149V73H110ZM0 95H44V110H0ZM83 95H118V110H83ZM14 43V73M30 43V73M98 43V73M60 81V110M74 81V110M133 81V110M18 117V145M37 117V145M72 117V145M94 117V145M129 117V145"
+                />
+              </g>
               <path
-                d="M7 4C-3 6 1 13 12 13S27 6 17 4M9 10l3 3-3 2M12 1v6"
-              /></svg
-            >Girar
+                class="roofLine"
+                pathLength="1"
+                d="M187 49L258 26L305 42L234 65ZM296 70L347 53L439 83L388 100Z"
+              />
+            </svg>
+            <svg id="building" viewBox="0 0 590 424" aria-hidden="true"></svg>
           </button>
+          <div class="modelActions">
+            <button
+              id="finishBuilding"
+              aria-pressed="false"
+              title="Simular el edificio al final del calendario realista"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 20V8l10-4v16M13 8l8 3v9M1 20h22M6 11l4-1m-4 5 4-1m7-1v3"
+                />
+              </svg>
+              <span>Ver terminado</span>
+            </button>
+            <button
+              id="turnBuilding"
+              title="Arrastra el edificio para girarlo o pulsa para cambiar de ángulo"
+              aria-label="Girar edificio"
+            >
+              <svg
+                width="22"
+                height="16"
+                viewBox="0 0 24 16"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M7 4C-3 6 1 13 12 13S27 6 17 4M9 10l3 3-3 2M12 1v6"
+                /></svg
+              >Girar
+            </button>
+          </div>
           <button id="switchCover" hidden>
             <svg
               width="18"

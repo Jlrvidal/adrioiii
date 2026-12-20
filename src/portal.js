@@ -12,20 +12,20 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=3.8.0'
-import { security } from './security.js?v=3.8.0'
-import { backup } from './backup.js?v=3.8.0'
+import { administration, panel } from './admin.js?v=3.9.0'
+import { security } from './security.js?v=3.9.0'
+import { backup } from './backup.js?v=3.9.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=3.8.0'
-import { renderChart, element } from './chart.js?v=3.8.0'
-import { diary } from './diary.js?v=3.8.0'
-import { album, comments } from './album.js?v=3.8.0'
-import { moderation } from './moderation.js?v=3.8.0'
-import { overview, phaseDetail } from './overview.js?v=3.8.0'
-import { alerts } from './alerts.js?v=3.8.0'
-import { portalTools } from './tools.js?v=3.8.0'
-import { news } from './news.js?v=3.8.0'
-import { planning } from './planning.js?v=3.8.0'
+import { ScheduleStore } from './sync.js?v=3.9.0'
+import { renderChart, element } from './chart.js?v=3.9.0'
+import { diary } from './diary.js?v=3.9.0'
+import { album, comments } from './album.js?v=3.9.0'
+import { moderation } from './moderation.js?v=3.9.0'
+import { overview, phaseDetail } from './overview.js?v=3.9.0'
+import { alerts } from './alerts.js?v=3.9.0'
+import { portalTools } from './tools.js?v=3.9.0'
+import { news } from './news.js?v=3.9.0'
+import { planning } from './planning.js?v=3.9.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news(alerts())
@@ -210,6 +210,16 @@ function manual(state, enabled) {
 const updateAdmin = administration(() => store)
 let mfa
 let lastState, lastMode, lastEnabled, lastDay
+// El croquis ya está en el HTML antes de cargar los módulos. No esperar al álbum,
+// a una duración mínima ni a la red si ya hay una copia pública en el dispositivo.
+const cover = $('portada')
+function revealModel() {
+  clearTimeout(sketchTimeout)
+  cover.classList.remove('sketching')
+}
+const sketchTimeout = setTimeout(revealModel, 2600)
+cover.addEventListener('pointerdown', revealModel, { once: true })
+cover.addEventListener('focusin', revealModel, { once: true })
 function render() {
   if (store?.editing) return
   const state = (visitorPreview ? store?.published : store?.state) ?? fallback,
@@ -249,6 +259,7 @@ function render() {
     book.sync(gallery, store)
   }
   gallery?.updateSchedule(now)
+  if (store?.stamp || store?.loadFailed || !api) revealModel()
   const updated = lastUpdate()
   $('stamp').textContent = updated
     ? 'Última actualización: ' + day(updated)

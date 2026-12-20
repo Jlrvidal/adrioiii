@@ -1,7 +1,7 @@
 import { delivery, format, monthISO } from './schedule.js'
 import { descriptions } from './phases.js'
-import { building } from './building.js?v=3.8.0'
-import { constructionAt } from './simulation.js?v=3.8.0'
+import { building } from './building.js?v=3.9.0'
+import { constructionAt } from './simulation.js?v=3.9.0'
 
 const $ = (id) => document.getElementById(id)
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
