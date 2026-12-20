@@ -1,6 +1,6 @@
 import { delivery, format, monthISO } from './schedule.js'
 import { descriptions } from './phases.js'
-import { building } from './building.js?v=3.8.0'
+import { building } from './building.js?v=3.9.0'
 
 const $ = (id) => document.getElementById(id)
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
@@ -28,7 +28,8 @@ export function constructionAt(state, time, scenario = 'pesimista') {
 export function simulation(openPhase, openMonth) {
   const scene = building($('building')),
     rail = $('buildTime'),
-    play = $('buildPlay')
+    play = $('buildPlay'),
+    finish = $('finishBuilding')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let state,
     now,
@@ -36,6 +37,7 @@ export function simulation(openPhase, openMonth) {
     end,
     time,
     selected,
+    previous,
     following = true,
     visible = true,
     frame = 0,
@@ -71,7 +73,11 @@ export function simulation(openPhase, openMonth) {
     const snapshot = constructionAt(state, following ? now : time)
     selected = focus ?? snapshot.index
     const others = snapshot.active.filter((i) => i !== selected)
-    const label = following ? snapshot.label : 'Simulación · Realista'
+    const label = previous
+      ? 'Simulación · Edificio terminado'
+      : following
+        ? snapshot.label
+        : 'Simulación · Realista'
     const text = [label, selected, ...others].join(':')
     if (text !== lastText) {
       lastText = text
@@ -117,7 +123,7 @@ export function simulation(openPhase, openMonth) {
         [selected, ...others].map((i) => descriptions[i][1]).join(' y '),
     )
     $('coverToday').disabled = following
-    scene.render(snapshot.progress, assemble, Boolean(frame))
+    scene.render(snapshot.progress, assemble, Boolean(frame), Boolean(previous))
     if (notify)
       $('building').dispatchEvent(
         new CustomEvent('plan-date', {
@@ -125,13 +131,44 @@ export function simulation(openPhase, openMonth) {
         }),
       )
   }
+  function setPreview(value) {
+    previous = value
+    finish.setAttribute('aria-pressed', String(Boolean(value)))
+    finish.querySelector('span').textContent = value
+      ? value.following
+        ? 'Volver a hoy'
+        : 'Volver al mes'
+      : 'Ver terminado'
+    finish.title = value
+      ? 'Recuperar la vista anterior'
+      : 'Simular el edificio al final del calendario realista'
+  }
+  finish.onclick = () => {
+    pause()
+    if (previous) {
+      const restore = previous
+      setPreview(null)
+      following = restore.following
+      show(
+        following ? now : restore.time,
+        following ? undefined : restore.selected,
+        true,
+      )
+    } else {
+      setPreview({ time, following, selected })
+      following = false
+      show(end, undefined, true)
+    }
+  }
   function home() {
+    if (previous) setPreview(null)
     pause()
     following = true
     lastText = ''
     show(now, undefined, true)
   }
   function seek(t, focus) {
+    if (previous) setPreview(null)
     pause()
     following = false
     show(t, focus)
@@ -158,6 +195,7 @@ export function simulation(openPhase, openMonth) {
     )
   }
   play.onclick = () => {
+    if (previous) setPreview(null)
     if (frame) return pause()
     const from = following || time >= end ? start : time
     following = false
@@ -207,6 +245,7 @@ export function simulation(openPhase, openMonth) {
     state = next
     now = date
     if (changed) {
+      if (previous) previous.selected = undefined
       start = plan[0].s
       end = delivery(plan)
       rail.min = start
@@ -223,11 +262,12 @@ export function simulation(openPhase, openMonth) {
       pause()
     }
     if (visible && (following || changed))
-      show(following ? now : time, undefined, initial, false)
+      show(previous ? end : following ? now : time, undefined, initial, false)
   }
   return {
     updatePlan,
     setTime(t, live) {
+      if (previous) setPreview(null)
       if (!visible) return
       pause()
       following = live

@@ -367,6 +367,37 @@ try {
     throw Error(path)
   })
   const url = 'http://127.0.0.1:' + server.address().port + '/'
+  // El dibujo se sirve en el HTML y no depende de la conexión ni del SDK.
+  let resumeLoad
+  const blocked = new Promise((resolve) => {
+    resumeLoad = resolve
+  })
+  await page.route(
+    '**/src/app.js*',
+    async (route) => {
+      await blocked
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  await page.goto(url, { waitUntil: 'commit' })
+  await page.locator('.sketching #blueprint').waitFor()
+  assert.equal(
+    await page
+      .locator('#blueprint')
+      .evaluate((el) => getComputedStyle(el).opacity),
+    '1',
+  )
+  assert.ok(await page.locator('a[href="#calendario"]').last().isVisible())
+  await page
+    .locator('#blueprint .outlines path')
+    .first()
+    .evaluate(async (el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    )
+  await shot('blueprint')
+  resumeLoad()
+  await page.locator('#portada:not(.sketching)').waitFor()
   await page.goto(url + '?access_token=fixture#sensitive')
   await page
     .locator('#status')
@@ -592,6 +623,29 @@ try {
   await page.locator('#switchCover').waitFor()
   await phaseAtCover('Cimentación', 1)
   await shot('building-wide')
+  const finish = page.locator('#finishBuilding')
+  await finish.click()
+  await phaseAtCover('Entrega', 5)
+  await page.locator('#building.exterior[data-angle="32"]').waitFor()
+  await shot('exterior')
+  assert.ok(await page.locator('#building .street').isVisible())
+  assert.equal(await page.locator('#building .pool:visible').count(), 1)
+  assert.equal(await page.locator('#building .terraces:visible').count(), 6)
+  assert.equal(
+    await page.locator('#coverLabel').textContent(),
+    'Simulación · Edificio terminado',
+  )
+  assert.equal(
+    await page
+      .locator('#blueprint')
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
+  )
+  await finish.click()
+  await phaseAtCover('Cimentación', 1)
+  await page.locator('#building:not(.exterior)[data-angle="45"]').waitFor()
+  assert.ok(await page.locator('#coverToday').isDisabled())
+  assert.equal(await page.locator('#building .pool:visible').count(), 0)
   const slider = page.locator('#buildTime')
   const seek = async (time) =>
     slider.evaluate((el, t) => {
@@ -618,6 +672,10 @@ try {
     )
   }
   await seek(9.5)
+  await finish.click()
+  assert.equal(await slider.inputValue(), '28')
+  await finish.click()
+  assert.equal(await slider.inputValue(), '9.5')
   await shot('framing')
   await seek(14.5)
   await phaseAtCover('Instalaciones', 5)
@@ -687,6 +745,38 @@ try {
   await page.locator('#coverNext').click()
   await page.evaluate(() => window.scrollTo(0, 0))
   await shot('switch-mobile')
+  await finish.click()
+  await page.locator('#building.exterior[data-angle="32"]').waitFor()
+  await shot('exterior-mobile')
+  for (const w of [320, 768, 390]) {
+    await page.setViewportSize({ width: w, height: 844 })
+    assert.ok(
+      await page.evaluate(() => {
+        const tools = document
+          .querySelector('.modelActions')
+          .getBoundingClientRect()
+        const photo = document
+          .getElementById('switchCover')
+          .getBoundingClientRect()
+        return (
+          tools.right <= photo.left &&
+          document.documentElement.scrollWidth <= innerWidth
+        )
+      }),
+      'Controles de la vista final a ' + w + 'px',
+    )
+    const road = await page.locator('#building .street').boundingBox()
+    const coverBox = await page.locator('#coverFig').boundingBox()
+    const stampBox = await page.locator('#stamp').boundingBox()
+    assert.ok(
+      road.x >= coverBox.x &&
+        road.x + road.width <= coverBox.x + coverBox.width,
+    )
+    if (w === 768) assert.ok(road.x >= stampBox.x + stampBox.width - 1)
+    if (w !== 390) await shot('exterior-' + w)
+  }
+  await finish.click()
+  await page.locator('#building:not(.exterior)').waitFor()
   await seek(17.5)
   await shot('overlap-mobile')
   const railPosition = await slider.boundingBox()

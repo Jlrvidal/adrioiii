@@ -7,6 +7,14 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 3.9
+
+- **Portada.** Al entrar se dibuja un croquis y aparece la fase de hoy en Madrid según la planificación realista publicada. La transición no añade espera a la consulta. Si la red tarda, el portal usa la copia disponible o indica que el calendario es orientativo. La preferencia de movimiento reducido desactiva el trazado y la transición.
+- **Ver terminado** muestra una simulación exterior del edificio al final del calendario realista. Puedes girarlo y pulsar las distintas partes. **Volver a hoy** recupera el seguimiento automático. Si habías elegido otro mes, **Volver al mes** recupera esa fecha. El deslizador y la reproducción vuelven a la vista en sección con los garajes.
+- El modelo vectorial toma como referencia las [imágenes públicas de Adrio Sevilla III de Aelca](https://www.aelca.es/es/proyectos/adrio-sevilla-iii/). Las proporciones, las terrazas, la calle y la distribución de la cubierta con piscina son ilustrativas. La vista final no acredita el avance de las obras.
+
+**Activación desde 3.8.** Publica la interfaz y el servicio de caché 3.9.0 juntos. No requiere SQL, permisos ni cambios de configuración en Supabase.
+
 ### Versión 3.8
 
 - **Lupa** o **Ctrl/⌘ + K** abre la búsqueda global. Combina una fecha, palabras sin tildes, una fase o una perspectiva. Por ejemplo, prueba «fachada 19/12/2026». Filtra por tipo y pulsa Intro para abrir el primer resultado. Solo se consulta el contenido público cargado en la página.
@@ -155,7 +163,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V3.8, vuelve a desplegar la interfaz de la V3.7 (`0ae69bc`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V3.9, vuelve a desplegar la interfaz de la V3.8 (`c02cff7`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

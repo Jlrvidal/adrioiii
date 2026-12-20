@@ -1,5 +1,13 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.9
+
+The cover starts with an inline architectural drawing while the published schedule loads. A local copy, failed request or user interaction can reveal the model immediately. The illustration respects reduced motion and adds no minimum wait. The default remains the Madrid date in the Realista schedule.
+
+The exterior preview shows the finished facade from a lower angle. Returning restores the previous date or live tracking and camera angle. The shared scene includes staggered balconies, terracotta panels and a rooftop pool. The [Aelca project page](https://www.aelca.es/es/proyectos/adrio-sevilla-iii/) is the visual reference. The geometry and pool location are illustrative. No promotional images are embedded or loaded at runtime.
+
+Publish the static files and service worker 3.9.0 together. No Supabase migration, secrets or additional network permissions are needed. Redeploy `c02cff7` to restore 3.8.
+
 ## Version 3.8
 
 Public search and monthly PDF reports use the loaded public data and the published schedule. The local pdf-lib 1.17.1 module is loaded only during PDF generation. Per-device notifications are opt-in. The portal checks on visible refreshes and reopening, with an optional browser notification and an in-page fallback. There is no remote push subscription or delivery while the site is closed. Existing moderation email is unchanged.

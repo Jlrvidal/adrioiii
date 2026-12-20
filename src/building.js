@@ -9,17 +9,21 @@ export function building(svg) {
     return n
   }
   // Cámara ortográfica. Girar conserva la altura y reproyecta cada vértice 3D.
-  let angle = 45,
+  let exterior = false,
+    angle = 45,
     cos = Math.SQRT1_2,
     sin = Math.SQRT1_2,
     rotation = 0
+  svg.classList.add('architecture')
   const project = []
   function point([x, y, z]) {
-    x -= 5
-    y -= 3
+    x -= exterior ? 5.345 : 5
+    y -= exterior ? 4.645 : 3
     return [
-      295 + (x * cos - y * sin) * 36,
-      225 + (x * sin + y * cos) * 11.8 - z * 37,
+      295 + (x * cos - y * sin) * (exterior ? 38.5 : 36),
+      (exterior ? 303 : 225) +
+        (x * sin + y * cos) * (exterior ? 8.2 : 11.8) -
+        z * (exterior ? 47 : 37),
     ]
       .map((v) => Math.round(v * 10) / 10)
       .join(',')
@@ -116,6 +120,28 @@ export function building(svg) {
         [x, y, -3],
         [x, y, 6],
       ])
+  const street = node(svg, 'g', { class: 'street', 'pointer-events': 'none' })
+  group = street
+  rect(-1.6, -0.45, 0, 13.89, 7.81, 'var(--walk)', '#b9c9b9')
+  rect(-1.6, 7.36, 0, 13.89, 2.38, 'var(--road)', '#91a79f')
+  for (let i = 0; i < 6; i++)
+    rect(8.16 + i * 0.39, 7.58, 0.01, 0.2, 1.9, '#e1e4d7', '#e1e4d7')
+  for (let i = 0; i < 5; i++)
+    rect(-1 + i * 1.86, 8.48, 0.01, 0.91, 0.05, '#bbc7ba', '#bbc7ba')
+  line(
+    [
+      [-1.6, 6, 0],
+      [-1.6, 2, 0],
+      [0, 2, 0],
+      [0, 6, 0],
+      [8.6, 6, 0],
+      [6.8, 7.36, 0],
+      [-1.6, 7.36, 0],
+    ],
+    'none',
+    0,
+    '#13282b',
+  ).setAttribute('opacity', 0.2)
   // La grúa es una referencia de escala durante la obra, no un hito.
   const crane = node(svg, 'g', { 'pointer-events': 'none' })
   group = crane
@@ -325,123 +351,307 @@ export function building(svg) {
   floor(-1)
   layer()
   for (let z = 0; z < 4; z++) floor(z)
+  // Los dos alzados se dibujan en coordenadas locales. u recorre la fachada
+  // y el último valor desplaza el punto hacia la calle (balcones en voladizo).
+  const face = (side, u, z, out = 0) =>
+    side ? [10 + out, 6 - u, z] : [u, 6 + out, z]
+  function panel(side, a, b, low, high, color, out = 0) {
+    return line(
+      [
+        face(side, a, low, out),
+        face(side, b, low, out),
+        face(side, b, high, out),
+        face(side, a, high, out),
+      ],
+      color,
+      0.45,
+      color,
+    )
+  }
+  // Ritmo de paños terracota, huecos y terrazas de la vista de esquina de Aelca.
+  const balconies = [
+    [[], []],
+    [
+      [
+        [0, 1.52],
+        [4.75, 7.05],
+      ],
+      [
+        [0, 1.75],
+        [3.3, 4.7],
+      ],
+    ],
+    [
+      [
+        [5.24, 6.92],
+        [7.24, 9.64],
+      ],
+      [
+        [1.8, 3.4],
+        [4.45, 5.9],
+      ],
+    ],
+    [
+      [
+        [0, 1.78],
+        [8.46, 10],
+      ],
+      [
+        [0, 1.55],
+        [3.05, 4.75],
+      ],
+    ],
+  ]
   layer()
   for (let z = 0; z < 4; z++) {
-    for (let i = 0; i < 16; i++) {
-      part((z * 16 + i) / 64)
-      const p = (u, v) => (i < 10 ? [i + u, 6, z + v] : [10, 16 - i - u, z + v])
-      const solid = i % 4 === 0 || i === 9
-      line(
-        [p(0.03, 0.02), p(0.97, 0.02), p(0.97, 0.86), p(0.03, 0.86)],
-        '#94bfb3',
-        0.9,
-        solid
-          ? i < 10
-            ? '#acd0bc'
-            : '#598b7e'
-          : (i + z * 3) % 5 === 1 || (i + z) % 7 === 2
-            ? 'var(--lit)'
-            : i < 10
-              ? 'var(--glass)'
-              : 'var(--side-glass)',
-      )
-      if (!solid) {
-        line([p(0.5, 0.02), p(0.5, 0.86)], '#84b5a7', 0.8)
-        line([p(0, 0.66), p(1, 0.66)], '#84b5a7', 0.8)
-        line([p(0.08, 0.38), p(0.32, 0.58)], '#75a9a0', 0.8)
+    for (const side of [false, true]) {
+      const w = side ? 6 : 10,
+        bays = balconies[z][Number(side)]
+      const ivory = side ? 'var(--return)' : 'var(--stone)'
+      const trim = side ? 'var(--edge)' : 'var(--band)'
+      const clay = side ? 'var(--clayShade)' : 'var(--clay)'
+      const glass = side ? 'var(--side-glass)' : 'var(--glass)'
+      part((z + (side ? 0.46 : 0)) / 4)
+      panel(side, 0, w, z, z + 0.85, ivory)
+      panel(side, 0, w, z + 0.85, z + 1, trim)
+      panel(side, 0, w, z + 0.81, z + 0.85, 'var(--shadow)')
+      if (!z) panel(side, 0, w, 0, 0.27, trim)
+      for (let i = 0; i < w; i++) {
+        const a = i + 0.16
+        if (
+          (!z && !side && i >= 7) ||
+          bays.some(([l, r]) => a + 0.55 > l && a < r)
+        )
+          continue
+        if ((i + z) % 3 !== 1)
+          panel(side, a - 0.13, a + 0.24, z + (z ? 0 : 0.27), z + 0.83, clay)
+        const low = z + (z ? 0.035 : 0.28)
+        panel(side, a + 0.24, a + 0.56, low, z + 0.83, '#303a3e')
+        panel(
+          side,
+          a + 0.27,
+          a + 0.53,
+          low + 0.025,
+          z + 0.78,
+          (i + z * 2) % 4 === 1 ? 'var(--lit)' : glass,
+        )
+        line(
+          [face(side, a + 0.24, z + 0.58), face(side, a + 0.56, z + 0.58)],
+          '#32393c',
+          0.95,
+        )
+      }
+      if (!z && !side) {
+        panel(false, 7.14, 9.86, 0, 0.83, '#263436')
+        for (let i = 0; i < 27; i++) {
+          const u = 7.19 + i * 0.1
+          line([face(false, u, 0), face(false, u, 0.82)], '#ae9c8b', 0.85)
+        }
+      }
+      for (const [a, b] of bays) {
+        panel(side, a, b, z, z + 0.84, 'var(--recess)')
+        panel(side, a + 0.16, b - 0.18, z, z + 0.74, glass)
+        panel(side, a + 0.08, a + 0.3, z, z + 0.84, clay)
+        const mid = (a + b) / 2
+        panel(side, mid, mid + 0.045, z, z + 0.78, '#364143')
+        if (z === 3) {
+          line(
+            [
+              face(side, a, 3.82),
+              face(side, b, 3.82),
+              face(side, b, 4.18),
+              face(side, a, 4.18),
+            ],
+            trim,
+            0.6,
+            trim,
+          )
+        }
       }
     }
   }
+  part(0.97)
+  rect(0, 0, 4.01, 10, 6, 'var(--roof)', 'var(--edge)')
+  // Núcleo técnico en cubierta. Las canalizaciones quedan tras el revestimiento.
   layer()
   part(0.88)
-  block(3, 1, 4, 2.4, 1.4, 0.48, '#eed89b', '#937e55', '#92764d', gold)
+  block(
+    2.1,
+    1.35,
+    4,
+    2.1,
+    1.62,
+    0.48,
+    'var(--band)',
+    'var(--stone)',
+    'var(--return)',
+    'var(--edge)',
+  )
   for (let z = 0; z < 4; z++) {
     part(z * 0.21)
-    for (const x of [2.4, 2.6])
+    group.setAttribute('class', 'conduits')
+    for (const x of [3.04, 3.13])
       line(
         [
           [x, 6, z === 0 ? -1.9 : z],
           [x, 6, z + 1],
+          [x + 0.48, 6, z + 1],
         ],
         gold,
-        2.6,
+        1.65,
       )
-    part(z * 0.21 + 0.1)
-    line(
-      [
-        [2.6, 6, z + 0.78],
-        [4, 6, z + 0.78],
-      ],
-      gold,
-      1.8,
-    )
   }
-  part(0.85)
-  for (const x of [2.4, 2.6])
-    line(
-      [
-        [x, 6, 4],
-        [x, 1.7, 4.03],
-        [3, 1.7, 4.03],
-      ],
-      gold,
-      2,
-    )
   layer()
-  for (const x of [0, 5])
-    for (let z = 1; z <= 3; z++) {
-      part((z - 1) * 0.24 + (x ? 0.12 : 0))
-      block(x, 6, z - 0.09, 4, 1, 0.09, '#659584', mint, '#81ad9e')
-      line(
-        [
-          [x, 6, z + 0.32],
-          [x, 7, z + 0.32],
-          [x + 4, 7, z + 0.32],
-          [x + 4, 6, z + 0.32],
-        ],
-        '#fff4cf',
-        1.5,
-      )
-      for (let i = 0; i <= 12; i++)
+  for (let z = 1; z <= 3; z++) {
+    for (const side of [false, true]) {
+      part((z - 1) * 0.23 + (side ? 0.11 : 0))
+      group.setAttribute('class', 'terraces')
+      for (const [a, b] of balconies[z][Number(side)]) {
+        const depth = z === 3 ? 0.19 : 0.48
+        const reach = z === 3 ? 0.16 : 0.31
         line(
           [
-            [x + i / 3, 7, z],
-            [x + i / 3, 7, z + 0.32],
+            face(side, a, z),
+            face(side, b, z),
+            face(side, b - reach, z - reach),
+            face(side, Math.max(0, a - reach), z - reach),
           ],
-          mint,
-          0.85,
+          'none',
+          0,
+          '#18262d',
+        ).setAttribute('opacity', 0.29)
+        const at = (u, h, d = depth) => face(side, u, z + h, d)
+        line(
+          [at(a, -0.03, 0), at(b, -0.03, 0), at(b, -0.03), at(a, -0.03)],
+          '#424b4c',
+          1,
+          '#646362',
         )
+        panel(side, a, b, z - 0.08, z, 'var(--shadow)', depth)
+        // Vegetación detrás del vidrio, en el retranqueo de la terraza.
+        if (z === 3 || b - a > 2) {
+          const u = a + 0.38
+          panel(side, u - 0.1, u + 0.1, z, z + 0.2, '#9b6244', 0.07)
+          for (const offset of [-0.16, 0, 0.16])
+            line(
+              [
+                at(u, 0.16, 0.08),
+                at(u + offset - 0.06, 0.4, 0.08),
+                at(u + offset, offset ? 0.48 : 0.61, 0.08),
+                at(u + offset + 0.06, 0.4, 0.08),
+              ],
+              '#668364',
+              0.75,
+              '#617c54',
+            )
+        }
+        for (const u of [a, b])
+          line(
+            [at(u, 0, 0), at(u, 0), at(u, 0.39), at(u, 0.39, 0)],
+            '#c0d5cf',
+            0.7,
+            '#729794',
+          ).setAttribute('fill-opacity', 0.65)
+        panel(side, a, b, z, z + 0.39, 'var(--balustrade)', depth).setAttribute(
+          'fill-opacity',
+          0.83,
+        )
+        line([at(a, 0.39), at(b, 0.39)], '#e4f2e7', 1)
+        line([at(a, 0), at(b, 0)], '#313f42', 1.8)
+        line([at((a + b) / 2, 0), at((a + b) / 2, 0.39)], '#e2e8de', 0.65)
+        if (z === 3)
+          line(
+            [at(side ? a : b, 0.39, 0), at(side ? a : b, 0.87, 0)],
+            '#d0d5cd',
+            1.8,
+          )
+      }
     }
-  for (let i = 0; i < 3; i++) {
-    part(0.72 + i * 0.075)
-    rect(5.5, 1 + i, 4.04, 3, 0.8, shade)
   }
-  part(0.96)
-  for (let x = 0; x <= 10; x += 2)
-    for (const y of [0, 6])
-      line([
-        [x, y, 4],
-        [x, y, 4.23],
-      ])
-  for (let y = 2; y < 6; y += 2)
-    for (const x of [0, 10])
-      line([
-        [x, y, 4],
-        [x, y, 4.23],
-      ])
-  line([
-    [0, 0, 4.23],
-    [10, 0, 4.23],
-    [10, 6, 4.23],
-    [0, 6, 4.23],
-    [0, 0, 4.23],
-  ])
+  // Cubierta plana con peto continuo, solárium y piscina. Ubicación ilustrativa.
+  part(0.68)
+  for (const side of [false, true]) {
+    const w = side ? 6 : 10
+    panel(side, 0, w, 3.91, 4.2, side ? 'var(--edge)' : 'var(--band)')
+  }
+  for (const [a, b] of [
+    [
+      [0, 6],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [10, 0],
+    ],
+  ]) {
+    line(
+      [
+        [...a, 4],
+        [...b, 4],
+        [...b, 4.2],
+        [...a, 4.2],
+      ],
+      'var(--edge)',
+      0.8,
+      'var(--edge)',
+    )
+    line(
+      [
+        [...a, 4.2],
+        [...b, 4.2],
+      ],
+      'var(--band)',
+      2.3,
+    )
+  }
+  part(0.79)
+  group.setAttribute('class', 'pool')
+  rect(5.2, 1.1, 4.04, 3.94, 2.52, 'var(--band)', 'var(--edge)')
+  rect(5.36, 1.27, 4.06, 3.62, 2.18, 'var(--water)', '#519eac')
+  for (let i = 0; i < 3; i++) {
+    const y = 1.62 + i * 0.57
+    line(
+      [
+        [5.66 + i * 0.7, y, 4.075],
+        [6.62 + i * 0.7, y, 4.075],
+      ],
+      '#c5fcf1',
+      1.3,
+    )
+  }
+  part(0.91)
+  for (const x of [5.65, 6.56, 7.47, 8.38]) {
+    rect(x, 4.05, 4.06, 0.45, 1.1, '#fff2d6', '#a08f80')
+    rect(x, 4.05, 4.08, 0.45, 0.26, '#d99b73', '#d99b73')
+  }
   layer()
-  // Jardineras sobre rasante, a ambos lados de la sección.
+  // Cerramiento de los sótanos al concluir la obra en la vista de sección.
   part(0)
-  rect(10, 0, 0, 3.2, 6, '#396954', '#a3cc9d')
+  group.setAttribute('class', 'basement')
+  for (const side of [false, true]) {
+    const w = side ? 6 : 10
+    panel(side, 0, w, -2.25, 0, side ? '#234b47' : '#326157', 0.03)
+    for (const z of [-2.18, -1.05, -0.08])
+      panel(side, 0, w, z, z + 0.07, '#81a59a', 0.03)
+    for (let i = 0; i < w; i += 2)
+      line([face(side, i, -2.18, 0.03), face(side, i, 0, 0.03)], '#638a80', 0.8)
+  }
+  // El zócalo de acera marca la separación con los dos sótanos en sección.
+  part(0)
+  rect(0, 6, 0, 11.55, 1.36, 'var(--walk)', '#b9c9b9')
+  rect(10, 0, 0, 1.55, 6, 'var(--walk)', '#b9c9b9')
+  for (let i = 0; i < 11; i++)
+    line(
+      [
+        [i, 6, 0],
+        [i, 7.36, 0],
+      ],
+      '#819792',
+      0.7,
+    )
   part(0.1)
-  rect(-2.2, 6, 0, 2.2, 2, '#396954', '#a3cc9d')
+  rect(11.55, 0, 0, 0.74, 7.36, '#396954', '#87ac87')
+  rect(-1.6, 6, 0, 1.6, 1.36, '#396954', '#87ac87')
   let tree = 0
   for (const [x, y, h] of [
     [-1.6, 6.5, 1.65],
@@ -482,12 +692,21 @@ export function building(svg) {
     )
   }
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
-  function render(progress, assemble, playing) {
+  let sectionAngle
+  function render(progress, assemble, playing, streetView = false) {
+    if (exterior !== streetView) {
+      if (streetView) sectionAngle = angle
+      exterior = streetView
+      rotate(exterior ? 32 : sectionAngle)
+      svg.classList.toggle('exterior', exterior)
+    }
+    street.style.display = exterior ? '' : 'none'
     crane.style.display =
       progress[0] !== null && (progress[2] ?? 0) < 0.72 ? '' : 'none'
+    svg.classList.toggle('clad', progress[5] !== null)
     svg.classList.toggle('wired', (progress[4] ?? 0) > 0.65)
     for (const [i, g] of layers.entries()) {
-      const present = progress[i] !== null || i === 0
+      const present = !(exterior && i < 2) && (progress[i] !== null || i === 0)
       g.style.display = present ? '' : 'none'
       if (assemble && present && motion.matches)
         g.animate(
