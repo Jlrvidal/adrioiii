@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.7
+
+Deploy the static app with cache 4.7.0 and the orbit-photos module. The album, map and exterior share the same public photo index and viewer. Explicit zones override perspective. Facades and garages are the only inferred zones. Unlocated images remain accessible without pins. Both basements share one category. The scene uses approximate landmarks independent of capture dates. Comparison and playback use a single frame per capture day within the selected zone.
+
+Verify marker visibility, collisions, camera reset, mobile and landscape layouts, the lightweight fallback, map round trips, unavailable albums, date navigation and viewer scope. Run unit tests, local PGlite and Playwright with the service mocked. No new Supabase access, migration, asset hosting or persistent photo caching. To roll back, redeploy version 4.6.1 at `22969c0`.
+
 ## Version 4.6.1
 
 Deploy static cache 4.6.1. Rear and side presets show estimated bays and terraces adapted from the existing elevations. The section includes slab caps, illustrative rooms, a stair and two garage levels. Only the section renders the interior furnishings. The street and square remain visible in the exterior. Check all six presets plus both garage map links. To roll back, redeploy version 4.6 at `ada3ae9`. No database changes.

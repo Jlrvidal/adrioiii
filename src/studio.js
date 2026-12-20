@@ -1,3 +1,4 @@
+import { photoLayer } from './orbit-photos.js?v=4.7.0'
 const $ = (id) => document.getElementById(id)
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 const poses = {
@@ -8,7 +9,7 @@ const poses = {
   courtyard: [-56, 48],
   section: [5, 5],
 }
-export function studio(reset, openGarage) {
+export function studio(reset, openGarage, gallery, openMap) {
   const canvas = $('orbitModel'),
     stage = $('explorerStage'),
     tools = $('studioTools'),
@@ -43,11 +44,50 @@ export function studio(reset, openGarage) {
     navigator.hardwareConcurrency <= 2
   )
   const enabled = () => active && !!draw && !lightMode
+  const photos = photoLayer(
+    gallery,
+    () => {
+      display()
+      reset(true)
+    },
+    openMap,
+  )
+  let savedStep = 7
+  function enterPhotos(zone) {
+    if (!photos.active()) savedStep = state.step
+    pause()
+    cancel()
+    level.value = state.step = 7
+    photos.open(zone)
+    display()
+    reset(true)
+  }
+  $('showSpots').onclick = () => {
+    if (photos.active()) return
+    const preferred = {
+      corner: 'front',
+      square: 'side',
+      rear: 'rear',
+      side: 'side',
+      courtyard: 'patio',
+      section: 'parking',
+    }[shot]
+    enterPhotos(preferred)
+  }
+  $('showModel').onclick = () => {
+    if (!photos.active()) return
+    photos.close()
+    level.value = state.step = savedStep
+    pause()
+    display()
+    reset(true)
+  }
   function paint() {
     frame = 0
     if (!enabled()) return
     const project = draw(state)
     if (!project) return
+    photos.position(project, state)
     for (const [i, label] of [...labels.children].entries()) {
       const [x, y] = project([-3.8, -4.62, -0.52 - i])
       label.style.left = (x + 1) * 50 + '%'
@@ -108,6 +148,15 @@ export function studio(reset, openGarage) {
   })
   function describe() {
     if (!enabled()) return
+    if (photos.active()) {
+      $('modelState').textContent =
+        photos.zone() === 'none'
+          ? 'Fotos sin ubicar'
+          : 'Fotos · ' + photos.title()
+      labels.hidden = !state.section
+      labels.children[0].hidden = false
+      return
+    }
     const name = steps[state.step]
     $('orbitFloor').textContent = name
     level.setAttribute('aria-valuetext', name)
@@ -137,11 +186,14 @@ export function studio(reset, openGarage) {
   function pose(next, animate) {
     cancel()
     shot = next
-    const [target, pitch] = poses[next],
+    const [target, pitch] =
+        photos.view() || poses[photos.active() ? 'corner' : next],
       from = state.yaw,
       tilt = state.pitch
     const yaw = from + ((((target - from) % 360) + 540) % 360) - 180
-    state.section = shot === 'section'
+    state.section = photos.active()
+      ? photos.zone() === 'parking'
+      : shot === 'section'
     describe()
     const start = performance.now()
     function tick(now) {
@@ -158,7 +210,13 @@ export function studio(reset, openGarage) {
   function display() {
     const on = enabled()
     tools.hidden = !active
-    canvas.hidden = panel.hidden = !on
+    const showing = photos.active()
+    canvas.hidden = !on
+    panel.hidden = !on || showing
+    photos.display(on)
+    $('showModel').setAttribute('aria-pressed', String(!showing))
+    $('showSpots').setAttribute('aria-pressed', String(showing))
+    $('buildingExplorer').classList.toggle('spotActive', showing)
     stage.classList.toggle('orbital', on)
     $('buildingExplorer').classList.toggle('orbitActive', on)
     lite.setAttribute('aria-pressed', String(lightMode))
@@ -185,8 +243,8 @@ export function studio(reset, openGarage) {
     try {
       loading = true
       const [orbit, mesh] = await Promise.all([
-        import('./orbit.js?v=4.6.1'),
-        import('./mesh.js?v=4.6.1'),
+        import('./orbit.js?v=4.7.0'),
+        import('./mesh.js?v=4.7.0'),
       ])
       steps = mesh.steps
       if (!active || lightMode) {
@@ -244,9 +302,18 @@ export function studio(reset, openGarage) {
   })
   return {
     enabled,
+    enterPhotos,
+    inPhotos: photos.active,
+    refresh() {
+      if (photos.active()) {
+        photos.refresh()
+        update()
+      }
+    },
     show(value) {
       if (value === active) return
       active = value
+      if (!active) photos.close()
       cancel()
       if (active) {
         shot = 'corner'

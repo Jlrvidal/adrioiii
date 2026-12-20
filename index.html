@@ -9,20 +9,20 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.6.1" />
+    <link rel="stylesheet" href="./style.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.7.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/home.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/evolution.css?v=4.6.1" />
-    <link rel="stylesheet" href="./assets/studio.css?v=4.6.1" />
-    <script defer src="./config.js?v=4.6.1"></script>
-    <script type="module" src="./src/app.js?v=4.6.1"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/home.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/evolution.css?v=4.7.0" />
+    <link rel="stylesheet" href="./assets/studio.css?v=4.7.0" />
+    <script defer src="./config.js?v=4.7.0"></script>
+    <script type="module" src="./src/app.js?v=4.7.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -771,6 +771,9 @@
           <small id="albumNote"></small>
         </div>
         <div class="photoTools" id="photoTools" hidden>
+          <button id="openPhotoModel" aria-haspopup="dialog">
+            Fotos en 3D
+          </button>
           <button id="openMap" aria-haspopup="dialog">Mapa de fotos</button>
           <button id="openTimeline">▶ Ver evolución</button>
           <button id="openCompare">Comparar fotos</button>
@@ -1071,6 +1074,12 @@
             aria-label="Modelo interactivo. Usa las flechas para girar y las teclas más y menos para ampliar o reducir."
           >
             <canvas id="orbitModel" hidden aria-hidden="true"></canvas>
+            <div
+              id="photoPins"
+              aria-label="Fotos por zona"
+              role="group"
+              hidden
+            ></div>
             <div id="cutLabels" hidden aria-hidden="true">
               <span>−1</span><span>−2</span>
             </div>
@@ -1088,7 +1097,7 @@
             <div id="floorDrawing" hidden>
               <img
                 data-plan="ground"
-                src="./assets/planta-baja.svg?v=4.6.1"
+                src="./assets/planta-baja.svg?v=4.7.0"
                 alt="Planta baja. Entrada de garaje a la derecha del frente. Patio entre los tres portales. En azul se destacan el bajo B del portal 1 y el bajo A del portal 2."
                 hidden
               />
@@ -1200,9 +1209,64 @@
         <div class="explorerPanel">
           <section id="studioTools" hidden aria-label="Maqueta 3D">
             <div class="explorerLine">
-              <h3>Maqueta 3D</h3>
+              <div
+                id="studioModes"
+                role="group"
+                aria-label="Contenido del exterior"
+              >
+                <button id="showModel" aria-pressed="true">Maqueta</button>
+                <button id="showSpots" aria-pressed="false">
+                  Fotos de obra
+                </button>
+              </div>
               <button id="liteModel" aria-pressed="false">Vista ligera</button>
             </div>
+            <section
+              id="spotPanel"
+              hidden
+              aria-label="Fotografías de obra por zona"
+            >
+              <div class="spotPick">
+                <select id="spotZone" aria-label="Zona de las fotos"></select>
+                <button id="spotMap">Mapa ↗</button>
+              </div>
+              <p id="spotMessage" role="status"></p>
+              <div id="spotContent" hidden>
+                <button id="spotPhoto" aria-haspopup="dialog">
+                  <img id="spotImage" alt="" />
+                  <span id="spotLoading">Cargando foto…</span>
+                  <span class="spotZoom" aria-hidden="true">Ampliar ↗</span>
+                </button>
+                <div id="spotNav">
+                  <button id="spotPrev" aria-label="Foto anterior">←</button>
+                  <div aria-live="polite" aria-atomic="true">
+                    <time id="spotDate"></time><small id="spotPosition"></small>
+                  </div>
+                  <button id="spotNext" aria-label="Foto siguiente">→</button>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  step="1"
+                  id="spotScrub"
+                  aria-label="Recorrer fotos de la zona"
+                />
+                <div id="spotActions" hidden>
+                  <button id="spotCompare" aria-haspopup="dialog">
+                    Antes y después
+                  </button>
+                  <button id="spotMovie" aria-haspopup="dialog">
+                    ▶ Evolución
+                  </button>
+                </div>
+                <p id="spotNote"></p>
+              </div>
+              <small id="spotHelp"></small>
+              <div id="spotOthers" hidden>
+                <h4>Más fotos de la obra</h4>
+                <div id="spotLinks"></div>
+              </div>
+            </section>
             <div id="orbitTools" hidden>
               <div id="orbitViews" role="group" aria-label="Punto de vista">
                 <button data-shot="corner">Esquina</button
@@ -1292,6 +1356,7 @@
               >Zona<select id="zoneSelect"></select
             ></label>
             <div class="zoneActions">
+              <button id="zoneModel">Ver en 3D</button>
               <button id="zoneMovie">▶ Evolución</button
               ><button id="zoneCompare">Comparar</button>
             </div>
