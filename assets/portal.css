@@ -202,7 +202,7 @@
   --inset: clamp(24px, 3.8vw, 56px);
   --rail: 94px;
   --panel: #103f36;
-  --crane: #a86127;
+  --crane: #0965bd;
   --sky: #cee1dc;
   --haze: #f5e3c9;
   --distant: #be9270;
@@ -222,7 +222,7 @@
 }
 :root[data-theme='dark'] .cover {
   --panel: #0a2528;
-  --crane: #ffce85;
+  --crane: #52b2ff;
   --sky: #102f40;
   --haze: #47616b;
   --distant: #112f3a;

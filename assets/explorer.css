@@ -62,7 +62,7 @@
   min-height: 0;
 }
 .explorerCanvas {
-  --crane: #ffda8f;
+  --crane: #52b2ff;
   display: grid;
   position: relative;
   grid-template-rows: auto minmax(0, 1fr) auto;

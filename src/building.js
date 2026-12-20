@@ -73,8 +73,7 @@ export function building(svg) {
     })
   }
   const mint = '#c9eddb',
-    gold = '#ffdb87',
-    shade = '#164744'
+    gold = '#ffdb87'
   const defs = node(svg, 'defs', {})
   function glazing(name, colors) {
     const id = prefix + '-' + name
@@ -222,68 +221,6 @@ export function building(svg) {
     0,
     '#132827',
   ).setAttribute('opacity', 0.23)
-  // La grúa es una referencia de escala durante la obra, no un hito.
-  const crane = node(svg, 'g', { class: 'crane', 'pointer-events': 'none' })
-  group = crane
-  rect(-2, 0, 0, 2, 6, '#396954', '#96bd92')
-  block(-1.6, 3.55, 0, 1.2, 1.25, 0.12, '#9fb5a4', '#548478', '#3a7269')
-  const steel = 'var(--crane)'
-  const mast = (x, z) => [x, 4.2, z]
-  for (const x of [-1.25, -0.82]) line([mast(x, 0), mast(x, 3.2)], steel, 1.8)
-  for (let n = 0; n < 10; n++) {
-    line(
-      [
-        mast(-1.25, n * 0.32),
-        mast(-0.82, (n + 1) * 0.32),
-        mast(-1.25, (n + 1) * 0.32),
-      ],
-      steel,
-      0.9,
-    )
-  }
-  for (const z of [3.2, 3.46]) line([mast(-2.6, z), mast(6.6, z)], steel, 1.5)
-  for (let i = 0; i < 16; i++) {
-    const x = -2.6 + i * 0.575
-    line(
-      [mast(x, 3.2), mast(x + 0.28, 3.46), mast(x + 0.575, 3.2)],
-      steel,
-      0.86,
-    )
-  }
-  line([mast(-2.6, 3.46), mast(-1.1, 4.05), mast(5.8, 3.46)], steel, 1.2)
-  block(-2.6, 4.03, 2.88, 0.9, 0.35, 0.3, steel, shade, shade, steel)
-  block(-0.82, 4.05, 2.72, 0.6, 0.4, 0.45, '#fbebae', '#ceb482', shade, steel)
-  line(
-    [mast(5, 3.2), mast(5, 1.52), mast(5.12, 1.4), mast(5.23, 1.5)],
-    steel,
-    1.8,
-  )
-  block(4.91, 4.1, 1.53, 0.18, 0.2, 0.16, steel, steel, steel, steel)
-  // Baliza y focos nocturnos de la excavación.
-  group = node(crane, 'g', { class: 'workLights' })
-  for (const [x, y, z] of [
-    [-1.1, 4.2, 4.05],
-    [0, 5, 0.24],
-    [8, 0, 0.24],
-  ]) {
-    const bulb = node(group, 'circle', { r: 3, fill: '#fff6cb' })
-    const draw = () => {
-      const [cx, cy] = point([x, y, z]).split(',')
-      bulb.setAttribute('cx', cx)
-      bulb.setAttribute('cy', cy)
-    }
-    project.push(draw)
-    draw()
-    if (z < 1)
-      line(
-        [
-          [x, y, 0],
-          [x, y, z],
-        ],
-        gold,
-        2,
-      )
-  }
   const layers = [],
     parts = []
   function part(at) {
@@ -461,8 +398,149 @@ export function building(svg) {
   layer()
   floor(-2)
   floor(-1)
+  // Referencia visual en el centro del solar, dentro del futuro patio.
+  // Los tramos bajo rasante quedan tapados conforme se cierran los garajes.
+  const base = node(svg, 'g', { class: 'crane', 'pointer-events': 'none' })
+  const cx = 5,
+    cy = 3,
+    boom = 4.65,
+    peak = boom + 1.08
+  const steel = 'var(--crane)',
+    shade = '#144580',
+    rim = '#89cdff'
+  function tower(parent, low, high, steps) {
+    group = node(parent, 'g', {})
+    const edge = (x, y, z) => [cx + x, cy + y, z]
+    const corners = [
+      [-0.2, 0.12],
+      [0.2, 0.12],
+      [0.2, -0.12],
+    ]
+    for (const [x, y] of corners)
+      line([edge(x, y, low), edge(x, y, high)], steel, 2.4)
+    for (let n = 0; n < steps; n++) {
+      const z = low + ((high - low) * n) / steps,
+        next = low + ((high - low) * (n + 1)) / steps
+      const [left, mid, right] = corners.map(([x, y]) => edge(x, y, z))
+      line([left, mid, right], steel, 1.3)
+      line([left, edge(0.2, 0.12, next), right], steel, 1.25)
+    }
+    return group
+  }
+  const pit = tower(base, -1.91, -1, 2)
+  block(
+    cx - 0.52,
+    cy - 0.34,
+    -2.14,
+    1.04,
+    0.68,
+    0.23,
+    '#b3c9cc',
+    '#79949b',
+    '#536e80',
+  )
+  const lower = tower(base, -1, 0, 3)
+  tower(base, 0, 2.4, 6)
   layer()
   for (let z = 0; z < 4; z++) floor(z)
+  // Los forjados ocultan el pie de la torre. La pluma queda por encima.
+  const crane = node(svg, 'g', { class: 'crane', 'pointer-events': 'none' })
+  tower(crane, 2.4, boom, 6)
+  const arm = (distance, z) => [cx + distance, cy - distance * 0.24, z]
+  const rear = -1.85,
+    tip = 6.55
+  for (const h of [boom, boom + 0.32])
+    line([arm(rear, h), arm(tip, h)], steel, 2.1)
+  for (let n = 0; n < 14; n++) {
+    const x = rear + n * 0.6
+    line(
+      [arm(x, boom), arm(x + 0.3, boom + 0.32), arm(x + 0.6, boom)],
+      steel,
+      1.35,
+    )
+  }
+  line(
+    [arm(rear, boom + 0.32), arm(0, peak), arm(tip - 0.6, boom + 0.32)],
+    steel,
+    1.25,
+  )
+  line(
+    [arm(-0.23, boom + 0.32), arm(0, peak), arm(0.23, boom + 0.32)],
+    steel,
+    2,
+  )
+  block(
+    cx + rear,
+    cy - rear * 0.24 - 0.19,
+    boom - 0.34,
+    0.85,
+    0.39,
+    0.33,
+    steel,
+    shade,
+    '#2167aa',
+    steel,
+  )
+  block(
+    cx + 0.2,
+    cy - 0.23,
+    boom - 0.49,
+    0.54,
+    0.39,
+    0.47,
+    steel,
+    '#bce3f8',
+    shade,
+    steel,
+  )
+  const hook = 4.66
+  line(
+    [
+      arm(hook, boom),
+      arm(hook, 3.06),
+      arm(hook + 0.13, 2.94),
+      arm(hook + 0.26, 3.06),
+    ],
+    steel,
+    1.55,
+  )
+  block(
+    cx + hook - 0.1,
+    cy - hook * 0.24 - 0.09,
+    3.1,
+    0.2,
+    0.18,
+    0.2,
+    rim,
+    steel,
+    shade,
+    steel,
+  )
+  // Baliza y focos nocturnos de la excavación.
+  group = node(crane, 'g', { class: 'workLights' })
+  for (const [x, y, z] of [
+    [cx, cy, peak],
+    [0, 5, 0.24],
+    [8, 0, 0.24],
+  ]) {
+    const bulb = node(group, 'circle', { r: 3, fill: '#fff6cb' })
+    const draw = () => {
+      const [cx, cy] = point([x, y, z]).split(',')
+      bulb.setAttribute('cx', cx)
+      bulb.setAttribute('cy', cy)
+    }
+    project.push(draw)
+    draw()
+    if (z < 1)
+      line(
+        [
+          [x, y, 0],
+          [x, y, z],
+        ],
+        gold,
+        2,
+      )
+  }
   // Los dos alzados se dibujan en coordenadas locales. u recorre la fachada
   // y el último valor desplaza el punto hacia la calle (balcones en voladizo).
   const face = (side, u, z, out = 0) =>
@@ -930,7 +1008,9 @@ export function building(svg) {
       svg.classList.toggle('exterior', exterior)
     }
     street.style.display = exterior ? '' : 'none'
-    crane.style.display =
+    pit.style.display = progress[1] >= 0.5 ? 'none' : ''
+    lower.style.display = progress[1] >= 1 ? 'none' : ''
+    base.style.display = crane.style.display =
       progress[0] !== null && (progress[2] ?? 0) < 0.72 ? '' : 'none'
     svg.classList.toggle('clad', progress[5] !== null)
     svg.classList.toggle('wired', (progress[4] ?? 0) > 0.65)

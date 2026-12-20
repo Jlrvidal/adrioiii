@@ -622,11 +622,28 @@ try {
   await page.reload()
   await page.locator('#switchCover').waitFor()
   await phaseAtCover('Cimentación', 1)
+  // La torre ocupa el patio y queda anclada en la excavación.
+  const crane = page.locator('#building .crane')
+  const mast = await crane.first().boundingBox()
+  const lot = await page.locator('#building [data-layer="0"]').boundingBox()
+  assert.ok(
+    Math.abs(mast.x + mast.width / 2 - (lot.x + lot.width / 2)) <
+      lot.width * 0.1,
+  )
+  assert.ok(mast.y + mast.height > lot.y + lot.height * 0.5)
+  assert.equal(
+    await crane
+      .locator('path')
+      .first()
+      .evaluate((path) => getComputedStyle(path).stroke),
+    'rgb(9, 101, 189)',
+  )
   await shot('building-wide')
   const finish = page.locator('#finishBuilding')
   await finish.click()
   await phaseAtCover('Entrega', 5)
   await page.locator('#building.exterior[data-angle="32"]').waitFor()
+  assert.equal(await page.locator('#building .crane:visible').count(), 0)
   await shot('exterior')
   assert.ok(await page.locator('#building .street').isVisible())
   assert.equal(await page.locator('#building .pool:visible').count(), 0)
