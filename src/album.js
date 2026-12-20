@@ -1,4 +1,5 @@
-import { element as el } from './chart.js?v=3.1.0'
+import { element as el } from './chart.js?v=3.2.0'
+import { viewer, shareAlbum } from './viewer.js?v=3.2.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -72,6 +73,47 @@ export function album(db, changed, schedule) {
     }
     return sources.get(id)
   }
+  const archive = viewer({
+    photos: () => rows,
+    source,
+    admin: () => admin,
+    async saveTag(row, value) {
+      if (!admin) throw Error()
+      const { error } = await db.rpc('adrio_set_photo_perspective', {
+        taken_on: row.taken,
+        position_in_day: row.slot,
+        expected_version: row.photo_version,
+        new_perspective: value,
+      })
+      if (error) throw error
+      await refresh()
+    },
+  })
+  $('sharePeriod').onclick = () =>
+    shareAlbum(
+      mode === 'day' ? { dia: selected } : { mes: month },
+      $('shareResult'),
+    )
+  function followLink() {
+    const params = new URLSearchParams(location.search)
+    const date = params.get('dia'),
+      month = params.get('mes'),
+      version = params.get('foto')
+    if (date && dates().includes(date)) {
+      choose(date, true)
+      if (version) {
+        const row = rows.find(
+          (r) => r.taken === date && r.photo_version === version,
+        )
+        if (row) archive.open('single', row)
+        else
+          $('shareResult').textContent =
+            'La foto compartida ya no está disponible.'
+      }
+    } else if (month && months().includes(month)) openMonth(month)
+    else if (date || month)
+      say('No hay fotos disponibles para la fecha compartida.', 'error')
+  }
   const dates = () => [...new Set(rows.map((r) => r.taken))]
   const months = () => [...new Set(rows.map((r) => r.taken.slice(0, 7)))]
   // Una fase fijada prevalece sobre la sugerencia del calendario publicado.
@@ -139,11 +181,7 @@ export function album(db, changed, schedule) {
     img.alt = alt
     button.type = 'button'
     button.title = 'Ampliar la foto'
-    button.onclick = () => {
-      const big = img.cloneNode()
-      $('photoBody').replaceChildren(big, el('p', img.alt))
-      $('photoDialog').showModal()
-    }
+    button.onclick = () => archive.open('single', row)
     button.append(img)
     box.append(button)
     if (admin) {
@@ -274,6 +312,12 @@ export function album(db, changed, schedule) {
     lazy?.disconnect()
     frame.replaceChildren()
     frame.dataset.count = mode === 'day' ? list.length : 'grid'
+    $('photoTools').hidden = !rows.length
+    $('sharePeriod').hidden = mode === 'phase'
+    $('sharePeriod').textContent =
+      mode === 'day' ? 'Compartir día' : 'Compartir mes'
+    $('shareResult').textContent = ''
+    $('openCompare').hidden = $('openTimeline').hidden = rows.length < 2
     $('albumNote').textContent = ''
     if (mode === 'phase') {
       const [from, to] = phaseRange(phase)
@@ -685,6 +729,10 @@ export function album(db, changed, schedule) {
   return {
     refresh,
     openMonth,
+    openDay: choose,
+    followLink,
+    rows: () => rows,
+    ready: () => available,
     dates,
     latestPublication: (madrid) => {
       const latest = rows.reduce((recent, row) => {
@@ -707,6 +755,7 @@ export function album(db, changed, schedule) {
     setAdmin(value) {
       if (admin === value) return
       admin = value
+      archive.updateAdmin()
       for (const item of batch) URL.revokeObjectURL(item.url)
       batch = []
       showChosen(null)
@@ -725,6 +774,7 @@ export function comments(db, changed = () => {}) {
   function node(item) {
     const row = el('article', '', 'siteComment'),
       meta = el('div', '', 'entryMeta')
+    row.id = 'comentario-' + item.id
     meta.append(el('time', day(item.posted_on)))
     row.append(meta, el('p', item.body))
     if (admin) {
@@ -790,6 +840,7 @@ export function comments(db, changed = () => {}) {
   }
   return {
     refresh,
+    ready: () => available,
     items: () => (available ? items : []),
     latest: () =>
       items.reduce((a, c) => (c.created_at > a ? c.created_at : a), ''),

@@ -122,7 +122,10 @@ try {
     if (path === '/rest/v1/rpc/adrio_history')
       return send([{ revision: 0, state: legacy, updated_at: stamp }])
     if (path === '/rest/v1/rpc/adrio_photo_index') return send(dailyPhotos)
-    if (path === '/rest/v1/rpc/adrio_set_photo_phase') {
+    if (
+      path === '/rest/v1/rpc/adrio_set_photo_phase' ||
+      path === '/rest/v1/rpc/adrio_set_photo_perspective'
+    ) {
       if (!signedIn || uid !== owner) return send({ code: '42501' }, 403)
       const { taken_on, position_in_day, expected_version, new_phase } =
         req.postDataJSON()
@@ -133,7 +136,9 @@ try {
           row.photo_version === expected_version,
       )
       if (!photo) return send({ message: 'La foto ha cambiado.' }, 400)
-      photo.phase_id = new_phase
+      if (path.endsWith('_perspective'))
+        photo.perspective = req.postDataJSON().new_perspective
+      else photo.phase_id = new_phase
       return send(null)
     }
     if (path === '/rest/v1/rpc/adrio_photo') return send(photoBytes)
@@ -150,6 +155,7 @@ try {
         legacy: null,
         photo_version: crypto.randomUUID(),
         phase_id: null,
+        perspective: null,
         published_at: new Date().toISOString(),
       })
       photoPath = taken + '/' + slot + '.jpg'
@@ -313,7 +319,162 @@ try {
     .filter({ hasText: '30 de noviembre de 2026' })
     .waitFor()
   assert.equal(await page.locator('.photoPhase').count(), 0)
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'adrio:lastVisit:/',
+      String(Date.parse('2026-11-28T00:00:00Z')),
+    ),
+  )
+  comments = [
+    {
+      id: owner,
+      created_at: '2026-11-29T22:30:00Z',
+      posted_on: '2026-11-27',
+      body: 'Trabajos en la fachada principal',
+    },
+  ]
+  photoBytes = (
+    await readFile(new URL('fixtures/album.jpg', import.meta.url))
+  ).toString('base64')
+  dailyPhotos[0].perspective = 'front'
+  dailyPhotos.push({
+    ...dailyPhotos[0],
+    taken: '2020-05-04',
+    photo_version: 'previous',
+    published_at: null,
+  })
+  await page.reload()
+  await page
+    .locator('#visitNews')
+    .filter({ hasText: '1 foto · 1 comentario' })
+    .waitFor()
+  await page.locator('#coverFig.withPhoto').waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('news-mobile')
+  await page.locator('#moreNews').click()
+  await page
+    .locator('#newsList .newsItem')
+    .filter({ hasText: '1 foto' })
+    .click()
+  assert.equal(await page.locator('#albumDate').inputValue(), '2021-01-02')
+  await page.locator('#dailyImages .photoOpen').first().click()
+  await page.locator('#viewer[open] #framePhoto[src]').waitFor()
+  assert.equal(await page.locator('#tagTools').isVisible(), false)
+  await page.locator('#zoomIn').click()
+  assert.equal(await page.locator('#zoomReset').textContent(), '150%')
+  await page.locator('#zoomReset').click()
+  const pinch = await page.context().newCDPSession(page)
+  const fingers = [
+    { x: 160, y: 310, id: 0 },
+    { x: 210, y: 310, id: 1 },
+  ]
+  await pinch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: fingers,
+  })
+  await pinch.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [
+      { ...fingers[0], x: 110 },
+      { ...fingers[1], x: 260 },
+    ],
+  })
+  await pinch.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+  await page.waitForFunction(
+    () => document.querySelector('#zoomReset').textContent !== '100%',
+    null,
+    { timeout: 3000 },
+  )
+  await pinch.detach()
+  await page.locator('#zoomReset').click()
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await page.locator('#position').textContent(), '1 / 2')
+  const rect = await page.locator('#stage').boundingBox()
+  await page.mouse.move(rect.x + rect.width - 20, rect.y + 50)
+  await page.mouse.down()
+  await page.mouse.move(rect.x + 35, rect.y + 55)
+  await page.mouse.up()
+  assert.equal(await page.locator('#position').textContent(), '2 / 2')
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'share', {
+      value: ({ url }) => (window.photoLink = url),
+    }),
+  )
+  await page.locator('#shareImage').click()
+  const deepLink = await page.evaluate(() => window.photoLink)
+  assert.equal(deepLink, url + '?dia=2021-01-02&foto=test#album')
+  await page.locator('#closeView').click()
+  await page.locator('#sharePeriod').click()
+  assert.equal(
+    await page.evaluate(() => window.photoLink),
+    url + '?dia=2021-01-02#album',
+  )
+  await page.locator('#viewMonth').click()
+  await page.locator('#sharePeriod').click()
+  assert.equal(
+    await page.evaluate(() => window.photoLink),
+    url + '?mes=2021-01#album',
+  )
+  await page.goto(deepLink)
+  await page.locator('#viewer[open] #framePhoto[src]').waitFor()
+  assert.equal(await page.locator('#visitNews').isVisible(), false)
+  await page.locator('#closeView').click()
+  await page.locator('#openCompare').click()
+  await page.locator('#overlayPhoto[src]').waitFor()
+  await page.locator('#reveal').press('ArrowRight')
+  assert.equal(await page.locator('#reveal').inputValue(), '51')
+  await shot('compare-mobile')
+  assert.equal(
+    await page
+      .locator('#overlayPhoto')
+      .evaluate((img) => getComputedStyle(img).objectFit),
+    'contain',
+  )
+  await page.locator('#fillStage').click()
+  assert.equal(
+    await page
+      .locator('#overlayPhoto')
+      .evaluate((img) => getComputedStyle(img).objectFit),
+    'cover',
+  )
+  await page.setViewportSize({ width: 320, height: 568 })
+  assert.ok(
+    await page
+      .locator('.viewerShell')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#afterPhoto').selectOption('0')
+  await page.locator('#viewMessage').filter({ hasText: 'distintas' }).waitFor()
+  await page.locator('#afterPhoto').selectOption('1')
+  await page.locator('#closeView').click()
+  await page.locator('#openTimeline').click()
+  await page.locator('#fromDate').fill('2020-09-01')
+  assert.equal(await page.locator('#play').isDisabled(), true)
+  await page.locator('#fromDate').fill('2020-05-04')
+  await page.locator('#speed').selectOption('500')
+  await shot('timeline-mobile')
+  await page.locator('#play').click()
+  await page.locator('#position').filter({ hasText: '2 / 2' }).waitFor()
+  await page.locator('#play').filter({ hasText: 'Reproducir' }).waitFor()
+  await page.locator('#scrub').press('Home')
+  assert.equal(await page.locator('#position').textContent(), '1 / 2')
+  await page.locator('#fullView').click()
+  await page.waitForFunction(
+    () =>
+      document.fullscreenElement ||
+      document.querySelector('#viewer').classList.contains('wide'),
+  )
+  await page.locator('#fullView').click()
+  await page.locator('#closeView').click()
+  await page.locator('#countBar button').first().click()
+  await page.locator('#phaseDialog[open] form button').click()
   dailyPhotos = []
+  comments = []
+  await page.goto(url)
   async function shot(name) {
     if (process.env.SHOTS) {
       await mkdir(process.env.SHOTS, { recursive: true })
@@ -565,8 +726,9 @@ try {
   dailyPhotos = [currentPhoto]
   await page.locator('.albumMark').first().click()
   await page.locator('#dailyImages figure button').first().click()
-  await page.locator('#photoDialog[open] img').waitFor()
-  await page.locator('#photoDialog button').click()
+  await page.locator('#viewer[open] #framePhoto[src]').waitFor()
+  assert.equal(await page.locator('#tagTools').isVisible(), false)
+  await page.locator('#closeView').click()
   await shot('admin')
   await page.locator('#chart').scrollIntoViewIfNeeded()
   const handle = await page.locator('.bar .handle').nth(1).boundingBox()
@@ -731,6 +893,20 @@ try {
   await page.locator('#priorPhotos').click()
   await page.locator('#monthOptions button').filter({ hasText: '2025' }).click()
   assert.equal(await page.locator('#albumDate').inputValue(), '2025-03')
+  await page.locator('#dailyImages .photoOpen').first().click()
+  await page.locator('#tagPhoto').selectOption('front')
+  await page
+    .locator('#viewerStatus')
+    .filter({ hasText: 'Perspectiva guardada' })
+    .waitFor()
+  assert.equal(
+    dailyPhotos.find((row) => row.taken === '2025-03-04').perspective,
+    'front',
+  )
+  await page.locator('#angle').selectOption('front')
+  assert.equal(await page.locator('#position').textContent(), '1 / 1')
+  await shot('tag-desktop')
+  await page.locator('#closeView').click()
   await page.locator('.photoPhase').first().selectOption('structure')
   await page.getByText('Fase de la foto guardada.').waitFor()
   await page.locator('#viewPhase').click()

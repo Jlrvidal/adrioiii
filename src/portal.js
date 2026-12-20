@@ -14,13 +14,15 @@ import {
 } from './schedule.js'
 import { connect } from './backend.js'
 import { ScheduleStore } from './sync.js'
-import { renderChart, element } from './chart.js?v=3.1.0'
-import { diary } from './diary.js?v=3.1.0'
-import { album, comments } from './album.js?v=3.1.0'
+import { renderChart, element } from './chart.js?v=3.2.0'
+import { diary } from './diary.js?v=3.2.0'
+import { album, comments } from './album.js?v=3.2.0'
 import { moderation } from './moderation.js'
-import { overview } from './overview.js?v=3.1.0'
+import { overview } from './overview.js?v=3.2.0'
+import { news } from './news.js?v=3.2.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
+const showNews = news()
 const phone = matchMedia('(max-width: 720px)')
 const scale = $('scale')
 scale.value = phone.matches ? '3' : '1'
@@ -205,6 +207,7 @@ function render() {
     'srOnly',
     $('status').textContent === 'Publicación sincronizada',
   )
+  if (gallery) showNews(gallery, book, notes, store)
   const updated = lastUpdate()
   $('stamp').textContent = updated
     ? 'Última actualización: ' + day(updated)
@@ -440,6 +443,7 @@ if (api) {
 }
 render()
 extras().then(() => {
+  if (!$('auth').open && !review) gallery.followLink()
   if (/^#observacion-[a-f0-9-]{36}$/.test(location.hash))
     document.getElementById(location.hash.slice(1))?.scrollIntoView()
 })

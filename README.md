@@ -7,6 +7,14 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 3.2
+
+**Últimas novedades** reúne en la portada las tres publicaciones más recientes. «Ver más» muestra hasta 50. Al pulsar una novedad se abre su día en el álbum, su entrada en el diario o el calendario. La fecha de la visita se guarda solo en este navegador tras una carga correcta. El recuento empieza a partir de la segunda visita. Las fotos anteriores a 006 sin fecha de publicación siguen en el álbum y no generan avisos ficticios. Los siete indicadores de hitos abren las fichas de las fases.
+
+**Visor del álbum.** Abre una foto y desliza a los lados, usa las flechas o amplía con dos dedos. Puedes compartir el día, el mes o una foto concreta. Un enlace individual comprueba la versión de la foto para evitar abrir una sustitución. «Comparar fotos» permite elegir dos tomas, mover la línea divisoria y alternar entre la imagen completa y «Llenar pantalla». «Ver evolución» recorre el álbum de antiguo a reciente. Elige el intervalo, la velocidad de 0,5× a 4× y pulsa Reproducir. Cambiar de pestaña pausa el pase. Ambos modos aparecen con dos fotos publicadas o más.
+
+**Perspectivas.** Una vez instalada 007, abre una foto en el visor como administrador y elige «Perspectiva de la foto». Hay seis opciones y «Sin asignar» para retirar la etiqueta. Cuando haya alguna etiqueta, todos podrán filtrar el visor, la comparación y la evolución por perspectiva.
+
 ### Versión 3.1
 
 En móvil, la barra inferior da acceso a Calendario, Fotos y Diario de obra. El calendario abre por trimestres en móvil y por meses en escritorio. El selector **Vista** también permite consultar años o una lista. La vista mensual permite arrastrar barras en modo administrador. **Comparar** muestra los dos intervalos y la diferencia entre las fechas de fin por fase.
@@ -20,6 +28,8 @@ En móvil, la barra inferior da acceso a Calendario, Fotos y Diario de obra. El 
 5. Con el frontend en ensayo, abre la sesión administradora, previsualiza y publica una observación de prueba. Desde un perfil de visitante comprueba la fotografía, filtra por fase y compara dos fechas. Retira la publicación en ensayo y verifica su desaparición al actualizar. Prueba el registro de hitos y la restauración en la copia. La tabla pública del calendario y el RPC del histórico resumido no exponen los borradores ni los datos de Auth.
 6. Aplica la migración 005 siguiendo las instrucciones de fotos con fecha y avisos. Guarda una copia de seguridad antes de cambiar el esquema. Con 005 instalada, ejecuta una sola vez el archivo completo [006_photo_dates_and_phases.sql](migrations/006_photo_dates_and_phases.sql) en **SQL Editor → New query**. El script sustituye la función del índice dentro de la transacción y conserva las fotos. Comprueba con `select taken, slot, published_at, phase_id from public.adrio_photo_index() limit 3;`. Puede no haber filas. Las fotos anteriores a 006 conservan su fecha de captura y tienen la fecha de publicación a nulo porque se desconoce.
 7. La web es compatible con 005 durante la transición. Hasta aplicar 006, la fecha de actualización de las fotos utiliza la fecha de captura y no aparece el selector de fase. Tras ejecutar 006 recarga la web. No hay que cambiar la cuenta, el UID, las claves ni los avisos.
+
+8. Para la V3.2, con 006 ya instalada y una copia de seguridad reciente, ejecuta [007_photo_perspectives.sql](migrations/007_photo_perspectives.sql) una sola vez en **SQL Editor → New query**. El script reemplaza el índice público de fotos aprobadas dentro de una transacción. Comprueba con `select taken, slot, perspective from public.adrio_photo_index() limit 3;`. Es normal obtener valores nulos antes de etiquetar o una tabla vacía. Recarga la página. Con 006 sigue funcionando la web sin las etiquetas.
 
 **Álbum por días.** El visitante envía una foto a una cola privada de hasta 3 pendientes en total, aunque sean de días distintos. En **Administración → Fotos pendientes**, el administrador puede aprobarla para el día del envío o rechazarla. Supabase asigna las plazas al publicar, con un máximo de tres por día según la hora de Madrid. Si el día de hoy está completo, se bloquean también los envíos de hoy. Las subidas del administrador desde el álbum y el diario se publican directamente si hay plaza. Al eliminar una foto publicada se libera su plaza. Si era antigua, se retira del álbum y sigue disponible en su observación original.
 
@@ -93,8 +103,8 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. En la V3.1, la referencia anterior es `b9748c2`. Ejecuta las pruebas y abre una pull request hacia `main`.
-2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.1, revierte el cambio de interfaz y conserva 006, compatible con la versión anterior.
+1. Guarda el SHA servido antes del cambio. En la V3.2, la referencia anterior es `2ec1843`. Ejecuta las pruebas y abre una pull request hacia `main`.
+2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.2, revierte el cambio de interfaz y conserva 007, compatible con la versión anterior.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.
 5. Si el problema son las fechas, usa **Historial → Revisión → Confirmar restauración**. Esto crea una revisión. Si el problema es el esquema, conserva el volcado y prepara una migración correctiva verificada en la copia. Una restauración completa del volcado sobre producción podría perder revisiones posteriores.

@@ -1,0 +1,483 @@
+/* Portada y novedades */
+.cover {
+  grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+}
+.covertext,
+#news,
+#newsList {
+  min-width: 0;
+}
+.cover .covertext {
+  padding: clamp(20px, 2.5vw, 36px);
+}
+.cover h1 {
+  font-size: clamp(52px, 6.3vw, 90px);
+}
+.coverstatus {
+  margin-top: 8px;
+}
+#news {
+  margin-top: 24px;
+  border-top: 1px solid var(--ink);
+  padding-top: 10px;
+}
+.newsHead,
+.photoTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.newsHead {
+  justify-content: space-between;
+}
+.newsHead h2 {
+  margin: 0;
+}
+#newsTitle {
+  font: 600 16px var(--display);
+}
+#moreNews {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 0 2px;
+}
+.newsItem {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 16px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 6px;
+  padding: 7px 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 13px;
+}
+.newsItem time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.newsItem span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.newsItem b,
+.newsItem:hover {
+  color: var(--accent);
+}
+.newsItem.fresh span {
+  font-weight: 650;
+}
+#visitNews {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+  font-size: 13px;
+}
+#newsDialog {
+  width: min(94vw, 640px);
+  padding: 0 20px 20px;
+}
+#newsDialog .newsHead {
+  position: sticky;
+  top: 0;
+  padding: 16px 0;
+  background: var(--paper);
+}
+#newsList .newsItem {
+  grid-template-columns: minmax(85px, 30%) minmax(0, 1fr) 16px;
+  padding: 14px 0;
+}
+#newsList .newsItem span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.countBar button {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  min-height: 28px;
+  flex: 1;
+  background: none;
+  border: 0;
+}
+.countBar button:hover i {
+  background: var(--accent);
+}
+.photoTools {
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+.photoTools button {
+  font-size: 13px;
+}
+#openTimeline {
+  background: var(--ink);
+  color: var(--paper);
+}
+#sharePeriod {
+  margin-left: auto;
+}
+#shareResult:empty,
+#viewerStatus:empty {
+  display: none;
+}
+
+/* El visor ocupa el área útil aun sin la API de pantalla completa. */
+body:has(#viewer[open]) {
+  overflow: hidden;
+}
+#viewer {
+  --ink: #f7f6ec;
+  --paper: #14241f;
+  --muted: #bad0c5;
+  --line: #45564f;
+  --accent: #b5dec9;
+  width: min(1220px, 96vw);
+  height: 92vh;
+  height: 92dvh;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  background: #101b17;
+  color-scheme: dark;
+  overflow: hidden;
+  border: 0;
+}
+#viewer::backdrop {
+  background: #06100de6;
+}
+#viewer.wide {
+  width: 100%;
+  height: 100dvh;
+  border-radius: 0;
+}
+.viewerShell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  height: 100%;
+  width: 100%;
+  background: #101b17;
+  overflow: auto;
+}
+.viewerShell:fullscreen {
+  background: #101b17;
+}
+.viewerTop,
+.viewTabs,
+.viewerFoot,
+#steps,
+#zoomTools,
+#playback,
+#viewOptions,
+#tagTools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.viewerTop,
+.viewerFoot {
+  justify-content: space-between;
+}
+#viewer :is(button, input, select) {
+  font-size: 14px;
+  min-height: 40px;
+  min-width: 0;
+}
+#viewer button {
+  background: none;
+  color: var(--ink);
+  padding: 5px 12px;
+}
+#viewer button[aria-pressed='true'],
+#viewer #play {
+  background: var(--ink);
+  color: var(--paper);
+}
+#viewer :is(#closeView, #fullView, #steps button, #zoomOut, #zoomIn) {
+  font-size: 20px;
+  line-height: 1;
+  min-width: 40px;
+}
+#viewer select,
+#viewer input[type='date'] {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 5px 8px;
+  border-radius: 5px;
+  max-width: 100%;
+}
+#viewOptions {
+  align-items: end;
+  flex-wrap: wrap;
+}
+#viewOptions label,
+#tagTools label {
+  color: var(--muted);
+  font-size: 12px;
+}
+#viewOptions label {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+#viewOptions :is(select, input) {
+  color: var(--ink);
+  width: 100%;
+}
+#viewer:not([data-mode='pair']) .pair,
+#viewer:not([data-mode='time']) .period {
+  display: none;
+}
+#stage {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 175px;
+  background: #070e0b;
+  touch-action: none;
+  user-select: none;
+  isolation: isolate;
+}
+#stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+#viewer[data-mode='pair'] #stage img {
+  background: #070e0b;
+}
+#viewer[data-mode='pair'] #stage.fill img {
+  object-fit: cover;
+}
+#overlayPhoto {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+#divider {
+  position: absolute;
+  inset: 0 auto 0 var(--split);
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 4px #0006;
+  transform: translateX(-1px);
+}
+#divider span {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 50%;
+  font-size: 24px;
+  width: 44px;
+  line-height: 44px;
+  text-align: center;
+  box-shadow: 0 2px 8px #0003;
+}
+#reveal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  margin: 0;
+  touch-action: none;
+}
+#stage:has(#reveal:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+#stage time {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: #07120de6;
+  color: white;
+  font-size: 13px;
+  padding: 5px 9px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+#stage #otherDate {
+  right: 12px;
+  left: auto;
+}
+#viewMessage:not(:empty) {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  color: var(--muted);
+  text-align: center;
+  padding: 12px;
+  background: #070e0b;
+  pointer-events: none;
+}
+#playback {
+  justify-content: center;
+}
+#scrub {
+  flex: 1;
+  accent-color: var(--accent);
+}
+#position,
+#viewerStatus {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#position {
+  min-width: 54px;
+}
+#steps {
+  margin-right: auto;
+}
+#tagTools label {
+  justify-content: center;
+}
+#viewer #tagPhoto {
+  color: var(--ink);
+}
+.viewerFoot {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (max-width: 720px) {
+  .cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cover .covertext {
+    display: contents;
+  }
+  .cover .kicker {
+    margin: 16px 16px 0;
+  }
+  .cover h1 {
+    margin: 6px 16px;
+  }
+  .cover .coverstatus {
+    margin: 0 16px 14px;
+    width: auto;
+  }
+  .cover figure {
+    position: relative;
+    inset: auto;
+    opacity: 1;
+    width: 100%;
+    height: 120px;
+  }
+  .cover figure.withPhoto {
+    height: clamp(180px, 55vw, 330px);
+  }
+  .cover #news {
+    order: 4;
+    margin: 0;
+    padding: 8px 16px 10px;
+    border: 0;
+  }
+  #news .newsItem {
+    min-height: 39px;
+  }
+  #sharePeriod {
+    margin-left: 0;
+  }
+  .photoTools {
+    gap: 6px;
+  }
+  .photoTools button {
+    padding: 6px 9px;
+    font-size: 12px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 720px), (max-height: 540px) {
+  #viewer {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .viewerShell {
+    padding: max(9px, env(safe-area-inset-top)) 10px
+      max(10px, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  #viewer :is(button, input, select) {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+  .viewTabs,
+  .viewerFoot,
+  #steps,
+  #zoomTools,
+  #playback {
+    gap: 4px;
+  }
+  #viewOptions {
+    gap: 6px;
+  }
+  #viewOptions #angleFilter {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #viewOptions #angleFilter select {
+    flex: 1;
+  }
+  #viewer #viewOptions input {
+    font-size: 12px;
+  }
+  #stage time {
+    font-size: 11px;
+    bottom: 8px;
+    left: 6px;
+    padding: 4px;
+  }
+  #stage #otherDate {
+    right: 6px;
+  }
+  #viewer[data-mode='single'] #steps {
+    flex-basis: 100%;
+    justify-content: center;
+    gap: 18px;
+  }
+  #position {
+    min-width: 48px;
+  }
+  #viewer #tagTools select {
+    max-width: 54%;
+  }
+  #tagTools label {
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #viewOptions #angleFilter {
+    flex-basis: 0;
+    display: grid;
+  }
+  #viewer[data-mode='single'] #steps {
+    flex-basis: auto;
+    gap: 6px;
+  }
+  #stage {
+    min-height: 150px;
+  }
+}

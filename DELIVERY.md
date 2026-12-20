@@ -1,5 +1,13 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.2
+
+The cover lists public updates and keeps the visit timestamp in browser storage. The album viewer includes touch zoom, swipe, keyboard navigation, sharing, a comparison slider and chronological playback with date, speed and perspective filters. The viewer loads only the selected photograph or pair from the published album. Pending uploads stay private.
+
+Migration 007 is only required for perspective labels. Back up the database, apply 007 once after 006 and reload. The extended public index preserves the visibility rules from 006. Only the authenticated administrator can change a perspective, with a matching photo version. The V3.2 frontend also supports 006. For rollback, restore the web files from `2ec1843` and keep 007.
+
+Local validation covers 16 Node tests, migrations 001–007 in PGlite and Playwright in Chromium with mocked Supabase, including touch gestures, shared links, comparison, playback and tagging.
+
 ## Version 3.1
 
 The calendar defaults to quarters on small screens and months on desktop. It also offers a year scale, a phase list, bottom navigation on mobile and finish-date differences between scenarios. Photos before the project remain accessible outside the chart range. New diary attachments use the observation date through migration 005.
