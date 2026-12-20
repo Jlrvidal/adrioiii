@@ -479,7 +479,49 @@ assert.equal(
   3,
 )
 await db.exec('reset role')
+const priorCount = (await index()).length
+await db.exec(
+  await readFile(
+    new URL('../migrations/006_photo_dates_and_phases.sql', import.meta.url),
+    'utf8',
+  ),
+)
+const oldPhotos = await index()
+assert.equal(oldPhotos.length, priorCount)
+assert.ok(oldPhotos.every((row) => row.published_at === null))
+const setPhase = (version, phase) =>
+  db.query(
+    "select public.adrio_set_photo_phase('2021-07-15',1::smallint,$1,$2)",
+    [version, phase],
+  )
+const originalVersion = (
+  await db.query(
+    "select photo_version from public.adrio_photo_index() where taken='2021-07-15'",
+  )
+).rows[0].photo_version
+await anon()
+await assert.rejects(setPhase(originalVersion, 'foundation'), { code: '42501' })
+await db.exec(
+  "reset role; set role authenticated; set request.jwt.claim.sub='00000000-0000-4000-a000-000000000001'",
+)
+await assert.rejects(setPhase(originalVersion, 'foundation'), { code: '42501' })
+await admin()
+await assert.rejects(setPhase('stale', 'parking'), /ha cambiado/)
+await assert.rejects(setPhase(originalVersion, 'invalid'), { code: '23514' })
+await setPhase(originalVersion, 'parking')
+await addOn(crypto.randomUUID(), '2021-07-15')
+await anon()
+const publishedPhotos = (
+  await db.query(
+    "select * from public.adrio_photo_index() where taken='2021-07-15' order by slot",
+  )
+).rows
+assert.equal(publishedPhotos[0].phase_id, 'parking')
+assert.ok(publishedPhotos[1].published_at)
+await admin()
+await setPhase(originalVersion, null)
+assert.ok((await index()).every((row) => row.phase_id === null))
 await db.close()
 console.log(
-  'Five migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
+  'Six migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
 )

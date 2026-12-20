@@ -1,5 +1,5 @@
-import { optimize, addPhoto, photoSource, dailyPath } from './photos.js'
-import { element as el } from './chart.js'
+import { optimize, addPhotoOn, photoSource, dailyPath } from './photos.js'
+import { element as el } from './chart.js?v=3.1.0'
 import { phases } from './schedule.js'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id),
@@ -372,7 +372,7 @@ export function diary(api, changed, notes) {
     $('publishEntry').disabled = true
     try {
       if (blob && !draft.uploaded) {
-        const path = await addPhoto(db, blob, draft.uploadId)
+        const path = await addPhotoOn(db, blob, draft.uploadId, fields.observed)
         if (!dailyPath.test(path))
           throw Error('No se pudo publicar como administrador.')
         draft.name = path
@@ -391,7 +391,7 @@ export function diary(api, changed, notes) {
       await refresh()
       window.dispatchEvent(new Event('adrio-photos-changed'))
     } catch (err) {
-      $('entryError').textContent = err.message?.includes('tres fotos')
+      $('entryError').textContent = /3 fotos|La fecha debe/.test(err.message)
         ? err.message
         : 'No se ha confirmado la publicación. Comprueba el diario antes de reintentar.'
     } finally {

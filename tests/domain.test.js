@@ -12,6 +12,7 @@ import {
   monthISO,
   phases,
 } from '../src/schedule.js'
+import { comparison } from '../src/chart.js'
 import { settings } from '../src/backend.js'
 test('Original estimates and explicit dependency overlaps survive moves, advances and resizes', () => {
   const initial = defaults()
@@ -109,4 +110,14 @@ test('Explicit corrections to actual dates move future work in both scenarios an
     assert.equal(b.plans[m][1].s, a.plans[m][1].s + 2)
   const locked = complete(a, 'optimista', 1)
   assert.throws(() => correctMilestone(locked, 0, 0, 9))
+})
+
+test('Comparar mide la diferencia entre fines, aunque el optimista acabe más tarde', () => {
+  const state = defaults()
+  assert.equal(comparison(state, 6).difference, '7 meses antes')
+  const phase = state.plans.optimista[0]
+  phase.s += 1
+  assert.equal(comparison(state, 0).difference, 'Mismo fin')
+  phase.s += 1
+  assert.equal(comparison(state, 0).difference, '1 mes después')
 })

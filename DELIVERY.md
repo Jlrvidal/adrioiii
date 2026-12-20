@@ -1,6 +1,12 @@
 # Adrio III resident portal · delivery review
 
-**Release status.** The previous release, dc6def9, is on GitHub Pages. This redesign is on feature/resident-portal. It includes a new database migration for published observations, private photographs and public forecast history. The hosted database was accessed read-only.
+## Version 3.1
+
+The calendar defaults to quarters on small screens and months on desktop. It also offers a year scale, a phase list, bottom navigation on mobile and finish-date differences between scenarios. Photos before the project remain accessible outside the chart range. New diary attachments use the observation date through migration 005.
+
+After a backup, apply migration 006 once after 005. The photo index now returns publication timestamps and optional fixed phase IDs. Only the authenticated administrator can set or clear a phase through `adrio_set_photo_phase`. The update checks the photo version before changing a reused slot. Earlier photos keep a null publication timestamp. The frontend works with 005 while 006 is pending. To roll back the frontend, restore the web files from `b9748c2` and retain 006.
+
+Verified with Node tests, PGlite migrations 001–006 and mocked Playwright in Chromium. Production SQL remains a separate operator step.
 
 ## Photo moderation
 
@@ -8,7 +14,11 @@ Migration 004 sends visitor uploads to a private queue of up to three pending ph
 
 Back up the database and the legacy Storage bucket, apply 004 after 003, then publish the matching frontend. Keep 004 and the pending queue if rolling back the frontend. The prior frontend cannot show pending confirmations or moderation controls. The moderation release was tested with local PGlite and Playwright mocks.
 
-## Findings from production
+## Historical review of the original portal rollout
+
+The findings, tests and rollback instructions below describe the original rollout from dc6def9. Use the README for current operations.
+
+### Findings from production
 
 The original SDK received a URL ending in /rest/v1/ and generated /rest/v1/rest/v1/schedule. The earlier browser investigation reproduced HTTP 404 on that request and HTTP 200 at the corrected endpoint with the same key. During this iteration the deployed HTML and configuration matched dc6def9 byte for byte. The public schedule returned revision 0, and /auth/v1/settings reported the Email provider enabled and signups disabled. The current hosted authorization RPC returned HTTP 404, PGRST202. It was absent from the exposed API at verification time. Authenticated publication cannot be verified until the project owner checks the migration and schema cache.
 
