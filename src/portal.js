@@ -1,4 +1,5 @@
-import { residence } from './home.js?v=4.7.0'
+import { guidance } from './guides.js?v=4.8.0'
+import { residence } from './home.js?v=4.8.0'
 import {
   defaults,
   scenarioNames,
@@ -13,25 +14,26 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=4.7.0'
-import { security } from './security.js?v=4.7.0'
-import { backup } from './backup.js?v=4.7.0'
+import { administration, panel } from './admin.js?v=4.8.0'
+import { security } from './security.js?v=4.8.0'
+import { backup } from './backup.js?v=4.8.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=4.7.0'
-import { renderChart, element } from './chart.js?v=4.7.0'
-import { diary } from './diary.js?v=4.7.0'
-import { album, comments } from './album.js?v=4.7.0'
-import { moderation } from './moderation.js?v=4.7.0'
-import { overview, phaseDetail } from './overview.js?v=4.7.0'
-import { alerts } from './alerts.js?v=4.7.0'
-import { buildingExplorer } from './explorer.js?v=4.7.0'
-import { portalTools } from './tools.js?v=4.7.0'
-import { news } from './news.js?v=4.7.0'
-import { planning } from './planning.js?v=4.7.0'
+import { ScheduleStore } from './sync.js?v=4.8.0'
+import { renderChart, element } from './chart.js?v=4.8.0'
+import { diary } from './diary.js?v=4.8.0'
+import { album, comments } from './album.js?v=4.8.0'
+import { moderation } from './moderation.js?v=4.8.0'
+import { overview, phaseDetail } from './overview.js?v=4.8.0'
+import { alerts } from './alerts.js?v=4.8.0'
+import { buildingExplorer } from './explorer.js?v=4.8.0'
+import { portalTools } from './tools.js?v=4.8.0'
+import { news } from './news.js?v=4.8.0'
+import { planning } from './planning.js?v=4.8.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news(alerts())
 const phone = matchMedia('(max-width: 720px)')
+guidance(phone)
 const scale = $('scale')
 scale.value = phone.matches ? '3' : '1'
 phone.onchange = () => {

@@ -7,6 +7,16 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.8
+
+La portada abre en la fase prevista para hoy según el calendario realista. Muestra su periodo, qué se hace en esa fase y qué otros trabajos coinciden. Al pulsar el título se abre la ficha. Las flechas saltan entre fases y la barra cambia de mes. **Hoy** recupera el seguimiento automático. Al pulsar **Ver fotos**, el título pasa a ser la fecha de la imagen y abre el día en el álbum.
+
+En móvil, la barra inferior da acceso a **Inicio**, **Calendario**, **Vista 3D**, **Fotos** y **Diario**. **Vista 3D** abre el exterior terminado. Para inspeccionar la etapa que se está simulando, pulsa **Explorar edificio** en la portada. La lupa sigue en la cabecera. **Menú** reúne Mi vivienda, la guía, los avisos, el tema y el acceso de administración.
+
+El botón **Guía** abre la explicación de la sección actual. El selector permite pasar a otros temas sin perder la vista. Cierra con la × o con Esc. Las indicaciones de administración aparecen cuando el panel está disponible.
+
+**Activación desde 4.7**. Publica los archivos estáticos y la caché 4.8.0. No hay migraciones, cambios de permisos ni nuevas preferencias guardadas.
+
 ### Versión 4.7
 
 Abre **Fotos → Fotos en 3D** para ir a la zona con la captura más reciente entre las fotos ubicadas. Desde **Explorar edificio → Exterior 3D → Fotos de obra**, la vista inicial parte de la fachada, patio o sección que estés viendo. También puedes ir de **Mapa → Ver en 3D** y volver con **Mapa** conservando la zona.
@@ -285,7 +295,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V4.7, vuelve a desplegar la interfaz de la V4.6.1 (`22969c0`). Se conservan las fotos y las fichas cifradas. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.8, vuelve a desplegar la interfaz de la V4.7 (`ea0ce3e`). Se conservan las fotos y las fichas cifradas. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

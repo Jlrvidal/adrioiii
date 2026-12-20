@@ -1,9 +1,9 @@
-import { studio } from './studio.js?v=4.7.0'
-import { storeyExplorer } from './floors.js?v=4.7.0'
-import { photoMap } from './zones.js?v=4.7.0'
-import { building } from './building.js?v=4.7.0'
-import { constructionAt } from './simulation.js?v=4.7.0'
-import { element as el } from './chart.js?v=4.7.0'
+import { studio } from './studio.js?v=4.8.0'
+import { storeyExplorer } from './floors.js?v=4.8.0'
+import { photoMap } from './zones.js?v=4.8.0'
+import { building } from './building.js?v=4.8.0'
+import { constructionAt } from './simulation.js?v=4.8.0'
+import { element as el } from './chart.js?v=4.8.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -443,33 +443,28 @@ export function buildingExplorer(gallery, schedule, store, book) {
     render(zone)
     $('spotZone').focus({ preventScroll: true })
   }
-  $('openPhotoModel').onclick = () => open(false, false, true)
-  $('openMap').onclick = () => open(true)
-  $('navExplorer').onclick = $('openExplorer').onclick = () => open(false)
+  $('openPhotoModel').onclick = () => open('exterior', { photos: true })
+  $('openMap').onclick = () => open('map')
+  $('navExplorer').onclick = () => open('exterior')
+  $('openExplorer').onclick = () => open()
   let personal = false
-  function open(mapping, fromHome = false, photoMode = false) {
+  function open(mode, { fromHome = false, photos = false } = {}) {
     personal = fromHome
     const start = gallery.coverSnapshot()
     scene ??= building(svg)
     visible = allLayers()
-    selected = start.selected
-    view = mapping
-      ? 'map'
-      : fromHome
-        ? 'floors'
-        : photoMode || start.exterior
-          ? 'exterior'
-          : 'phase'
+    view = mode ?? (start.exterior ? 'exterior' : 'phase')
+    selected = mode === 'exterior' ? phases.length - 1 : start.selected
     snapshot =
-      mapping || fromHome || photoMode || start.exterior
-        ? null
-        : { time: start.time, ...constructionAt(schedule(), start.time) }
-    if (photoMode) selected = phases.length - 1
-    initialAngle = fromHome || photoMode ? null : mapping ? 45 : start.angle
+      view === 'phase'
+        ? { time: start.time, ...constructionAt(schedule(), start.time) }
+        : null
+    initialAngle =
+      fromHome || mode === 'exterior' ? null : mode === 'map' ? 45 : start.angle
     delete dialog.dataset.view
     dialog.showModal()
     panel.scrollTop = 0
-    render(photoMode ? 'all' : null)
+    render(photos ? 'all' : null)
   }
   dialog.onclose = () => {
     if (dialog.open) return
@@ -484,13 +479,13 @@ export function buildingExplorer(gallery, schedule, store, book) {
   }
   return {
     locate(level, portal, shape) {
-      open(false, true)
+      open('floors', { fromHome: true })
       floors.locate(level, portal, shape)
     },
     zone(id, plan) {
       // Elegir la zona antes de dibujar evita cargar miniaturas de otros portales.
       $('zoneSelect').value = id
-      open(true, true)
+      open('map', { fromHome: true })
       map.locate(id, plan)
     },
     clearHome() {

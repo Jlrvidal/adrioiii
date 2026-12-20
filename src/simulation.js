@@ -1,6 +1,6 @@
 import { delivery, format, monthISO } from './schedule.js'
 import { descriptions } from './phases.js'
-import { building } from './building.js?v=4.7.0'
+import { building } from './building.js?v=4.8.0'
 
 const $ = (id) => document.getElementById(id)
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
@@ -78,14 +78,18 @@ export function simulation(openPhase, openMonth) {
       : following
         ? snapshot.label
         : 'Simulación · Realista'
-    const text = [label, selected, ...others].join(':')
+    const { s, d } = state.plans.pesimista[selected]
+    const text = [label, selected, s, d, ...others].join(':')
     if (text !== lastText) {
       lastText = text
       $('coverLabel').textContent = label
       const title = descriptions[selected][1]
-      $('coverCaption').textContent = others.length
-        ? title
-        : selected + 1 + ' / 7 · ' + title
+      $('coverCaption').textContent = title
+      $('coverNumber').textContent =
+        'Fase ' + (selected + 1) + ' de ' + descriptions.length
+      $('coverWindow').textContent = format(s) + ' – ' + format(s + d)
+      $('coverExplanation').textContent = descriptions[selected][2]
+      $('pagerText').textContent = 'Cambiar fase'
       $('coverCaption').setAttribute('aria-label', 'Ver fase · ' + title)
       $('coverLink').setAttribute(
         'aria-label',

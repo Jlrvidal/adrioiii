@@ -453,11 +453,35 @@ try {
     .waitFor()
   // Cambio de mes con la página abierta, aun consultando la previsión optimista.
   const phaseAtCover = async (name, layers) => {
+    await page
+      .locator('#coverNumber')
+      .filter({ hasText: /Fase [1-7] de 7/ })
+      .waitFor()
+    assert.match(
+      await page.locator('#coverWindow').textContent(),
+      /\d{4} – .+ \d{4}/,
+    )
+    assert.ok(
+      (await page.locator('#coverExplanation').textContent()).length > 20,
+    )
     await page.locator('#coverCaption').filter({ hasText: name }).waitFor()
     assert.equal(
       await page.locator('#building [data-layer]:visible').count(),
       layers,
     )
+  }
+  async function revealTools() {
+    if (
+      (await page.locator('#siteMenu').isVisible()) &&
+      !(await page.locator('#siteSheet').isVisible())
+    )
+      await page.locator('#siteMenu').click()
+  }
+  async function chooseTheme(theme) {
+    await revealTools()
+    await page.locator('#theme').selectOption(theme)
+    if (await page.locator('#siteSheet').isVisible())
+      await page.locator('#siteSheet .dismiss').click()
   }
   async function resumeAt(date) {
     await page.clock.setFixedTime(new Date(date))
@@ -724,9 +748,9 @@ try {
   await shot('facade')
   await slider.press('End')
   await phaseAtCover('Entrega', 7)
-  await page.locator('#theme').selectOption('light')
+  await chooseTheme('light')
   await shot('day')
-  await page.locator('#theme').selectOption('dark')
+  await chooseTheme('dark')
   await shot('night')
   await page
     .locator('#building [data-layer="4"] >g:first-of-type path:last-child')
@@ -1799,6 +1823,7 @@ try {
   await page.locator('#findResults button').click()
   await page.locator('#comentario-story').waitFor()
   assert.ok(await page.locator('#bulletin').isHidden())
+  await revealTools()
   await page.locator('#alertsOpen').click()
   assert.equal(await page.locator('#alertForm input:checked').count(), 0)
   await page.locator('#alertForm [value=comment]').check()
@@ -1858,6 +1883,7 @@ try {
   await page.locator('#comentario-just-now').waitFor()
   assert.equal(await page.evaluate(() => window.received.length), 0)
   assert.ok(await page.locator('#bulletin').isHidden())
+  await revealTools()
   await page.locator('#alertsOpen').click()
   await page.locator('#stopAlerts').click()
   await page.locator('#preferences .dismiss').click()
@@ -2143,7 +2169,7 @@ try {
       .waitFor()
     await phaseAtCover('Cimentación', 1)
     for (const theme of ['light', 'dark']) {
-      await page.locator('#theme').selectOption(theme)
+      await chooseTheme(theme)
       await page.evaluate(() => window.scrollTo(0, 0))
       await shot(width + '-' + theme)
       assert.ok(
@@ -2200,6 +2226,37 @@ try {
       )
     }
     if (width === 390) {
+      await revealTools()
+      await page.locator('#siteSheet [data-guide]').click()
+      const guide = page.locator('#guideDialog')
+      const closeHelp = guide.locator('.dismiss')
+      const startY = (await closeHelp.boundingBox()).y
+      await guide.evaluate((el) => (el.scrollTop = el.scrollHeight))
+      assert.ok(Math.abs((await closeHelp.boundingBox()).y - startY) < 1)
+      assert.ok(await page.locator('#siteSheet').isHidden())
+      assert.equal(await page.locator('#guideSection').inputValue(), 'inicio')
+      assert.equal(
+        await page.locator('#guideSection option[value=admin]').count(),
+        0,
+      )
+      await page.locator('#guideSection').selectOption('fotos')
+      assert.match(
+        await page.locator('#guideContent').innerText(),
+        /tres pendientes en total/,
+      )
+      await page.keyboard.press('Escape')
+      assert.ok(await page.locator('#siteMenu:focus').count())
+      for (const key of [
+        'inicio',
+        'vivienda',
+        'calendario',
+        'fotos',
+        'diario',
+      ]) {
+        await page.locator('main [data-guide="' + key + '"]').click()
+        assert.equal(await page.locator('#guideSection').inputValue(), key)
+        await page.locator('#guideDialog .dismiss').click()
+      }
       assert.ok(await page.locator('#chart .bar').first().isVisible())
       await page.locator('#chart').scrollIntoViewIfNeeded()
       await shot('mobile-calendar')
@@ -2266,6 +2323,16 @@ try {
           .waitFor()
         const before = await page.evaluate(() => window.scrollY)
         await navStudio.click()
+        await studio
+          .locator('#explorerModes [data-view="exterior"][aria-pressed=true]')
+          .waitFor()
+        await studio.locator('[data-guide="edificio"]').click()
+        assert.equal(
+          await page.locator('#guideSection').inputValue(),
+          'edificio',
+        )
+        await page.keyboard.press('Escape')
+        assert.ok(await studio.isVisible())
         await studio.locator('[data-view="aerial"]').click()
         await studio.locator('#explorerModel.aerial').waitFor()
         await page.keyboard.press('Escape')
@@ -2297,7 +2364,7 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.reload()
-  await page.locator('#theme').selectOption('light')
+  await chooseTheme('light')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page
     .locator('#status')
@@ -2502,7 +2569,9 @@ try {
   await login('fixture')
   await page.getByText('Sesión con acceso de solo lectura.').waitFor()
   assert.equal(await page.locator('.handle').count(), 0)
+  await revealTools()
   await page.locator('#logout').click()
+  await revealTools()
   await page.locator('#login').click()
   uid = owner
   await login('fixture')
@@ -2519,6 +2588,7 @@ try {
   await page.locator('.handle').first().waitFor()
   const tab = async (id) =>
     page.locator('[data-panel="' + id + 'Panel"]').click()
+  await revealTools()
   await page.locator('#manage').click()
   await tab('pictures')
   await page.locator('#pendingPhotos img[src^="data:"]').first().waitFor()
@@ -2531,6 +2601,7 @@ try {
   await page.locator('#generatePreviews').click()
   await page.locator('#previewStatus').filter({ hasText: 'al día' }).waitFor()
   await page.setViewportSize({ width: 320, height: 640 })
+  await revealTools()
   await page.locator('#manage').click()
   await shot('mobile-admin')
   assert.ok(
@@ -2950,8 +3021,11 @@ try {
     page.waitForEvent('load'),
     page.locator('#verifyCode').click(),
   ])
+  await revealTools()
   await page.locator('#manage').waitFor()
+  await revealTools()
   await page.locator('#logout').click()
+  await revealTools()
   await page.locator('#login').click()
   await login('fixture')
   await page.locator('#mfaDialog[open]').waitFor()
@@ -2961,8 +3035,11 @@ try {
     page.waitForEvent('load'),
     page.locator('#verifyCode').click(),
   ])
+  await revealTools()
   await page.locator('#manage').waitFor()
+  await revealTools()
   await page.locator('#logout').click()
+  await revealTools()
   await page.locator('#login').waitFor()
   assert.equal(await page.locator('.handle').count(), 0)
   // Use a second isolated browser context and its own cache, as a new visitor.

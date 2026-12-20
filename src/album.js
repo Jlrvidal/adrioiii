@@ -1,8 +1,8 @@
-import { evolution } from './series.js?v=4.7.0'
-import { framingCamera } from './camera.js?v=4.7.0'
-import { cover } from './cover.js?v=4.7.0'
-import { element as el } from './chart.js?v=4.7.0'
-import { viewer, shareAlbum } from './viewer.js?v=4.7.0'
+import { evolution } from './series.js?v=4.8.0'
+import { framingCamera } from './camera.js?v=4.8.0'
+import { cover } from './cover.js?v=4.8.0'
+import { element as el } from './chart.js?v=4.8.0'
+import { viewer, shareAlbum } from './viewer.js?v=4.8.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -13,7 +13,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=4.7.0'
+} from './photos.js?v=4.8.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -621,7 +621,7 @@ export function album(db, changed, schedule, openPhase) {
       ? 'Publica fotos de la obra'
       : 'Envía una foto de la obra'
     $('shareHelp').textContent = admin
-      ? 'Como administrador, tus fotos se publican al momento, sin revisión. Puedes elegir varias a la vez: cada una va al día en que se hizo, y puedes cambiar la fecha.'
+      ? 'Tus fotos se publican al momento. Puedes elegir varias a la vez. Comprueba la fecha de cada una antes de publicar.'
       : 'Cualquiera puede enviar fotos. El administrador las revisa antes de que aparezcan en el álbum.'
     $('shareSteps').hidden = admin
     // Para visitantes, los pasos ya explican la revisión.
