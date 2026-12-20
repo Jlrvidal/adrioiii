@@ -1,4 +1,8 @@
-import { day } from './phases.js'
+import { day, descriptions } from './phases.js'
+import { phases, today, delivery } from './schedule.js'
+import { building } from './building.js?v=3.7.0'
+import { constructionAt } from './simulation.js?v=3.7.0'
+import { element as el } from './chart.js?v=3.7.0'
 
 const $ = (id) => document.getElementById(id)
 const angles = [
@@ -39,7 +43,56 @@ export async function shareAlbum(params, status) {
   }
 }
 
-export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
+// El índice llega ordenado por fecha de captura y plaza. No inferir ángulos sin etiqueta.
+export function pairAngle(rows, preferred) {
+  const first = new Map(),
+    candidates = new Set()
+  for (const row of rows) {
+    const key = row.perspective
+    if (!key) continue
+    if (!first.has(key)) first.set(key, row.taken)
+    if (first.get(key) !== row.taken) candidates.add(key)
+  }
+  if (candidates.has(preferred)) return preferred
+  return (
+    rows.findLast((row) => candidates.has(row.perspective))?.perspective || ''
+  )
+}
+
+export function asPhotographed(state, row) {
+  const t = today(new Date(row.taken + 'T12:00:00Z'))
+  const plan = state.plans.pesimista
+  const { active, progress } = constructionAt(state, t)
+  const expected = active.length
+    ? active.map((i) => descriptions[i][1]).join(' + ')
+    : t < plan[0].s
+      ? 'Antes del inicio previsto'
+      : t >= delivery(plan)
+        ? 'Fin previsto'
+        : 'Entre fases'
+  const assigned = phases.findIndex(([id]) => id === row.phase_id)
+  return {
+    expected,
+    progress,
+    caption:
+      assigned >= 0
+        ? descriptions[assigned][1]
+        : active.length
+          ? 'Previsión · ' + expected
+          : expected,
+  }
+}
+
+export function viewer({
+  source,
+  photos,
+  thumbnail,
+  schedule,
+  admin,
+  saveTag,
+  canMove,
+  movePhoto,
+}) {
   const dialog = $('viewer'),
     stage = $('stage'),
     main = $('framePhoto'),
@@ -60,6 +113,114 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
     timer,
     playing = false,
     loading = false
+  const strip = $('filmstrip')
+  const motion = matchMedia('(prefers-reduced-motion:no-preference)')
+  let model, origin
+  const thumbs = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const button = entry.target
+        if (!button.isConnected) continue
+        const img = button.querySelector('img')
+        button.inRange = entry.isIntersecting
+        if (!button.inRange) {
+          img.removeAttribute('src')
+          continue
+        }
+        thumbnail(button.row).then(
+          (src) => {
+            if (button.isConnected && button.inRange) img.src = src
+          },
+          () => {},
+        ) // La fecha sigue siendo un control útil si falta la miniatura.
+      }
+    },
+    { root: strip, rootMargin: '0px 120px' },
+  )
+  function buildStrip() {
+    thumbs.disconnect()
+    strip.replaceChildren()
+    strip.hidden = mode === 'pair' || rows.length < 2
+    if (strip.hidden) return
+    const frag = document.createDocumentFragment()
+    rows.forEach((row, n) => {
+      const button = el('button')
+      button.type = 'button'
+      button.tabIndex = -1
+      button.row = row
+      button.setAttribute(
+        'aria-label',
+        'Ver foto del ' + day(row.taken) + ', plaza ' + row.slot,
+      )
+      const img = el('img')
+      img.alt = ''
+      button.append(img, el('span', dateLabel(row)))
+      button.onclick = () => {
+        pause()
+        show(n)
+      }
+      frag.append(button)
+      thumbs.observe(button)
+    })
+    strip.append(frag)
+  }
+  function markFrame() {
+    if (strip.hidden) return
+    const previous = strip.querySelector('[aria-current]')
+    if (previous) {
+      previous.removeAttribute('aria-current')
+      previous.tabIndex = -1
+    }
+    const button = strip.children[index]
+    button.setAttribute('aria-current', 'true')
+    button.tabIndex = 0
+    if (strip.contains(document.activeElement))
+      button.focus({ preventScroll: true })
+    strip.scrollTo({
+      left: button.offsetLeft + (button.offsetWidth - strip.clientWidth) / 2,
+      behavior: previous && motion.matches && !playing ? 'smooth' : 'instant',
+    })
+  }
+  function annotate(row) {
+    const { expected, progress, caption } = asPhotographed(schedule(), row)
+    const time = $('frameDate')
+    time.dateTime = row.taken
+    time.replaceChildren(
+      el('b', dateLabel(row)),
+      el('span', mode === 'plan' ? 'Fotografía de obra' : caption),
+    )
+    if (mode === 'plan') {
+      model ??= building($('plannedFrame').querySelector('svg'))
+      model.render(progress, false, false)
+      $('plannedPhase').textContent = expected
+    }
+  }
+  function revealFrame(start) {
+    if (!motion.matches || mode === 'pair') return
+    const dest = main.getBoundingClientRect()
+    const from =
+      start && dest.width && dest.height
+        ? {
+            transform:
+              'translate(' +
+              (start.x + start.width / 2 - dest.x - dest.width / 2) +
+              'px,' +
+              (start.y + start.height / 2 - dest.y - dest.height / 2) +
+              'px) scale(' +
+              Math.min(
+                1,
+                start.width / dest.width,
+                start.height / dest.height,
+              ) +
+              ')',
+            opacity: 0.6,
+          }
+        : { opacity: 0.64 }
+    main.animate([from, { opacity: 1, transform: main.style.transform }], {
+      duration: start ? 320 : 170,
+      easing: 'cubic-bezier(.2,.7,.2,1)',
+    })
+  }
   const pointers = new Map()
   let zoom = 1,
     x = 0,
@@ -127,8 +288,11 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
   }
   async function show(next) {
     const token = ++seq
+    const start = origin
+    origin = null
     clearTimeout(timer)
     index = Math.max(0, Math.min(next, rows.length - 1))
+    markFrame()
     const pair = mode === 'pair',
       row = rows[index],
       other = pair ? rows[Number(after.value)] : null
@@ -148,6 +312,7 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
     for (const id of ['divider', 'reveal', 'otherDate'])
       $(id).hidden = !pair || !valid
     $('shareImage').hidden = pair || !valid || !row.photo_version
+    $('plannedFrame').hidden = true
     $('frameDate').hidden = !valid
     $('otherDate').textContent = ''
     if (!playing) $('frameDate').textContent = ''
@@ -189,7 +354,15 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
         overlay.hidden = false
         $('otherDate').textContent = label(other)
       }
-      $('frameDate').textContent = pair ? label(row) : dateLabel(row)
+      if (pair) {
+        $('frameDate').dateTime = row.taken
+        $('otherDate').dateTime = other.taken
+        $('frameDate').textContent = label(row)
+      } else {
+        $('plannedFrame').hidden = mode !== 'plan'
+        annotate(row)
+        revealFrame(start)
+      }
       $('viewMessage').textContent = ''
     } catch {
       if (token !== seq) return
@@ -211,6 +384,7 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
           ((!from.value || r.taken >= from.value) &&
             (!to.value || r.taken <= to.value))),
     )
+    buildStrip()
     if (mode === 'pair') {
       for (const select of [before, after]) {
         select.replaceChildren(
@@ -218,10 +392,7 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
         )
         select.disabled = rows.length < 2
       }
-      const selected = rows.indexOf(target)
-      before.value = String(
-        selected >= 0 && selected < rows.length - 1 ? selected : 0,
-      )
+      before.value = '0'
       after.value = String(rows.length - 1)
       $('reveal').value = 50
       slide()
@@ -229,9 +400,11 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
     } else show(Math.max(0, rows.indexOf(target)))
   }
   function switchTo(next, target = rows[index]) {
+    if (next === 'pair')
+      angle.value = pairAngle(all, angle.value || target?.perspective)
     mode = next
     dialog.dataset.mode = mode
-    for (const key of ['single', 'pair', 'time'])
+    for (const key of ['single', 'pair', 'time', 'plan'])
       $(key === 'pair' ? 'dualView' : key + 'View').setAttribute(
         'aria-pressed',
         String(mode === key),
@@ -241,13 +414,15 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
     $('steps').hidden = mode === 'pair'
     $('fillStage').hidden = mode !== 'pair'
     $('angleFilter').hidden = !all.some((row) => row.perspective)
-    $('viewOptions').hidden = mode === 'single' && $('angleFilter').hidden
+    $('viewOptions').hidden =
+      (mode === 'single' || mode === 'plan') && $('angleFilter').hidden
     filter(mode === 'time' ? null : target)
   }
-  function open(next, target) {
+  function open(next, target, trigger) {
+    if (document.querySelector('dialog[open]')) return
     all = [...photos()].sort(order)
-    if (!all.length || dialog.open || document.querySelector('dialog[open]'))
-      return
+    if (!all.length) return
+    origin = trigger?.getBoundingClientRect()
     angle.value = ''
     stage.classList.remove('fill')
     $('fillStage').setAttribute('aria-pressed', 'false')
@@ -256,10 +431,12 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
     $('dualView').disabled = $('timeView').disabled = all.length < 2
     dialog.showModal()
     switchTo(next, target)
-    $('closeView').focus()
+    shell.scrollTop = 0
+    $('closeView').focus({ preventScroll: true })
   }
   $('singleView').onclick = () => switchTo('single')
   $('dualView').onclick = () => switchTo('pair')
+  $('planView').onclick = () => switchTo('plan')
   $('timeView').onclick = () => switchTo('time')
   $('openCompare').onclick = () => open('pair')
   $('openTimeline').onclick = () => open('time')
@@ -268,6 +445,8 @@ export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
     pause()
     seq++
     pointers.clear()
+    thumbs.disconnect()
+    strip.replaceChildren()
     rows = all = []
     main.removeAttribute('src')
     overlay.removeAttribute('src')

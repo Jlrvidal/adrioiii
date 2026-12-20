@@ -9,14 +9,15 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.6.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.6.0" />
+    <link rel="stylesheet" href="./style.css?v=3.7.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.7.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=3.6.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=3.6.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=3.6.0" />
-    <script defer src="./config.js?v=3.6.0"></script>
-    <script type="module" src="./src/app.js?v=3.6.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=3.7.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=3.7.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=3.7.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=3.7.0" />
+    <script defer src="./config.js?v=3.7.0"></script>
+    <script type="module" src="./src/app.js?v=3.7.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -462,6 +463,9 @@
             ><button type="button" id="viewPhase" aria-pressed="false">
               Fase
             </button>
+            <button type="button" id="viewGallery" aria-pressed="false">
+              Galería
+            </button>
           </div>
         </div>
         <div class="albumBar">
@@ -564,6 +568,13 @@
           <button id="postComment">Publicar comentario</button>
         </form>
         <p id="commentMessage" role="status"></p>
+        <div id="chapterNav" hidden>
+          <label
+            >Ir al mes
+            <select id="chapterMonth"></select
+          ></label>
+          <button type="button" id="foldChapters">Contraer meses</button>
+        </div>
         <div id="entries"></div>
         <div id="comparePhotos"></div>
       </section>
@@ -806,6 +817,9 @@
             <button id="singleView">Foto</button>
             <button id="dualView">Comparar</button>
             <button id="timeView">Evolución</button>
+            <button id="planView" aria-label="Foto y plan realista">
+              Plan<span> y foto</span>
+            </button>
           </div>
           <button id="closeView" aria-label="Cerrar visor">✕</button>
         </div>
@@ -831,9 +845,20 @@
             aria-label="Deslizar para comparar"
             hidden
           />
+          <div id="plannedFrame" hidden>
+            <small>Plan realista · Simulación</small>
+            <svg viewBox="0 0 590 424" aria-hidden="true"></svg>
+            <strong id="plannedPhase"></strong>
+          </div>
           <time id="frameDate"></time><time id="otherDate" hidden></time>
           <div id="viewMessage" role="status"></div>
         </div>
+        <div
+          id="filmstrip"
+          role="group"
+          aria-label="Fotografías en orden cronológico"
+          hidden
+        ></div>
         <div id="playback">
           <button id="play">▶ Reproducir</button>
           <input

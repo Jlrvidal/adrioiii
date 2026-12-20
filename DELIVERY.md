@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.7
+
+The annual mosaic, chronological filmstrip and monthly diary share the public album index and its thumbnail cache. Automatic comparison uses tagged perspectives spanning different capture dates. Visitors can override either image. The side-by-side simulation uses the current published Realista plan at the capture date. Monthly summaries group public images, observations, comments and calendar updates. The existing public `adrio_forecasts` RPC supplies revision numbers and publication dates. The diary does not require the administrator history endpoint.
+
+Publish the static site with service worker 3.7.0. No database or Storage changes are required. Redeploy `53f7c21` for a frontend-only rollback to 3.6.
+
 ## Version 3.6
 
 The interactive calendar shows a model for each selected scenario, links to monthly photographs and supports full screen and touch zoom. Compare both models at the same date. The time indicator follows the published Realista schedule for visitors. Confirmed milestones remain separate. Dialogs keep their close control visible while scrolling, including in the photo viewer. Read-only dialogs support native light dismissal where available.

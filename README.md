@@ -7,6 +7,15 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 3.7
+
+- **Fotos de la obra → Galería** permite recorrer un año en mosaicos por mes. Las vistas Día, Mes y Fase se mantienen. Abre una foto y pulsa en la tira de miniaturas para ir a otra fecha. La reproducción de **Evolución** indica el día de captura y la fase asignada. Si falta la fase, aparece una previsión identificada como tal.
+- **Comparar** selecciona la primera y la última toma de una misma perspectiva en días distintos. Da prioridad a la perspectiva elegida y después a la que tenga la toma más reciente con otra fecha disponible. La clasificación usa las etiquetas que guarda el administrador. Sin coincidencias se ofrecen todas las fotos para elegir manualmente. Selecciona «Todas» para cambiar la pareja libremente.
+- **Plan y foto** (en móvil, **Plan**) muestra la imagen junto al edificio que correspondería a su fecha de captura según el calendario realista publicado actualmente. Es una simulación. La fase asignada a la imagen y la estimación del calendario pueden ser diferentes.
+- **Diario de obra** reúne las fotos, observaciones y comentarios en capítulos mensuales. El resumen cuenta cada captura una vez e incluye las actualizaciones publicadas del calendario en horario de Madrid. La selección de fase limita el diario a las fotos y observaciones de esa fase. Puedes saltar a un mes, plegarlo o contraer todos. Las fotos vinculadas al álbum abren el visor. Los adjuntos históricos independientes conservan su propio acceso.
+
+**Activación desde 3.6.** Basta con publicar la web y su caché 3.7.0. El diario consulta las fechas de las revisiones públicas mediante la función existente `adrio_forecasts` cuando cambia la revisión. El resto del diario se mantiene disponible si falla esa consulta. No hay migraciones ni permisos nuevos.
+
 ### Versión 3.6
 
 - En **Calendario de obra**, mueve el selector de fecha o pulsa un mes, trimestre o año. El edificio y las fases resaltadas se ajustan a la fecha. Pulsa una fase para ver su ilustración y sus detalles. Si hay fotos del mes, la miniatura abre ese periodo en el álbum.
@@ -68,7 +77,7 @@ En móvil, la barra inferior da acceso a Calendario, Fotos y Diario de obra. El 
 
 El navegador convierte JPEG, PNG o WebP de hasta 12 MiB a JPEG de hasta 1440 píxeles de lado mayor y 160 KiB, y elimina los metadatos. La portada muestra una foto del día de captura más reciente. Desde 006, «Última actualización» tiene en cuenta cuándo se publican las fotos nuevas, incluso las históricas. Las nuevas fotos adjuntas a una observación se guardan en la fecha de esa observación.
 
-El álbum se puede ver por día, mes o fase. Por defecto, cada foto se asocia a las fases que coinciden con su mes en el calendario realista publicado. El administrador puede elegir una fase en el selector de cada foto publicada. La asignación permanece aunque cambien las previsiones. Para deshacerla, elige **Automática**. Los marcadores del calendario abren el álbum y permiten elegir mes si hay varios en el periodo. **Fotos previas al inicio** permite consultar el archivo anterior a la primera fase sin ampliar el eje temporal.
+El álbum se puede ver por día, mes, fase o en la galería anual. Por defecto, cada foto se asocia a las fases que coinciden con su mes en el calendario realista publicado. El administrador puede elegir una fase en el selector de cada foto publicada. La asignación permanece aunque cambien las previsiones. Para deshacerla, elige **Automática**. Los marcadores del calendario abren el álbum y permiten elegir mes si hay varios en el periodo. **Fotos previas al inicio** permite consultar el archivo anterior a la primera fase sin ampliar el eje temporal.
 
 **Copias.** Los nuevos JPEG se guardan en PostgreSQL en `adrio_private.daily_photos`. Con tres JPEG del tamaño máximo se guardan hasta 480 KiB de imagen por día. Incluye esta tabla, la cola `adrio_private.photo_queue`, el diario, los comentarios y el contenido histórico del bucket en las copias de seguridad. La exportación JSON del calendario contiene la planificación. Una foto nueva adjunta a una observación también se publica en el álbum diario y permanece allí si se retira la observación.
 
@@ -136,7 +145,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V3.6, vuelve a desplegar la interfaz de la V3.5 (`0c0628c`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V3.7, vuelve a desplegar la interfaz de la V3.6 (`53f7c21`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

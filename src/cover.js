@@ -1,5 +1,5 @@
 import { day } from './phases.js'
-import { simulation } from './simulation.js?v=3.6.0'
+import { simulation } from './simulation.js?v=3.7.0'
 
 const $ = (id) => document.getElementById(id)
 export function cover(source, archive, key, chooseDay, openPhase, openMonth) {
