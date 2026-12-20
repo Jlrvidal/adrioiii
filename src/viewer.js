@@ -1,12 +1,12 @@
-import { zones } from './zones.js?v=4.7.0'
+import { zones } from './zones.js?v=4.8.0'
 import { day, descriptions } from './phases.js'
 import { phases, today, delivery } from './schedule.js'
-import { building } from './building.js?v=4.7.0'
-import { constructionAt } from './simulation.js?v=4.7.0'
-import { element as el } from './chart.js?v=4.7.0'
+import { building } from './building.js?v=4.8.0'
+import { constructionAt } from './simulation.js?v=4.8.0'
+import { element as el } from './chart.js?v=4.8.0'
 
 const $ = (id) => document.getElementById(id)
-import { angles, elapsed } from './series.js?v=4.7.0'
+import { angles, elapsed } from './series.js?v=4.8.0'
 export { angles }
 const short = new Intl.DateTimeFormat('es-ES', {
   dateStyle: 'medium',

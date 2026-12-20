@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.8
+
+Deploy the static app and cache 4.8.0 together, including the front stylesheet and guides module. The cover follows the published realistic plan, shows its phase range and restores the current phase when leaving photo mode. Mobile navigation opens the exterior directly. The cover explorer retains the selected phase. The mobile menu uses the existing controls for alerts, appearance and authentication.
+
+Verify the phase dates, photo switch, contextual guides, modal focus and dismissal, the five mobile targets, both themes and the map at 320 px. Run the unit suite, PGlite migrations and mocked Playwright tests. No changes to Supabase, photo storage or personal records. Roll back by redeploying 4.7.0 at `ea0ce3e`.
+
 ## Version 4.7
 
 Deploy the static app with cache 4.7.0 and the orbit-photos module. The album, map and exterior share the same public photo index and viewer. Explicit zones override perspective. Facades and garages are the only inferred zones. Unlocated images remain accessible without pins. Both basements share one category. The scene uses approximate landmarks independent of capture dates. Comparison and playback use a single frame per capture day within the selected zone.

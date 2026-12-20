@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=4.7.0'
+import { element as el } from './chart.js?v=4.8.0'
 import { day } from './phases.js'
 
 // Posiciones en la proyección aérea fija a 45°, viewBox 590 × 424.

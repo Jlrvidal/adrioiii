@@ -1,0 +1,516 @@
+/* La fase y su periodo comparten el mismo espacio al cambiar de fecha. */
+.cover h1.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  margin: 0;
+}
+.covertext :is(a, button) {
+  pointer-events: auto;
+}
+#coverInfo {
+  width: 100%;
+  margin: 0;
+  gap: 12px;
+  min-width: 0;
+}
+#coverLabel {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#coverLabel::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 2px;
+  background: currentColor;
+}
+#phaseLinks {
+  max-height: none;
+  overflow: visible;
+  max-width: 100%;
+}
+#coverCaption {
+  font: 400 clamp(38px, 4.85vw, 71px) / 1.07 var(--display);
+  letter-spacing: -0.052em;
+  text-wrap: balance;
+}
+#coverCaption::after {
+  font: 400 0.48em system-ui;
+  color: var(--accent);
+  vertical-align: 0.28em;
+}
+#coverCaption:hover {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.1em;
+}
+.phaseMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 550;
+  min-height: 26px;
+}
+.phaseMeta:has(#coverNumber:empty) {
+  display: none;
+}
+#coverNumber {
+  font-size: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+#concurrent button {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#coverExplanation {
+  max-width: 36ch;
+  line-height: 1.45;
+  font-size: 16px;
+  color: var(--muted);
+  min-height: 2.9em;
+}
+.coverstatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-top: 12px;
+}
+#status:not(:empty) {
+  width: 100%;
+}
+.coverActions {
+  margin-top: 16px;
+}
+#pagerText {
+  font-size: 14px;
+  font-weight: 550;
+  margin-right: 8px;
+}
+.cover:has(.withPhoto) #coverCaption {
+  font-size: clamp(34px, 3.8vw, 52px);
+}
+@media (min-width: 721px) {
+  .covertext {
+    width: 47%;
+    padding-block: 26px;
+    display: flex;
+    flex-direction: column;
+  }
+  .coverstatus {
+    order: 3;
+  }
+  #simulation {
+    left: calc(var(--inset) + 240px);
+  }
+  .cover:has(.withPhoto) figcaption {
+    justify-content: flex-end;
+  }
+  .cover:has(.withPhoto) #coverInfo {
+    gap: 20px;
+  }
+  .coverActions:has(#coverFilm:not([hidden])) a[href='#calendario'] {
+    display: none;
+  }
+  .coverActions #coverFilm {
+    border: 1px solid var(--line);
+    padding-inline: 16px;
+    background: var(--paper);
+  }
+}
+@media (min-width: 721px) and (max-width: 960px) {
+  #simulation {
+    left: calc(var(--inset) + 122px);
+  }
+  #pagerText {
+    display: none;
+  }
+  #coverCaption {
+    font-size: 4.7vw;
+  }
+  #coverExplanation {
+    font-size: 14px;
+    max-width: 32ch;
+  }
+  .coverActions #coverFilm {
+    padding-inline: 9px;
+  }
+}
+#headerTools {
+  display: contents;
+}
+.top #alertsOpen span,
+#siteMenu {
+  display: none;
+}
+.sectionIntro {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+.expanded .sectionIntro {
+  display: none;
+}
+#homeTitle {
+  display: inline;
+}
+.homeHeader .guideLink {
+  margin-left: 10px;
+  vertical-align: 3px;
+}
+.guideLink,
+.cover button.guideLink,
+.explorerHead button.guideLink {
+  font: 600 13px/1.3 system-ui;
+  border: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  padding: 4px 2px;
+  min-height: 36px;
+  flex: none;
+}
+.guideLink::before {
+  content: '?';
+  font-size: 11px;
+  border: 1px solid currentColor;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.guideLink:hover {
+  text-decoration: underline;
+}
+.explorerHead .guideLink {
+  margin-left: auto;
+  margin-right: 10px;
+}
+.helpSheet {
+  width: min(92vw, 530px);
+  padding: 0;
+  max-height: min(85dvh, 760px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.sheetHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+}
+.sheetHead h2 {
+  margin: 0;
+  font: 400 28px/1.2 var(--display);
+  letter-spacing: -0.04em;
+}
+.sheetHead form {
+  margin: 0;
+}
+.sheetHead button.dismiss {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 24px;
+  padding: 0;
+}
+.sheetBody {
+  padding: 18px 22px 24px;
+}
+#guideSection {
+  width: 100%;
+  margin-top: 5px;
+  min-height: 44px;
+  font-size: 16px;
+}
+#guideContent {
+  margin: 0;
+}
+#guideContent dt {
+  margin: 20px 0 4px;
+  font-weight: 650;
+  font-size: 16px;
+}
+#guideContent dd {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 15px;
+}
+#siteSheet .sheetBody {
+  padding-top: 4px;
+}
+#siteSheet :is(.sheetBody a, .sheetBody button, .themeControl) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 0;
+  min-height: 52px;
+  color: var(--ink);
+  font: 500 16px/1.4 system-ui;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  text-decoration: none;
+  position: relative;
+}
+#siteSheet svg {
+  display: none;
+}
+#siteSheet #login span {
+  display: inline;
+}
+#siteSheet #theme {
+  position: static;
+  width: auto;
+  opacity: 1;
+  font-size: 16px;
+  height: 44px;
+}
+#siteSheet #alertsOpen.subscribed::after {
+  top: calc(50% - 6px);
+}
+@media (max-width: 720px) {
+  .top nav #siteMenu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 8px;
+    background: transparent;
+    border: 0;
+    font-weight: 600;
+  }
+  .top nav #findOpen {
+    width: 44px;
+    height: 44px;
+  }
+  .top nav #siteMenu svg {
+    width: 17px;
+  }
+  #navExplorer svg {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    background: none;
+    color: inherit;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+  }
+  .navlinks a,
+  #navExplorer {
+    min-height: 60px;
+    gap: 5px;
+  }
+  .navlinks a::before {
+    height: 3px;
+    top: 0;
+    border-radius: 0 0 3px 3px;
+    background: var(--accent);
+  }
+  .navlinks a[aria-current] svg {
+    transform: none;
+  }
+  #navExplorer {
+    font-weight: 550;
+    color: var(--muted);
+  }
+  #siteSheet {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #myHome {
+    scroll-margin-top: 68px;
+  }
+  .covertext {
+    display: contents;
+  }
+  #coverFig {
+    height: var(--scene);
+    overflow: visible;
+  }
+  .cover .skyline {
+    bottom: 0;
+  }
+  .cover figcaption {
+    inset: calc(100% + 15px) var(--inset) auto auto;
+    z-index: 2;
+    height: 44px;
+    background: transparent;
+    padding: 0;
+  }
+  #pagerText {
+    display: none;
+  }
+  #coverInfo {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 13px var(--inset);
+    background: var(--panel);
+    color: #fffef4;
+    min-height: 144px;
+  }
+  #coverLabel {
+    font-size: 10px;
+    color: #deebad;
+    letter-spacing: 0.1em;
+    max-width: calc(100% - 94px);
+    gap: 6px;
+  }
+  #coverLabel::before {
+    width: 13px;
+  }
+  #phaseLinks {
+    max-width: calc(100% - 94px);
+  }
+  #coverCaption {
+    font-size: clamp(28px, 8.35vw, 36px);
+    line-height: 1.12;
+  }
+  #coverCaption::after,
+  #concurrent button {
+    color: #deebad;
+  }
+  .phaseMeta {
+    font-size: 12px;
+    gap: 3px 8px;
+  }
+  #coverNumber {
+    font-size: 11px;
+    background: #ffffff16;
+    color: #fff;
+    padding: 2px 6px;
+  }
+  #concurrent button {
+    font-size: 12px;
+    margin: 0;
+  }
+  #coverExplanation {
+    color: #d2e3db;
+    font-size: 13px;
+    line-height: 1.38;
+    min-height: 2.76em;
+    max-width: none;
+  }
+  .cover:has(.withPhoto) #coverCaption {
+    font-size: 26px;
+  }
+  .cover:has(.withPhoto) #coverInfo {
+    min-height: 126px;
+  }
+  .coverActions {
+    order: 3;
+    margin: 10px var(--inset) 0;
+    width: auto;
+  }
+  .coverActions a[href='#calendario'] {
+    display: none;
+  }
+  .coverstatus {
+    order: 4;
+    justify-content: center;
+    margin: 0;
+    padding: 2px 8px;
+    gap: 0 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .coverstatus #status {
+    text-align: center;
+  }
+  .cover #stamp {
+    font-size: 11px;
+  }
+  .cover button.guideLink {
+    font-size: 12px;
+  }
+  .sectionIntro {
+    font-size: 13px;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sectionIntro .guideLink {
+    min-height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  #coverLabel {
+    font-size: 9px;
+    letter-spacing: 0.045em;
+  }
+  #coverLabel::before {
+    display: none;
+  }
+  #coverExplanation {
+    font-size: 12px;
+  }
+  .phaseMeta {
+    gap: 2px 6px;
+    font-size: 11px;
+  }
+  #concurrent button {
+    font-size: 11px;
+  }
+  .cover #stamp {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .helpSheet[open] {
+    animation: showHelp 0.2s ease-out;
+  }
+  @keyframes showHelp {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+@media (max-width: 420px) {
+  .explorerHead h2 span {
+    display: none;
+  }
+  .explorerHead button.guideLink {
+    margin-right: 0;
+    min-height: 44px;
+  }
+}

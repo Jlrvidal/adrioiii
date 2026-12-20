@@ -1,5 +1,5 @@
 import { day } from './phases.js'
-import { simulation } from './simulation.js?v=4.7.0'
+import { simulation } from './simulation.js?v=4.8.0'
 
 const $ = (id) => document.getElementById(id)
 export function cover(source, archive, key, chooseDay, openPhase, openMonth) {
@@ -74,6 +74,12 @@ export function cover(source, archive, key, chooseDay, openPhase, openMonth) {
     setMode(false)
     $('coverLabel').textContent =
       'Foto ' + (photos.length - index) + ' / ' + photos.length
+    $('coverNumber').textContent = ''
+    $('coverWindow').textContent = ''
+    $('coverExplanation').textContent =
+      'Pulsa la foto para ampliarla o la fecha para abrir ese día en el álbum.'
+    $('pagerText').textContent =
+      photos.length > 1 ? 'Cambiar foto' : 'Foto del álbum'
     const text = day(row.taken)
     $('coverCaption').textContent = text
     $('coverCaption').setAttribute(

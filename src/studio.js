@@ -1,4 +1,4 @@
-import { photoLayer } from './orbit-photos.js?v=4.7.0'
+import { photoLayer } from './orbit-photos.js?v=4.8.0'
 const $ = (id) => document.getElementById(id)
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 const poses = {
@@ -243,8 +243,8 @@ export function studio(reset, openGarage, gallery, openMap) {
     try {
       loading = true
       const [orbit, mesh] = await Promise.all([
-        import('./orbit.js?v=4.7.0'),
-        import('./mesh.js?v=4.7.0'),
+        import('./orbit.js?v=4.8.0'),
+        import('./mesh.js?v=4.8.0'),
       ])
       steps = mesh.steps
       if (!active || lightMode) {

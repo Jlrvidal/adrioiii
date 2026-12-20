@@ -9,20 +9,21 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.7.0" />
+    <link rel="stylesheet" href="./style.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.8.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/home.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/evolution.css?v=4.7.0" />
-    <link rel="stylesheet" href="./assets/studio.css?v=4.7.0" />
-    <script defer src="./config.js?v=4.7.0"></script>
-    <script type="module" src="./src/app.js?v=4.7.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/home.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/evolution.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/studio.css?v=4.8.0" />
+    <link rel="stylesheet" href="./assets/front.css?v=4.8.0" />
+    <script defer src="./config.js?v=4.8.0"></script>
+    <script type="module" src="./src/app.js?v=4.8.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -81,7 +82,7 @@
               <path
                 d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"
               /></svg
-            >Edificio
+            >Vista 3D
           </button>
           <a href="#album"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -111,37 +112,55 @@
               <path d="m16 16 5 5" />
             </svg>
           </button>
+          <div id="headerTools">
+            <button
+              id="alertsOpen"
+              class="iconAction"
+              aria-label="Configurar avisos"
+              title="Avisos"
+              aria-haspopup="dialog"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7zm5 10q2 2 4 0M12 2v1"
+                /></svg
+              ><span>Avisos de la obra</span>
+            </button>
+            <label class="themeControl" title="Tema de la página"
+              ><span>Tema</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" />
+              </svg>
+              <select id="theme" aria-label="Tema de la página">
+                <option value="system">Sistema</option>
+                <option value="light">Claro</option>
+                <option value="dark">Oscuro</option>
+              </select></label
+            ><button id="login" aria-label="Acceso administrador">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7" r="4" />
+                <path d="M4 21v-2a8 6 0 0 1 16 0v2" /></svg
+              ><span>Administración</span></button
+            ><button id="manage" hidden>Panel</button
+            ><button id="logout" hidden>Salir</button>
+          </div>
           <button
-            id="alertsOpen"
-            class="iconAction"
-            aria-label="Configurar avisos"
-            title="Avisos"
+            id="siteMenu"
             aria-haspopup="dialog"
+            aria-controls="siteSheet"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7zm5 10q2 2 4 0M12 2v1"
-              />
-            </svg>
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M2 5h20M2 12h20M2 19h20" /></svg
+            >Menú
           </button>
-          <label class="themeControl" title="Tema de la página"
-            ><span>Tema</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.5" />
-              <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" />
-            </svg>
-            <select id="theme" aria-label="Tema de la página">
-              <option value="system">Sistema</option>
-              <option value="light">Claro</option>
-              <option value="dark">Oscuro</option>
-            </select></label
-          ><button id="login" aria-label="Acceso administrador">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="7" r="4" />
-              <path d="M4 21v-2a8 6 0 0 1 16 0v2" /></svg
-            ><span>Administración</span></button
-          ><button id="manage" hidden>Panel</button
-          ><button id="logout" hidden>Salir</button>
         </nav>
       </div>
     </header>
@@ -149,13 +168,33 @@
       <button id="returnEdit" hidden>Volver a administración</button>
       <section class="cover sketching" id="portada" aria-label="Adrio III">
         <div class="covertext">
-          <span class="kicker"
-            >Sevilla <i aria-hidden="true"></i> Cuaderno de obra</span
+          <h1 class="srOnly">Adrio III · Cuaderno de obra en Sevilla</h1>
+          <div
+            id="coverInfo"
+            class="coverInfo"
+            aria-live="polite"
+            aria-atomic="true"
           >
-          <h1>Adrio <i>III</i></h1>
+            <small id="coverLabel">Cuaderno de obra · Sevilla</small>
+            <div id="phaseLinks">
+              <button id="coverCaption">Adrio III</button>
+            </div>
+            <div class="phaseMeta">
+              <span id="coverNumber"></span><span id="coverWindow"></span
+              ><span id="concurrent"></span>
+            </div>
+            <span id="coverExplanation"></span>
+          </div>
           <div class="coverstatus">
             <span id="status" role="status"></span
-            ><small id="stamp">Consultando la planificación…</small>
+            ><small id="stamp">Consultando la planificación…</small
+            ><button
+              class="guideLink"
+              data-guide="inicio"
+              aria-label="Cómo interpretar la portada"
+            >
+              Guía
+            </button>
           </div>
           <div class="coverActions">
             <button id="openExplorer" aria-haspopup="dialog">
@@ -392,17 +431,7 @@
             ><span>Ver fotos</span>
           </button>
           <figcaption>
-            <div
-              class="coverInfo"
-              id="coverInfo"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              <small id="coverLabel"></small>
-              <div id="phaseLinks">
-                <button id="coverCaption"></button><span id="concurrent"></span>
-              </div>
-            </div>
+            <span id="pagerText">Cambiar fase</span>
             <button id="coverPrev" aria-label="Anterior">←</button>
             <button id="coverNext" aria-label="Siguiente">→</button>
           </figcaption>
@@ -522,6 +551,13 @@
           </svg>
           <div>
             <h2 id="homeTitle">Mi vivienda</h2>
+            <button
+              class="guideLink"
+              data-guide="vivienda"
+              aria-label="Cómo usar Mi vivienda"
+            >
+              Guía
+            </button>
             <p id="homeHint"></p>
           </div>
           <div class="homeActions">
@@ -580,6 +616,18 @@
             ><button id="optimista">Optimista</button
             ><button id="comparar">Comparar</button>
           </div>
+        </div>
+        <div class="sectionIntro">
+          <span
+            >Elige un mes para ver qué fases coinciden. Solo la marca ✓ indica
+            que una fase ha terminado.</span
+          ><button
+            class="guideLink"
+            data-guide="calendario"
+            aria-label="Cómo usar el calendario"
+          >
+            Guía
+          </button>
         </div>
         <div id="draftBar" hidden>
           <span id="draftStatus"></span
@@ -665,10 +713,12 @@
                 ><i class="gBar short shifted">4 m</i></span
               >
               <p>
-                <strong>Que las barras se pisen es normal.</strong> Una fase
-                puede empezar antes de que acabe la anterior, por ejemplo las
-                instalaciones de las plantas bajas mientras se terminan las
-                fachadas.
+                <strong
+                  >Las barras superpuestas indican trabajos simultáneos.</strong
+                >
+                Una fase puede empezar antes de que acabe la anterior, por
+                ejemplo las instalaciones de las plantas bajas mientras se
+                terminan las fachadas.
               </p>
             </li>
             <li>
@@ -676,11 +726,11 @@
                 ><i class="gToday"></i
               ></span>
               <p>
-                <strong>La línea HOY es la fecha actual.</strong> Lo que queda a
-                su izquierda ya debería estar hecho según la previsión; lo de la
-                derecha está por llegar. «Ir a hoy» vuelve a esa fecha. La línea
-                verde sigue el mes que explores. En el móvil puedes deslizar el
-                gráfico o usar dos dedos para cambiar la escala.
+                <strong>La línea HOY es la fecha actual.</strong> A la izquierda
+                se ve el tiempo transcurrido según el plan. A la derecha, el
+                tiempo previsto restante. «Ir a hoy» vuelve a esa fecha. La
+                línea verde sigue el mes que explores. En el móvil puedes
+                deslizar el gráfico o usar dos dedos para cambiar la escala.
               </p>
             </li>
             <li>
@@ -689,8 +739,8 @@
               >
               <p>
                 <strong>Una barra con ✓ y recuadro es un hito confirmado</strong
-                >: esa fase está terminada. Solo estas barras indican trabajo
-                acabado; el resto son previsiones.
+                >. El administrador ha verificado que esa fase ha terminado. Las
+                demás barras muestran fechas previstas.
               </p>
             </li>
             <li>
@@ -718,11 +768,10 @@
                 ><i class="gBar mini">R</i><i class="gBar mini alt">O</i></span
               >
               <p>
-                <strong>Hay dos previsiones.</strong> La realista deja margen
-                para imprevistos; la optimista supone que todo sale bien. Juntas
-                dan una horquilla de fechas. «Comparar» las muestra a la vez:
-                arriba la realista (R) y abajo la optimista (O). Mueve el
-                control de fecha para ver ambos edificios en el mismo momento.
+                <strong>Hay dos previsiones.</strong> «Comparar» muestra arriba
+                el calendario realista (R) y abajo el optimista (O). Sus fechas
+                de entrega son estimaciones. Mueve el control de fecha para ver
+                ambos edificios en el mismo momento.
               </p>
             </li>
             <li>
@@ -757,6 +806,18 @@
               Galería
             </button>
           </div>
+        </div>
+        <div class="sectionIntro">
+          <span
+            >Pulsa una foto para ampliarla. En Fotos en 3D puedes seguir los
+            cambios de una misma zona.</span
+          ><button
+            class="guideLink"
+            data-guide="fotos"
+            aria-label="Cómo usar las fotos"
+          >
+            Guía
+          </button>
         </div>
         <div class="albumBar">
           <div class="albumNav">
@@ -828,7 +889,7 @@
             <ol id="shareSteps" class="shareSteps">
               <li>Eliges una foto</li>
               <li>El administrador la revisa</li>
-              <li>Aparece en el álbum</li>
+              <li>Se publica si se aprueba</li>
             </ol>
           </div>
           <button type="button" id="openCamera" hidden>
@@ -902,6 +963,18 @@
             <select id="filter"></select
           ></label>
         </div>
+        <div class="sectionIntro">
+          <span
+            >Consulta fotos, observaciones y comentarios por mes. Filtra por
+            fase para seguir un trabajo concreto.</span
+          ><button
+            class="guideLink"
+            data-guide="diario"
+            aria-label="Cómo usar el diario"
+          >
+            Guía
+          </button>
+        </div>
         <form id="commentForm" hidden>
           <label>Fecha<input id="commentDate" type="date" required /></label>
           <label
@@ -928,6 +1001,18 @@
         <div class="sectionTitle">
           <h2>Administración</h2>
           <button id="viewAsVisitor">Vista de visitante</button>
+        </div>
+        <div class="sectionIntro">
+          <span
+            >Revisa y publica el borrador del calendario. Las fotos y los
+            comentarios se gestionan por separado.</span
+          ><button
+            class="guideLink"
+            data-guide="admin"
+            aria-label="Cómo usar la administración"
+          >
+            Guía
+          </button>
         </div>
         <div
           class="adminNav"
@@ -1046,6 +1131,13 @@
         <h2 id="explorerTitle">
           Adrio <i>III</i><span>Explorador del edificio</span>
         </h2>
+        <button
+          class="guideLink"
+          data-guide="edificio"
+          aria-label="Cómo usar el explorador"
+        >
+          Guía
+        </button>
         <form method="dialog">
           <button
             class="dismiss"
@@ -1097,7 +1189,7 @@
             <div id="floorDrawing" hidden>
               <img
                 data-plan="ground"
-                src="./assets/planta-baja.svg?v=4.7.0"
+                src="./assets/planta-baja.svg?v=4.8.0"
                 alt="Planta baja. Entrada de garaje a la derecha del frente. Patio entre los tres portales. En azul se destacan el bajo B del portal 1 y el bajo A del portal 2."
                 hidden
               />
@@ -1519,6 +1611,45 @@
       <p role="alert" id="homeError"></p>
       <button class="primary" id="homeApply">Ver mi vivienda</button>
     </dialog>
+    <dialog
+      id="siteSheet"
+      class="helpSheet"
+      aria-labelledby="menuTitle"
+      closedby="any"
+    >
+      <div class="sheetHead">
+        <h2 id="menuTitle">Menú</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar menú" autofocus>×</button>
+        </form>
+      </div>
+      <div class="sheetBody">
+        <a href="#myHome" id="homeShortcut"
+          >Mi vivienda <span aria-hidden="true">↓</span></a
+        >
+        <button data-guide="inicio">
+          Guía de uso <span aria-hidden="true">?</span>
+        </button>
+        <div id="sheetTools"></div>
+      </div>
+    </dialog>
+    <dialog
+      id="guideDialog"
+      class="helpSheet"
+      aria-labelledby="guideTitle"
+      closedby="any"
+    >
+      <div class="sheetHead">
+        <h2 id="guideTitle">Guía de uso</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar guía" autofocus>×</button>
+        </form>
+      </div>
+      <div class="sheetBody">
+        <label>Sección<select id="guideSection"></select></label>
+        <dl id="guideContent"></dl>
+      </div>
+    </dialog>
     <dialog id="finder" aria-labelledby="finderTitle">
       <div class="dialogHead">
         <h2 id="finderTitle">Buscar en Adrio III</h2>
@@ -1530,7 +1661,7 @@
         id="query"
         type="search"
         autocomplete="off"
-        placeholder="Fase, fecha o palabra…"
+        placeholder="Por ejemplo, fachada o 19/12/2026"
         aria-label="Buscar en el portal"
         autofocus
       />
@@ -1553,7 +1684,8 @@
       </div>
       <p>
         Elige qué quieres recibir en este dispositivo. Las novedades se
-        comprueban mientras consultas el portal y cuando vuelves a abrirlo.
+        comprueban mientras consultas el portal y cuando vuelves a abrirlo. Con
+        la web cerrada no recibirás avisos en tiempo real.
       </p>
       <form id="alertForm">
         <fieldset>

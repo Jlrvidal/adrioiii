@@ -1,6 +1,6 @@
-import { element as el } from './chart.js?v=4.7.0'
-import { zones, photoZone, zoneRows } from './zones.js?v=4.7.0'
-import { dailyFrames } from './series.js?v=4.7.0'
+import { element as el } from './chart.js?v=4.8.0'
+import { zones, photoZone, zoneRows } from './zones.js?v=4.8.0'
+import { dailyFrames } from './series.js?v=4.8.0'
 import { day } from './phases.js'
 
 // Puntos de referencia del modelo, no posiciones de cámara ni coordenadas
