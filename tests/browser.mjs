@@ -211,6 +211,8 @@ try {
         taken,
         slot: 1,
         photo_version: crypto.randomUUID(),
+        zone_id: null,
+        zone_note: null,
         perspective: null,
         phase_id: null,
         published_at: stamp,
@@ -228,6 +230,7 @@ try {
       return send(entry_id)
     }
     if (
+      path === '/rest/v1/rpc/adrio_set_photo_zone' ||
       path === '/rest/v1/rpc/adrio_set_photo_phase' ||
       path === '/rest/v1/rpc/adrio_set_photo_perspective'
     ) {
@@ -241,7 +244,10 @@ try {
           row.photo_version === expected_version,
       )
       if (!photo) return send({ message: 'La foto ha cambiado.' }, 400)
-      if (path.endsWith('_perspective'))
+      if (path.endsWith('_zone')) {
+        photo.zone_id = req.postDataJSON().new_zone
+        photo.zone_note = req.postDataJSON().new_note
+      } else if (path.endsWith('_perspective'))
         photo.perspective = req.postDataJSON().new_perspective
       else photo.phase_id = new_phase
       return send(null)
@@ -261,6 +267,8 @@ try {
         slot,
         legacy: null,
         photo_version: crypto.randomUUID(),
+        zone_id: null,
+        zone_note: null,
         phase_id: null,
         perspective: null,
         published_at: fixed.toISOString(),
@@ -622,11 +630,28 @@ try {
   await page.reload()
   await page.locator('#switchCover').waitFor()
   await phaseAtCover('Cimentación', 1)
+  // La torre ocupa el patio y queda anclada en la excavación.
+  const crane = page.locator('#building .crane')
+  const mast = await crane.first().boundingBox()
+  const lot = await page.locator('#building [data-layer="0"]').boundingBox()
+  assert.ok(
+    Math.abs(mast.x + mast.width / 2 - (lot.x + lot.width / 2)) <
+      lot.width * 0.1,
+  )
+  assert.ok(mast.y + mast.height > lot.y + lot.height * 0.5)
+  assert.equal(
+    await crane
+      .locator('path')
+      .first()
+      .evaluate((path) => getComputedStyle(path).stroke),
+    'rgb(9, 101, 189)',
+  )
   await shot('building-wide')
   const finish = page.locator('#finishBuilding')
   await finish.click()
   await phaseAtCover('Entrega', 5)
   await page.locator('#building.exterior[data-angle="32"]').waitFor()
+  assert.equal(await page.locator('#building .crane:visible').count(), 0)
   await shot('exterior')
   assert.ok(await page.locator('#building .street').isVisible())
   assert.equal(await page.locator('#building .pool:visible').count(), 0)
@@ -956,6 +981,8 @@ try {
     ...snapshot,
     taken: '2026-12-' + d,
     photo_version: 'photo-' + d,
+    zone_id: d === '14' ? 'portal2' : null,
+    zone_note: d === '14' ? 'Prueba <patio>' : null,
     phase_id: d === '20' ? 'foundation' : null,
     perspective,
   }))
@@ -1043,6 +1070,89 @@ try {
   await studio.locator('#explorerModel[data-angle="45"]').waitFor()
   await page.setViewportSize({ width: 1366, height: 850 })
   await shot('studio-layers')
+  const mapTab = studio.locator('[data-view=map]')
+  await mapTab.click()
+  const pin = (name) => studio.locator('#zonePins [data-zone="' + name + '"]')
+  const mapped = studio.locator('#zoneList article')
+  await studio.locator('#zoneList img[src]').first().waitFor()
+  assert.equal(await studio.locator('#zonePins button').count(), 9)
+  assert.equal(await mapped.count(), 6)
+  await studio.locator('#zoneMore').click()
+  assert.equal(await mapped.count(), 7)
+  await pin('portal2').click()
+  assert.equal(await mapped.count(), 1)
+  assert.equal(
+    await mapped.locator('.zoneComment').textContent(),
+    'Prueba <patio>',
+  )
+  assert.equal(await mapped.locator('patio').count(), 0)
+  await pin('side').click()
+  assert.equal(await mapped.count(), 0)
+  assert.ok(await studio.locator('#zoneCompare').isHidden())
+  await pin('front').click()
+  assert.equal(await mapped.count(), 3)
+  assert.match(await mapped.first().textContent(), /19 de diciembre/)
+  await studio.locator('#zoneOrder').click()
+  assert.match(await mapped.first().textContent(), /12 de diciembre/)
+  await shot('map-desktop')
+  await studio.locator('#zoneCompare').click()
+  await page.locator('#viewer[open][data-mode=pair]').waitFor()
+  assert.equal(await page.locator('#beforePhoto option').count(), 3)
+  await page.keyboard.press('Escape')
+  await studio.locator('#zoneMovie').click()
+  await page.locator('#viewer[open][data-mode=time]').waitFor()
+  assert.equal(await page.locator('#filmstrip button').count(), 3)
+  await page.keyboard.press('Escape')
+  await mapped.first().locator('button').click()
+  await page
+    .locator('#viewer[open] #frameDate[datetime="2026-12-12"]')
+    .waitFor()
+  assert.ok(await page.locator('#zoneEdit').isHidden())
+  await page.keyboard.press('Escape')
+  assert.equal(await studio.locator('#zoneSelect').inputValue(), 'front')
+  await studio.locator('#zoneSelect').selectOption('none')
+  assert.equal(await mapped.count(), 2)
+  await studio.locator('#zonePlans summary').click()
+  assert.equal(await studio.locator('#zonePlans a').count(), 3)
+  await pin('portal2').click()
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [740, 360],
+    [768, 1024],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await shot('map-' + width)
+    assert.ok(
+      await studio.evaluate((el) => {
+        const stage = el.querySelector('#explorerStage').getBoundingClientRect()
+        const pins = Array.from(el.querySelectorAll('#zonePins button'), (b) =>
+          b.getBoundingClientRect(),
+        )
+        return (
+          el.scrollWidth <= el.clientWidth &&
+          pins.every(
+            (a, i) =>
+              a.left >= stage.left - 1 &&
+              a.right <= stage.right + 1 &&
+              a.top >= stage.top - 1 &&
+              a.bottom <= stage.bottom + 1 &&
+              pins
+                .slice(i + 1)
+                .every(
+                  (b) =>
+                    a.right <= b.left ||
+                    a.left >= b.right ||
+                    a.bottom <= b.top ||
+                    a.top >= b.bottom,
+                ),
+          )
+        )
+      }),
+      'Marcadores del mapa a ' + width,
+    )
+  }
+  await page.setViewportSize({ width: 1366, height: 850 })
   await studio.locator('[data-view=exterior]').click()
   await studio.locator('#explorerModel.exterior[data-angle="32"]').waitFor()
   assert.ok(await model.locator('.pool').isHidden())
@@ -1999,6 +2109,19 @@ try {
   await page.locator('#monthOptions button').filter({ hasText: '2025' }).click()
   assert.equal(await page.locator('#albumDate').inputValue(), '2025-03')
   await page.locator('#dailyImages .photoOpen').first().click()
+  await page.locator('#zoneEdit summary').click()
+  await page.locator('#zoneTag').selectOption('patio')
+  await page.locator('#zoneNote').fill('Grúa en el centro')
+  await shot('map-admin')
+  await page.locator('#saveZone').click()
+  await page
+    .locator('#viewerStatus')
+    .filter({ hasText: 'Mapa actualizado' })
+    .waitFor()
+  assert.equal(
+    dailyPhotos.find((r) => r.taken === '2025-03-04').zone_id,
+    'patio',
+  )
   await page.locator('#tagPhoto').selectOption('front')
   await page
     .locator('#viewerStatus')
@@ -2012,6 +2135,13 @@ try {
   assert.equal(await page.locator('#position').textContent(), '1 / 1')
   await shot('tag-desktop')
   await page.locator('#closeView').click()
+  await page.locator('#openMap').click()
+  await pin('patio').click()
+  await mapped
+    .locator('.zoneComment')
+    .filter({ hasText: 'Grúa en el centro' })
+    .waitFor()
+  await studio.locator('.dismiss').click()
   await page.locator('.photoPhase').first().selectOption('structure')
   await page.getByText('Fase de la foto guardada.').waitFor()
   await page.locator('#viewPhase').click()

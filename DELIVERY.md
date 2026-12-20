@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.2
+
+Deploy the static site with cache 4.2.0 and `src/zones.js`. The blue crane is centered in the courtyard. The aerial photo map connects nine selectable areas to published photos, diary entries, time playback and date comparison. The plans section links to Aelca’s verified Portal 1 second-floor C and Portal 2 penthouse B drawings. Map positions are indicative.
+
+The map works on 008 using existing photo perspectives. To enable administrator assignments and public photo notes, back up both schemas and run [009_photo_zones.sql](migrations/009_photo_zones.sql) once as postgres after 008. Check that `select public.adrio_album_manifest()->>'zones';` returns `true`. The manifest retains version 8. Only authenticated administrators can write via `adrio_set_photo_zone`. Pending photos remain private. To roll back, redeploy 4.1 at `50c6b8b` and keep 009.
+
 ## Version 4.1
 
 The cover pairs the existing Realista simulation with a decorative inline Sevilla skyline and a shared phase and playback strip. The mobile bar includes Home, Calendar, Building, Photos and Diary. The central button opens the explorer without changing the current section. Playwright checks mobile targets, the active link, reduced motion and focus and scroll restoration after leaving the explorer.

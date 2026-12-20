@@ -643,7 +643,54 @@ create or replace function net.http_post(url text,body jsonb default '{}',params
   ).rows[0].photo_version
   await assert.rejects(movePhoto('vieja', '2022-05-06'), /ha cambiado/)
   await assert.rejects(movePhoto(version, '2025-03-04'), /tres fotos/)
+  await db.exec('reset role')
+  await db.exec(
+    await readFile(
+      new URL('../migrations/009_photo_zones.sql', import.meta.url),
+      'utf8',
+    ),
+  )
+  const setZone = (zone, note, token = version) =>
+    db.query(
+      "select public.adrio_set_photo_zone('2022-05-04',1::smallint,$1,$2,$3)",
+      [token, zone, note],
+    )
+  const zonePhoto = async () =>
+    (
+      await db.query(
+        'select * from public.adrio_photo_index() where photo_version=$1',
+        [version],
+      )
+    ).rows[0]
+  await anon()
+  assert.equal((await zonePhoto()).zone_id, null)
+  await assert.rejects(setZone('patio', 'No'), { code: '42501' })
+  await db.exec(
+    "reset role;set role authenticated;set request.jwt.claim.sub='00000000-0000-4000-a000-000000000001'",
+  )
+  await assert.rejects(setZone('patio', 'No'), { code: '42501' })
+  await admin()
+  const beforeZone = await manifest()
+  assert.ok(beforeZone.zones)
+  await assert.rejects(setZone('otro', null), { code: '23514' })
+  await assert.rejects(setZone('patio', 'x'.repeat(281)), { code: '23514' })
+  await assert.rejects(setZone('patio', 'No', 'vieja'), /ha cambiado/)
+  await setZone('portal1', '  Primera planta  ')
+  await anon()
+  assert.equal((await zonePhoto()).zone_note, 'Primera planta')
+  assert.notEqual(
+    (await manifest()).months['2022-05'],
+    beforeZone.months['2022-05'],
+  )
+  assert.equal((await manifest()).count, beforeZone.count)
+  await admin()
+  await setZone(null, ' ')
+  assert.equal((await zonePhoto()).zone_id, null)
+  assert.equal((await zonePhoto()).zone_note, null)
+  await setZone('patio', 'Grúa azul')
   await movePhoto(version, '2022-05-06')
+  assert.equal((await zonePhoto()).zone_id, 'patio')
+  assert.equal((await zonePhoto()).zone_note, 'Grúa azul')
   assert.equal(
     (
       await db.query('select photo from public.adrio_diary where id=$1', [
@@ -717,6 +764,7 @@ create or replace function net.http_post(url text,body jsonb default '{}',params
     )
   await assert.rejects(checked('stale'), /ha cambiado/)
   await checked(version)
+  assert.equal(await zonePhoto(), undefined)
   assert.equal(await previewRead(version), null)
   const log = (await db.query('select * from public.adrio_moderation_log()'))
     .rows
@@ -726,5 +774,5 @@ create or replace function net.http_post(url text,body jsonb default '{}',params
 }
 await db.close()
 console.log(
-  'Eight migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
+  'Nine migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
 )

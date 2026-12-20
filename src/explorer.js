@@ -1,6 +1,7 @@
-import { building } from './building.js?v=4.1.0'
-import { constructionAt } from './simulation.js?v=4.1.0'
-import { element as el } from './chart.js?v=4.1.0'
+import { photoMap } from './zones.js?v=4.2.0'
+import { building } from './building.js?v=4.2.0'
+import { constructionAt } from './simulation.js?v=4.2.0'
+import { element as el } from './chart.js?v=4.2.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -14,15 +15,22 @@ export function layerProgress(view, selected, visible, snapshot) {
   if (view === 'phase' && snapshot) return snapshot.progress
   return phases.map((_, i) => {
     if (view === 'layers') return visible[i] ? 1 : null
-    return view === 'exterior' || view === 'aerial' || i <= selected ? 1 : null
+    return view === 'exterior' ||
+      view === 'aerial' ||
+      view === 'map' ||
+      i <= selected
+      ? 1
+      : null
   })
 }
 
-export function buildingExplorer(gallery, schedule, store) {
+export function buildingExplorer(gallery, schedule, store, book) {
+  const map = photoMap(gallery, book)
   const dialog = $('buildingExplorer'),
     stage = $('explorerStage'),
     svg = $('explorerModel')
   const panel = dialog.querySelector('.explorerPanel')
+  const stageTitle = stage.getAttribute('aria-label')
   const tabs = [...$('explorerModes').children]
   let scene, visible, selected, view, snapshot, initialAngle, zoom, dx, dy, drag
   let lastRows, lastAvailable, lastPhase
@@ -142,15 +150,23 @@ export function buildingExplorer(gallery, schedule, store) {
     render()
   }
   function render() {
-    const layers = view === 'layers',
-      outside = view === 'exterior' || view === 'aerial'
+    const mapping = view === 'map',
+      layers = view === 'layers',
+      outside = mapping || view === 'exterior' || view === 'aerial'
     const state = schedule(),
       p = state.plans.pesimista[selected]
     const count = visible.filter(Boolean).length
     const progress = layerProgress(view, selected, visible, snapshot)
     const changedView = dialog.dataset.view !== view
     dialog.dataset.view = view
-    scene.render(progress, false, false, outside, view === 'aerial')
+    scene.render(progress, false, false, outside, mapping || view === 'aerial')
+    $('zonePins').hidden = $('zonePanel').hidden = !mapping
+    stage.tabIndex = mapping ? -1 : 0
+    stage.setAttribute(
+      'aria-label',
+      mapping ? 'Mapa de fotografías por zona' : stageTitle,
+    )
+    if (changedView) panel.scrollTop = 0
     if (changedView) reset()
     if (
       changedView &&
@@ -212,7 +228,8 @@ export function buildingExplorer(gallery, schedule, store) {
       period + ' · ' + format(p.s) + ' – ' + format(p.s + p.d)
     $('phasePurpose').textContent = descriptions[selected][2]
     $('siteNote').hidden = !outside
-    photos()
+    if (mapping) map.refresh(changedView)
+    else photos()
   }
   function goToday() {
     const time = today()
@@ -255,6 +272,7 @@ export function buildingExplorer(gallery, schedule, store) {
   $('lessZoom').onclick = () => magnify(-0.25)
   $('moreZoom').onclick = () => magnify(0.25)
   stage.onkeydown = (e) => {
+    if (view === 'map') return
     const action = {
       ArrowLeft: $('spinLeft'),
       ArrowRight: $('spinRight'),
@@ -274,7 +292,7 @@ export function buildingExplorer(gallery, schedule, store) {
     return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))
   }
   stage.onpointerdown = (e) => {
-    if (e.button !== 0 || pointers.size >= 2) return
+    if (view === 'map' || e.button !== 0 || pointers.size >= 2) return
     stage.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId, e)
     if (pointers.size === 2) {
@@ -322,16 +340,19 @@ export function buildingExplorer(gallery, schedule, store) {
   window.addEventListener('resize', () => {
     if (dialog.open) camera()
   })
-  $('navExplorer').onclick = $('openExplorer').onclick = () => {
+  $('openMap').onclick = () => open(true)
+  $('navExplorer').onclick = $('openExplorer').onclick = () => open(false)
+  function open(mapping) {
     const start = gallery.coverSnapshot()
     scene ??= building(svg)
     visible = allLayers()
     selected = start.selected
-    view = start.exterior ? 'exterior' : 'phase'
-    snapshot = start.exterior
-      ? null
-      : { time: start.time, ...constructionAt(schedule(), start.time) }
-    initialAngle = start.angle
+    view = mapping ? 'map' : start.exterior ? 'exterior' : 'phase'
+    snapshot =
+      mapping || start.exterior
+        ? null
+        : { time: start.time, ...constructionAt(schedule(), start.time) }
+    initialAngle = mapping ? 45 : start.angle
     delete dialog.dataset.view
     dialog.showModal()
     panel.scrollTop = 0
@@ -341,9 +362,12 @@ export function buildingExplorer(gallery, schedule, store) {
     if (dialog.open) return
     pointers.clear()
     drag = lastRows = null
+    map.clear()
     $('explorerPhotos').replaceChildren()
   }
   return () => {
-    if (dialog.open) photos()
+    if (!dialog.open) return
+    if (view === 'map') map.refresh()
+    else photos()
   }
 }
