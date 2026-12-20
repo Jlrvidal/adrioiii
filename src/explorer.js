@@ -1,8 +1,8 @@
-import { storeyExplorer } from './floors.js?v=4.4.0'
-import { photoMap } from './zones.js?v=4.4.0'
-import { building } from './building.js?v=4.4.0'
-import { constructionAt } from './simulation.js?v=4.4.0'
-import { element as el } from './chart.js?v=4.4.0'
+import { storeyExplorer } from './floors.js?v=4.5.0'
+import { photoMap } from './zones.js?v=4.5.0'
+import { building } from './building.js?v=4.5.0'
+import { constructionAt } from './simulation.js?v=4.5.0'
+import { element as el } from './chart.js?v=4.5.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -447,12 +447,11 @@ export function buildingExplorer(gallery, schedule, store, book) {
       open(false, true)
       floors.locate(level, portal, shape)
     },
-    zone(id, plan, movie = false) {
+    zone(id, plan) {
       // Elegir la zona antes de dibujar evita cargar miniaturas de otros portales.
       $('zoneSelect').value = id
       open(true, true)
       map.locate(id, plan)
-      if (movie && !$('zoneMovie').hidden) $('zoneMovie').click()
     },
     clearHome() {
       if (!personal) return

@@ -1767,6 +1767,155 @@ try {
   await page
     .locator('.chapter[data-month="2026-11"][open] .siteComment')
     .waitFor()
+  // V4.5. Ninguna prueba abre el dispositivo físico.
+  dailyPhotos.push({
+    ...snapshot,
+    taken: '2026-12-11',
+    photo_version: 'portal-prev',
+    zone_id: 'portal2',
+    perspective: 'front',
+  })
+  await page.goto(url)
+  await page.locator('#seriesPanel').scrollIntoViewIfNeeded()
+  await page.locator('#seriesStage.ready').waitFor()
+  assert.equal(await page.inputValue('#seriesSelect'), 'front')
+  assert.equal(await page.textContent('#seriesSpan'), '7 días entre fotos')
+  await page.selectOption('#seriesSelect', 'portal2')
+  await page.locator('#seriesStage.ready').waitFor()
+  assert.equal(
+    await page.getAttribute('#seriesStart', 'datetime'),
+    '2026-12-11',
+  )
+  assert.equal(await page.getAttribute('#seriesEnd', 'datetime'), '2026-12-14')
+  await page.locator('#seriesSplit').press('ArrowRight')
+  await page.click('#seriesExpand')
+  await page.locator('#overlayPhoto[src]').waitFor()
+  assert.equal(await page.inputValue('#reveal'), '51')
+  assert.equal(await page.locator('#afterPhoto option').count(), 2)
+  assert.equal(await page.textContent('#seriesContext'), 'Portal 2 · 3 días')
+  await page.click('#closeView')
+  await page.click('#seriesPlay')
+  await page.locator('#frameDate[datetime="2026-12-11"]').waitFor()
+  assert.match(await page.textContent('#frameDate'), /Plan realista/)
+  assert.equal(await page.locator('#timeTicks i').count(), 2)
+  await page.selectOption('#speed', '250')
+  await page.locator('#frameDate[datetime="2026-12-14"]').waitFor()
+  await page.click('#closeView')
+  await page.click('#homeEdit')
+  await page.selectOption('#homePortal', '2')
+  await page.selectOption('#homeLevel', '3')
+  await page.click('#homeApply')
+  await page.click('#homeCompare')
+  assert.equal(await page.locator('#beforePhoto option').count(), 2)
+  await page.click('#closeView')
+  await page.click('#homeMovie')
+  await page.locator('#framePhoto[src]').waitFor()
+  assert.equal(await page.locator('#filmstrip button').count(), 2)
+  await hideHome()
+  assert.equal(await page.isVisible('#viewer'), false)
+  assert.equal(await page.textContent('#seriesContext'), '')
+  assert.equal(await page.locator('#filmstrip button').count(), 0)
+  assert.equal(await page.textContent('#homeTitle'), 'Mi vivienda')
+  const cameraPending = pendingPhotos.length
+  await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 720
+    canvas.height = 480
+    const ctx = canvas.getContext('2d')
+    window.cameraChecks = { requests: [], tracks: [], denied: false }
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: async (constraints) => {
+          const check = window.cameraChecks
+          check.requests.push(constraints)
+          if (check.denied) throw new DOMException('Denied', 'NotAllowedError')
+          const stream = canvas.captureStream(12)
+          check.tracks.push(stream.getVideoTracks()[0])
+          ctx.fillStyle = '#2066c8'
+          ctx.fillRect(0, 0, 720, 480)
+          if (check.delay)
+            await new Promise((resolve) => {
+              check.release = resolve
+            })
+          return stream
+        },
+      },
+    })
+  })
+  await page.click('#seriesCamera')
+  await page.locator('#startCamera:enabled').waitFor()
+  assert.equal(
+    await page.evaluate(() => window.cameraChecks.requests.length),
+    0,
+  )
+  assert.match(
+    await page.locator('#cameraRef option:checked').textContent(),
+    /Portal 2 · 14/,
+  )
+  await page.evaluate(() => (window.cameraChecks.denied = true))
+  await page.click('#startCamera')
+  await page.locator('#cameraStatus').filter({ hasText: 'permiso' }).waitFor()
+  await page.evaluate(() => (window.cameraChecks.denied = false))
+  await page.click('#startCamera')
+  await page.locator('#takePhoto:visible').waitFor()
+  assert.ok(
+    await page.evaluate(() =>
+      window.cameraChecks.requests.every((c) => c.audio === false),
+    ),
+  )
+  await page.locator('#cameraOpacity').press('ArrowRight')
+  assert.equal(await page.textContent('#cameraPercent'), '41 %')
+  await shot('camera-guide')
+  await page.click('#takePhoto')
+  await page.locator('#cameraShot[src]').waitFor()
+  assert.equal(
+    await page.evaluate(() => window.cameraChecks.tracks.at(-1).readyState),
+    'ended',
+  )
+  // La fotografía contiene únicamente el fondo azul de la cámara simulada.
+  assert.ok(
+    await page.locator('#cameraShot').evaluate(async (image) => {
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 12
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(image, 0, 0, 12, 12)
+      return ctx
+        .getImageData(0, 0, 12, 12)
+        .data.every((v, i) => Math.abs(v - [32, 102, 200, 255][i % 4]) < 5)
+    }),
+  )
+  await page.click('#retakePhoto')
+  await page.click('#takePhoto')
+  await page.click('#usePhoto')
+  await page.locator('#dropChosen').waitFor()
+  assert.equal(await page.textContent('#shareName'), 'obra.jpg')
+  assert.equal(pendingPhotos.length, cameraPending)
+  assert.equal(await page.getAttribute('#cameraShot', 'src'), null)
+  await page.click('#discardPhoto')
+  assert.ok(await page.isDisabled('#addDaily'))
+  await page.click('#openCamera')
+  await page.click('#startCamera')
+  await page.locator('#takePhoto:visible').waitFor()
+  await hideHome()
+  assert.equal(await page.isVisible('#cameraDialog'), false)
+  assert.ok(
+    await page.evaluate(() =>
+      window.cameraChecks.tracks.every((track) => track.readyState === 'ended'),
+    ),
+  )
+  await page.evaluate(() => (window.cameraChecks.delay = true))
+  await page.click('#openCamera')
+  await page.click('#startCamera')
+  await page.waitForFunction(() => !!window.cameraChecks.release)
+  await page.keyboard.press('Escape')
+  await page.locator('#cameraDialog').waitFor({ state: 'hidden' })
+  await page.evaluate(() => window.cameraChecks.release())
+  await page.waitForFunction(() =>
+    window.cameraChecks.tracks.every((track) => track.readyState === 'ended'),
+  )
+  assert.equal(pendingPhotos.length, cameraPending)
   // Una imagen histórica retirada del álbum sigue en su observación.
   revisions = []
   dailyPhotos = []
