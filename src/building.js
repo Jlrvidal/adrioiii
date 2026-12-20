@@ -143,7 +143,7 @@ export function building(svg) {
     '#13282b',
   ).setAttribute('opacity', 0.2)
   // La grúa es una referencia de escala durante la obra, no un hito.
-  const crane = node(svg, 'g', { 'pointer-events': 'none' })
+  const crane = node(svg, 'g', { class: 'crane', 'pointer-events': 'none' })
   group = crane
   rect(-2, 0, 0, 2, 6, '#396954', '#96bd92')
   block(-1.6, 3.55, 0, 1.2, 1.25, 0.12, '#9fb5a4', '#548478', '#3a7269')

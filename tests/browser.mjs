@@ -952,6 +952,7 @@ try {
     ...snapshot,
     taken: '2026-12-' + d,
     photo_version: 'photo-' + d,
+    phase_id: d === '20' ? 'foundation' : null,
     perspective,
   }))
   revisions = [{ revision: 1, published_at: '2026-11-30T23:01Z' }]
@@ -969,6 +970,133 @@ try {
       hasText: '7 fotos · 1 comentario · 1 actualización del calendario',
     })
     .waitFor()
+  // El explorador nace bajo demanda. La cámara y las capas no cambian la portada.
+  assert.equal(await page.locator('#explorerModel path').count(), 0)
+  const studio = page.locator('#buildingExplorer')
+  const launch = page.locator('#openExplorer')
+  const chooseLayer = studio.locator('.chooseLayer')
+  const layers = studio.locator('.layerRow input')
+  const model = studio.locator('#explorerModel')
+  const selectedTime = await slider.inputValue()
+  await launch.click()
+  await studio.locator('#explorerPhotos img[src]').first().waitFor()
+  assert.equal(
+    await studio.locator('#explorerPhase').textContent(),
+    'Cimentación',
+  )
+  assert.equal(await studio.locator('#explorerPhotos button').count(), 3)
+  assert.deepEqual(
+    await studio.locator('#explorerPhotos small').allTextContents(),
+    ['Asignada', 'Por fecha', 'Por fecha'],
+  )
+  await shot('studio-mobile')
+  const fingersOnModel = await page.context().newCDPSession(page)
+  await fingersOnModel.send('Emulation.setTouchEmulationEnabled', {
+    enabled: true,
+    maxTouchPoints: 2,
+  })
+  const sceneBox = await studio.locator('#explorerStage').boundingBox()
+  const touchY = sceneBox.y + sceneBox.height / 2
+  for (const [type, span] of [
+    ['touchStart', 34],
+    ['touchMove', 72],
+    ['touchEnd', 0],
+  ]) {
+    await fingersOnModel.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: span
+        ? [
+            { x: 185 - span, y: touchY, id: 0 },
+            { x: 185 + span, y: touchY, id: 1 },
+          ]
+        : [],
+    })
+  }
+  await fingersOnModel.detach()
+  assert.ok(parseInt(await studio.locator('#cameraHome').textContent()) > 150)
+  await studio.locator('#cameraHome').click()
+  await studio.locator('#explorerPhotos button').first().click()
+  await page
+    .locator('#viewer[open] #frameDate[datetime="2026-12-20"]')
+    .waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('#viewer').waitFor({ state: 'hidden' })
+  assert.ok(await studio.isVisible())
+  await studio.locator('[data-view=layers]').click()
+  await chooseLayer.nth(3).click()
+  await layers.nth(0).uncheck()
+  assert.equal(await model.locator('[data-layer]:visible').count(), 6)
+  await studio.locator('#isolateLayer').click()
+  assert.equal(await model.locator('[data-layer]:visible').count(), 1)
+  assert.ok(await layers.nth(3).isDisabled())
+  await studio.locator('#restoreLayers').click()
+  assert.equal(await model.locator('[data-layer]:visible').count(), 7)
+  await studio.locator('#moreZoom').click()
+  assert.equal(await studio.locator('#cameraHome').textContent(), '125%')
+  await studio.locator('#explorerStage').press('ArrowRight')
+  await studio.locator('#explorerModel[data-angle="55"]').waitFor()
+  await studio.locator('#cameraHome').click()
+  await studio.locator('#explorerModel[data-angle="45"]').waitFor()
+  await page.setViewportSize({ width: 1366, height: 850 })
+  await shot('studio-layers')
+  await studio.locator('[data-view=exterior]').click()
+  await studio.locator('#explorerModel.exterior[data-angle="32"]').waitFor()
+  assert.ok(await model.locator('.pool').isVisible())
+  await shot('studio-exterior')
+  await model.locator('.pool path').nth(1).click()
+  assert.equal(
+    await studio.locator('#explorerPhase').textContent(),
+    'Acabados interiores',
+  )
+  assert.equal(await studio.getAttribute('data-view'), 'exterior')
+  await page.locator('#theme').evaluate((el) => {
+    el.value = 'light'
+    el.dispatchEvent(new Event('change'))
+  })
+  await shot('studio-light')
+  await page.locator('#theme').evaluate((el) => {
+    el.value = 'dark'
+    el.dispatchEvent(new Event('change'))
+  })
+  await chooseLayer.nth(2).click()
+  assert.equal(await model.locator('[data-layer]:visible').count(), 3)
+  assert.equal(await studio.locator('#explorerPhotos button').count(), 0)
+  await studio.locator('#explorerToday').click()
+  await studio.locator('#explorerPhotos img[src]').first().waitFor()
+  await shot('studio-today')
+  for (const [width, height] of [
+    [320, 568],
+    [740, 360],
+    [768, 1024],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await studio.locator('[data-view=layers]').click()
+    assert.ok(
+      await studio.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          el.querySelector('.explorerPanel').scrollWidth <=
+            el.querySelector('.explorerPanel').clientWidth,
+      ),
+      'Ancho del explorador ' + width,
+    )
+    await shot('studio-' + width)
+  }
+  await studio.locator('.dismiss').click()
+  assert.equal(await slider.inputValue(), selectedTime)
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    'openExplorer',
+  )
+  await launch.click()
+  await studio.locator('#explorerAlbum').click()
+  assert.equal(await studio.isVisible(), false)
+  assert.equal(
+    await page.locator('#viewPhase').getAttribute('aria-pressed'),
+    'true',
+  )
+  await page.evaluate(() => window.scrollTo(0, 0))
   // Los informes se generan bajo demanda en el dispositivo y solo con datos públicos.
   assert.equal(
     await page.evaluate(() =>

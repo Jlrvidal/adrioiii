@@ -7,6 +7,18 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.0
+
+Pulsa **Explorar edificio** en la portada. El explorador ocupa la ventana completa y conserva la fecha y el ángulo de partida. La reproducción se pausa. Cierra con la × o con Esc para volver a la portada sin cambiarla.
+
+- **Por fases** abre la simulación del calendario realista en la fecha que estabas viendo. Elige una de las siete fases para ver el modelo construido hasta esa etapa. **Ir a hoy** recupera la previsión de hoy en Madrid, incluidas las fases simultáneas. Las fechas proceden del calendario público. Solo un periodo confirmado acredita un hito.
+- **Capas** permite mostrar y ocultar partes del modelo con el icono del ojo. Pulsa una capa para resaltarla, **Aislar esta capa** para verla sola y **Mostrar todas** para recuperar el conjunto. Queda al menos una visible.
+- **Exterior** muestra la simulación terminada a nivel de calle. Toca una parte del dibujo para consultar su fase y sus fotos.
+- Arrastra para girar. Con **+** y **−** o dos dedos puedes ampliar hasta el 250 %. Con la imagen ampliada, arrastra para desplazarla. El porcentaje restablece la vista. Con el foco sobre el dibujo puedes usar las flechas izquierda y derecha, +, − e Inicio.
+- **Fotos de la fase** muestra hasta tres miniaturas públicas recientes. «Asignada» significa que el administrador eligió la fase. «Por fecha» usa el mes de captura y la planificación realista. Una toma sin etiqueta puede coincidir con varias fases solapadas. Pulsa una miniatura para recorrer las fotos relacionadas sin perder el modelo. **Ver álbum** abre la colección filtrada por fase.
+
+**Activación desde 3.9.** Despliega los archivos estáticos y la caché 4.0.0. No hay migraciones, permisos, secretos ni operaciones manuales en Supabase.
+
 ### Versión 3.9
 
 - **Portada.** Al entrar se dibuja un croquis y aparece la fase de hoy en Madrid según la planificación realista publicada. La transición no añade espera a la consulta. Si la red tarda, el portal usa la copia disponible o indica que el calendario es orientativo. La preferencia de movimiento reducido desactiva el trazado y la transición.
@@ -163,7 +175,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V3.9, vuelve a desplegar la interfaz de la V3.8 (`c02cff7`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.0, vuelve a desplegar la interfaz de la V3.9 (`9273461`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

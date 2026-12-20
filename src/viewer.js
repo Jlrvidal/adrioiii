@@ -1,8 +1,8 @@
 import { day, descriptions } from './phases.js'
 import { phases, today, delivery } from './schedule.js'
-import { building } from './building.js?v=3.9.0'
-import { constructionAt } from './simulation.js?v=3.9.0'
-import { element as el } from './chart.js?v=3.9.0'
+import { building } from './building.js?v=4.0.0'
+import { constructionAt } from './simulation.js?v=4.0.0'
+import { element as el } from './chart.js?v=4.0.0'
 
 const $ = (id) => document.getElementById(id)
 export const angles = [
@@ -418,9 +418,14 @@ export function viewer({
       (mode === 'single' || mode === 'plan') && $('angleFilter').hidden
     filter(mode === 'time' ? null : target)
   }
-  function open(next, target, trigger) {
-    if (document.querySelector('dialog[open]')) return
-    all = [...photos()].sort(order)
+  function open(next, target, trigger, related) {
+    const parent = trigger?.closest('#buildingExplorer[open]')
+    if (
+      document.querySelector('dialog[open]:not(#buildingExplorer)') ||
+      ($('buildingExplorer').open && !parent)
+    )
+      return
+    all = [...(parent ? related : photos())].sort(order)
     if (!all.length) return
     origin = trigger?.getBoundingClientRect()
     angle.value = ''
