@@ -1,6 +1,6 @@
-import { cover } from './cover.js?v=4.2.2'
-import { element as el } from './chart.js?v=4.2.2'
-import { viewer, shareAlbum } from './viewer.js?v=4.2.2'
+import { cover } from './cover.js?v=4.3.0'
+import { element as el } from './chart.js?v=4.3.0'
+import { viewer, shareAlbum } from './viewer.js?v=4.3.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -11,7 +11,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=4.2.2'
+} from './photos.js?v=4.3.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>

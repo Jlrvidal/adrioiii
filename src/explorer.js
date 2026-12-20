@@ -1,7 +1,8 @@
-import { photoMap } from './zones.js?v=4.2.2'
-import { building } from './building.js?v=4.2.2'
-import { constructionAt } from './simulation.js?v=4.2.2'
-import { element as el } from './chart.js?v=4.2.2'
+import { storeyExplorer } from './floors.js?v=4.3.0'
+import { photoMap } from './zones.js?v=4.3.0'
+import { building } from './building.js?v=4.3.0'
+import { constructionAt } from './simulation.js?v=4.3.0'
+import { element as el } from './chart.js?v=4.3.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -32,6 +33,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
   const panel = dialog.querySelector('.explorerPanel')
   const stageTitle = stage.getAttribute('aria-label')
   const tabs = [...$('explorerModes').children]
+  let floors
   let scene, visible, selected, view, snapshot, initialAngle, zoom, dx, dy, drag
   let lastRows, lastAvailable, lastPhase
   const items = phases.map(([, title], i) => {
@@ -113,27 +115,31 @@ export function buildingExplorer(gallery, schedule, store, book) {
     }
   }
 
+  const cameraAngle = () => (view === 'floors' ? floors.angle() : scene.angle())
   function camera() {
     dx = clamp(dx, ((zoom - 1) * stage.clientWidth) / 2)
     dy = clamp(dy, ((zoom - 1) * stage.clientHeight) / 2)
-    svg.style.transform =
+    const target = view === 'floors' ? $('storeyModel') : svg
+    target.style.transform =
       'translate(' + dx + 'px,' + dy + 'px) scale(' + zoom + ')'
     $('cameraHome').textContent = Math.round(zoom * 100) + '%'
     $('lessZoom').disabled = zoom <= 1
     $('moreZoom').disabled = zoom >= 2.5
-    $('spinLeft').disabled = scene.angle() <= 20
-    $('spinRight').disabled = scene.angle() >= 70
+    $('spinLeft').disabled = cameraAngle() <= 20
+    $('spinRight').disabled = cameraAngle() >= 70
     $('modelGesture').textContent =
       zoom > 1 ? 'Arrastra para desplazar' : 'Arrastra para girar'
   }
   function reset() {
     zoom = 1
     dx = dy = 0
-    scene.rotate(view === 'exterior' ? 32 : 45)
+    if (view === 'floors') floors.move(36)
+    else scene.rotate(view === 'exterior' ? 32 : 45)
     camera()
   }
   function rotate(amount) {
-    scene.rotate(scene.angle() + amount)
+    if (view === 'floors') floors.move(cameraAngle() + amount)
+    else scene.rotate(cameraAngle() + amount)
     camera()
   }
   function magnify(step) {
@@ -159,10 +165,31 @@ export function buildingExplorer(gallery, schedule, store, book) {
     const progress = layerProgress(view, selected, visible, snapshot)
     const changedView = dialog.dataset.view !== view
     dialog.dataset.view = view
+    const byFloor = view === 'floors'
+    for (const tab of tabs)
+      tab.setAttribute('aria-pressed', String(tab.dataset.view === view))
+    $('storeyPanel').hidden = !byFloor
+    $('zonePins').hidden = $('zonePanel').hidden = !mapping
+    if (byFloor) {
+      floors ??= storeyExplorer(gallery, (zone, plan) => {
+        view = 'map'
+        render()
+        map.locate(zone, plan)
+      })
+      stage.tabIndex = 0
+      stage.setAttribute(
+        'aria-label',
+        'Edificio por plantas. Usa las flechas arriba y abajo para cambiar de planta, e izquierda y derecha para girar.',
+      )
+      panel.scrollTop = 0
+      floors.enter()
+      reset()
+      return
+    }
+    floors?.leave()
     scene.render(progress, false, false, outside, mapping || view === 'aerial')
     if (layers && !visible[1])
       svg.querySelector('.garageDepth').style.display = 'none'
-    $('zonePins').hidden = $('zonePanel').hidden = !mapping
     stage.tabIndex = mapping ? -1 : 0
     stage.setAttribute(
       'aria-label',
@@ -189,8 +216,6 @@ export function buildingExplorer(gallery, schedule, store, book) {
       if (layers) g.style.display = visible[i] ? '' : 'none'
       g.classList.toggle('chosenLayer', i === selected)
     }
-    for (const tab of tabs)
-      tab.setAttribute('aria-pressed', String(tab.dataset.view === view))
     for (const [i, { pick, toggle, label }] of items.entries()) {
       pick.setAttribute('aria-pressed', String(i === selected))
       label.hidden = !layers
@@ -260,7 +285,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
       (tab.onclick = () => {
         if (view === tab.dataset.view) return
         view = tab.dataset.view
-        snapshot = null
+        if (view !== 'floors' && view !== 'phase') snapshot = null
         if (view === 'exterior' || view === 'aerial')
           selected = phases.length - 1
         if (view === 'layers') visible[selected] = true
@@ -301,6 +326,11 @@ export function buildingExplorer(gallery, schedule, store, book) {
   $('moreZoom').onclick = () => magnify(0.25)
   stage.onkeydown = (e) => {
     if (view === 'map') return
+    if (view === 'floors' && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault()
+      floors.step(e.key === 'ArrowUp' ? 1 : -1)
+      return
+    }
     const action = {
       ArrowLeft: $('spinLeft'),
       ArrowRight: $('spinRight'),
@@ -333,7 +363,8 @@ export function buildingExplorer(gallery, schedule, store, book) {
       y: e.clientY,
       dx,
       dy,
-      angle: scene.angle(),
+      angle: cameraAngle(),
+      storey: view === 'floors' ? e.target : null,
       layer: e.target.closest('[data-layer]')?.dataset.layer,
       garage:
         svg.classList.contains('garageDetail') &&
@@ -353,7 +384,8 @@ export function buildingExplorer(gallery, schedule, store, book) {
       y = e.clientY - drag.y
     if (!drag.moved && Math.hypot(x, y) < 5) return
     drag.moved = true
-    if (zoom === 1) scene.rotate(drag.angle + x * 0.24)
+    if (zoom === 1 && view === 'floors') floors.move(drag.angle + x * 0.24)
+    else if (zoom === 1) scene.rotate(drag.angle + x * 0.24)
     else {
       dx = drag.dx + x
       dy = drag.dy + y
@@ -362,7 +394,8 @@ export function buildingExplorer(gallery, schedule, store, book) {
   }
   stage.onpointerup = (e) => {
     if (!pointers.delete(e.pointerId) || drag?.id !== e.pointerId) return
-    if (!drag.moved && drag.garage) openGarage(drag.garage)
+    if (!drag.moved && drag.storey) floors.hit(drag.storey)
+    else if (!drag.moved && drag.garage) openGarage(drag.garage)
     else if (!drag.moved && drag.layer !== undefined)
       choose(Number(drag.layer), true)
     drag = null
@@ -395,12 +428,15 @@ export function buildingExplorer(gallery, schedule, store, book) {
     if (dialog.open) return
     pointers.clear()
     drag = lastRows = null
+    floors?.leave()
+    floors?.clear()
     map.clear()
     $('explorerPhotos').replaceChildren()
   }
   return () => {
     if (!dialog.open) return
     if (view === 'map') map.refresh()
+    else if (view === 'floors') floors.photos()
     else photos()
   }
 }

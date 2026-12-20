@@ -1293,6 +1293,77 @@ try {
   await studio.locator('#explorerToday').click()
   await studio.locator('#explorerPhotos img[src]').first().waitFor()
   await shot('studio-today')
+  // La vista de plantas conserva la fecha de portada y usa el álbum publicado.
+  const floorTab = studio.locator('[data-view=floors]')
+  const stack = studio.locator('#storeyModel')
+  const core = (n) => studio.locator('#portalChoices [data-core="' + n + '"]')
+  const floorButton = (name) =>
+    studio.locator('#storeyList').getByRole('button', { name, exact: true })
+  assert.equal(await stack.locator('[data-storey]').count(), 0)
+  await floorTab.click()
+  assert.equal(await stack.locator('[data-storey]:visible').count(), 7)
+  assert.equal(await stack.getAttribute('data-level'), 'separated')
+  assert.ok(await model.isHidden())
+  assert.equal(await stack.locator('.floorBadge:visible').count(), 7)
+  await shot('plantas')
+  await studio.locator('#stackFloors').click()
+  assert.equal(await stack.getAttribute('data-level'), 'joined')
+  await studio.locator('#stackFloors').click()
+  await stack.locator('[data-storey="2"] .floorBadge').click()
+  assert.equal(await stack.locator('[data-storey]:visible').count(), 3)
+  assert.equal(await stack.locator('image:visible').count(), 2)
+  await stack.locator('[data-core="2"]').click()
+  assert.equal(await core(2).getAttribute('aria-pressed'), 'true')
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem('adrio:portal')),
+    '2',
+  )
+  await shot('portal-baja')
+  await studio.locator('#portalPhotos').click()
+  assert.equal(await studio.locator('#zoneSelect').inputValue(), 'portal2')
+  assert.equal(await mapped.count(), 1)
+  await floorTab.click()
+  await studio.locator('#explorerStage').press('ArrowUp')
+  assert.equal(await stack.getAttribute('data-level'), '3')
+  await studio.locator('#explorerStage').press('ArrowRight')
+  assert.equal(await stack.getAttribute('data-angle'), '46')
+  await studio.locator('#moreZoom').click()
+  assert.match(await stack.getAttribute('style'), /scale\(1.25\)/)
+  await studio.locator('#cameraHome').click()
+  for (const [name, plan] of [
+    ['Sótano −1', 'b1'],
+    ['Sótano −2', 'b2'],
+    ['Planta baja', 'ground'],
+    ['Cubierta', 'site'],
+  ]) {
+    await floorButton(name).click()
+    await studio.locator('#storeyMap').click()
+    assert.equal(
+      await studio.locator('#explorerStage').getAttribute('data-floor'),
+      plan,
+    )
+    if (plan === 'site')
+      assert.equal(await studio.locator('#zoneSelect').inputValue(), 'roof')
+    await floorTab.click()
+  }
+  await studio.locator('#stackFloors').click()
+  assert.equal(await stack.locator('.coreTrace circle:visible').count(), 7)
+  await studio.locator('.dismiss').click()
+  await launch.click()
+  await floorTab.click()
+  assert.equal(await core(2).getAttribute('aria-pressed'), 'true')
+  await core(2).click()
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem('adrio:portal')),
+    null,
+  )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await floorButton('Ático').click()
+  await floorButton('Sótano −2').click()
+  await studio.locator('#storeyModel:not(.moving)[data-level="0"]').waitFor()
+  assert.equal(await stack.locator('[data-storey]:visible').count(), 1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await studio.locator('#stackFloors').click()
   for (const [width, height] of [
     [320, 568],
     [740, 360],
@@ -1300,6 +1371,30 @@ try {
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height })
+    await floorTab.click()
+    assert.ok(
+      await studio.evaluate((el) => {
+        const stage = el.querySelector('#explorerStage').getBoundingClientRect()
+        const panel = el.querySelector('.explorerPanel')
+        const canvas = el.querySelector('.explorerCanvas')
+        return (
+          canvas.scrollWidth <= canvas.clientWidth &&
+          panel.scrollWidth <= panel.clientWidth &&
+          Array.from(el.querySelectorAll('#storeyModel .floorBadge')).every(
+            (b) => {
+              const rect = b.getBoundingClientRect()
+              return (
+                rect.left >= stage.left &&
+                rect.top >= stage.top &&
+                rect.bottom <= stage.bottom
+              )
+            },
+          )
+        )
+      }),
+      'Vista de plantas a ' + width,
+    )
+    await shot('plantas-' + width)
     await studio.locator('[data-view=layers]').click()
     assert.ok(
       await studio.evaluate(

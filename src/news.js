@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=4.2.2'
+import { element as el } from './chart.js?v=4.3.0'
 import { day } from './phases.js'
 
 const $ = (id) => document.getElementById(id)
