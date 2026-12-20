@@ -9,15 +9,16 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.7.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.7.0" />
+    <link rel="stylesheet" href="./style.css?v=3.8.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.8.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=3.7.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=3.7.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=3.7.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=3.7.0" />
-    <script defer src="./config.js?v=3.7.0"></script>
-    <script type="module" src="./src/app.js?v=3.7.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=3.8.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=3.8.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=3.8.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=3.8.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=3.8.0" />
+    <script defer src="./config.js?v=3.8.0"></script>
+    <script type="module" src="./src/app.js?v=3.8.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -78,6 +79,31 @@
           >
         </div>
         <nav>
+          <button
+            id="findOpen"
+            class="iconAction"
+            aria-label="Buscar en Adrio III"
+            title="Buscar (Ctrl o ⌘ + K)"
+            aria-haspopup="dialog"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.8" />
+              <path d="m16 16 5 5" />
+            </svg>
+          </button>
+          <button
+            id="alertsOpen"
+            class="iconAction"
+            aria-label="Configurar avisos"
+            title="Avisos"
+            aria-haspopup="dialog"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7zm5 10q2 2 4 0M12 2v1"
+              />
+            </svg>
+          </button>
           <label
             >Tema
             <select id="theme">
@@ -86,7 +112,10 @@
               <option value="dark">Oscuro</option>
             </select></label
           ><button id="login" aria-label="Acceso administrador">
-            Administración</button
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="7" r="4" />
+              <path d="M4 21v-2a8 6 0 0 1 16 0v2" /></svg
+            ><span>Administración</span></button
           ><button id="manage" hidden>Panel</button
           ><button id="logout" hidden>Salir</button>
         </nav>
@@ -548,6 +577,7 @@
       <section id="diario" class="journal">
         <div class="sectionTitle">
           <h2>Diario de obra</h2>
+          <button id="openReport" aria-haspopup="dialog">Informe PDF</button>
           <button id="moreNews" hidden aria-haspopup="dialog">
             Novedades ↗
           </button>
@@ -597,6 +627,7 @@
         </div>
         <p id="warning" role="alert"></p>
         <div id="planningPanel" class="adminPane">
+          <div id="draftImpact" hidden></div>
           <p id="draft" role="status"></p>
           <div class="actions">
             <button id="goEdit">Editar en el calendario</button>
@@ -610,6 +641,7 @@
           </details>
         </div>
         <div id="picturesPanel" class="adminPane" hidden>
+          <div id="photoHealth"></div>
           <div class="actions">
             <button id="manageAlbum">Gestionar álbum y fechas</button
             ><button id="generatePreviews" hidden>Generar miniaturas</button
@@ -672,6 +704,97 @@
         <span id="notice" role="status"></span>
       </footer>
     </main>
+    <div id="bulletin" hidden role="status">
+      <button id="readBulletin"></button
+      ><button id="closeBulletin" aria-label="Descartar aviso">×</button>
+    </div>
+    <dialog id="finder" aria-labelledby="finderTitle">
+      <div class="dialogHead">
+        <h2 id="finderTitle">Buscar en Adrio III</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
+      <input
+        id="query"
+        type="search"
+        autocomplete="off"
+        placeholder="Fase, fecha o palabra…"
+        aria-label="Buscar en el portal"
+        autofocus
+      />
+      <div
+        id="findFilters"
+        class="tabs"
+        role="group"
+        aria-label="Tipo de resultado"
+      ></div>
+      <p id="findCount" role="status"></p>
+      <div id="findResults"></div>
+      <button id="moreResults" hidden>Ver más resultados</button>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="preferencesTitle">
+      <div class="dialogHead">
+        <h2 id="preferencesTitle">Avisos de la obra</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
+      <p>
+        Elige qué quieres recibir en este dispositivo. Las novedades se
+        comprueban mientras consultas el portal y cuando vuelves a abrirlo.
+      </p>
+      <form id="alertForm">
+        <fieldset>
+          <legend>Avísame cuando haya</legend>
+          <label
+            ><input type="checkbox" value="photo" /> Fotos publicadas</label
+          >
+          <label
+            ><input type="checkbox" value="entry" /> Observaciones del
+            diario</label
+          >
+          <label
+            ><input type="checkbox" value="comment" /> Comentarios del
+            administrador</label
+          >
+          <label
+            ><input type="checkbox" value="plan" /> Cambios del
+            calendario</label
+          >
+        </fieldset>
+        <label id="nativeRow"
+          ><input type="checkbox" id="systemAlerts" /> Mostrar también una
+          notificación del navegador</label
+        >
+        <div class="actions">
+          <button type="submit" class="primary">Guardar avisos</button
+          ><button type="button" id="stopAlerts">Desactivar todos</button>
+        </div>
+        <p id="alertStatus" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="reportDialog" aria-labelledby="reportDialogTitle">
+      <div class="dialogHead">
+        <h2 id="reportDialogTitle">Informe mensual</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
+      <label
+        >Periodo
+        <select id="reportMonth"></select
+      ></label>
+      <p id="reportSummary"></p>
+      <p id="pickHint">Elige hasta cuatro fotos para el informe.</p>
+      <div id="photoChoices"></div>
+      <p class="reportHelp">
+        Incluye el diario del mes y las fechas del calendario publicado actual.
+        El PDF se genera en tu dispositivo.
+      </p>
+      <button class="primary" id="makeReport">Descargar PDF</button>
+      <p role="status" id="reportStatus"></p>
+    </dialog>
     <dialog id="auth" aria-labelledby="authTitle">
       <div class="dialogHead">
         <h2 id="authTitle">Acceso administrador</h2>
@@ -709,6 +832,7 @@
         </form>
       </div>
       <p id="reviewInfo"></p>
+      <div id="reviewImpact"></div>
       <div id="changes"></div>
       <div class="actions">
         <button id="publishPlan">Publicar calendario</button

@@ -2,7 +2,7 @@
 // uploaded photos, form data or a navigation URL containing user parameters.
 const scope = new URL(self.registration.scope)
 const prefix = 'adrio-shell:' + scope.pathname + ':'
-const version = prefix + '3.7.0'
+const version = prefix + '3.8.0'
 const paths = [
   'index.html',
   'style.css',
@@ -12,6 +12,7 @@ const paths = [
   'assets/portal.css',
   'assets/planning.css',
   'assets/archive.css',
+  'assets/tools.css',
   'manifest.webmanifest',
   'assets/icon-192.png',
   'assets/icon-512.png',
@@ -22,6 +23,8 @@ const paths = [
     'security',
     'portal',
     'news',
+    'tools',
+    'alerts',
     'viewer',
     'moderation',
     'backend',
@@ -85,5 +88,25 @@ self.addEventListener('fetch', (event) => {
         )
       return hit ?? Response.error()
     }),
+  )
+})
+
+// Los avisos solo abren el diario de esta instalación.
+self.addEventListener('notificationclick', (event) => {
+  if (event.notification.tag !== prefix + 'updates') return
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const tabs = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      })
+      const tab = tabs.find(
+        (client) => new URL(client.url).pathname === scope.pathname,
+      )
+      if (!tab) return self.clients.openWindow(new URL('./#diario', scope).href)
+      await tab.focus()
+      tab.postMessage('adrio:updates')
+    })(),
   )
 })

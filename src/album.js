@@ -1,6 +1,6 @@
-import { cover } from './cover.js?v=3.7.0'
-import { element as el } from './chart.js?v=3.7.0'
-import { viewer, shareAlbum } from './viewer.js?v=3.7.0'
+import { cover } from './cover.js?v=3.8.0'
+import { element as el } from './chart.js?v=3.8.0'
+import { viewer, shareAlbum } from './viewer.js?v=3.8.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -11,7 +11,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=3.7.0'
+} from './photos.js?v=3.8.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -37,6 +37,53 @@ export async function pages(query) {
     if (data.length < 100) return items
   }
 }
+// Presupuesto de caracteres de las URL en memoria, también para JPEG sin miniatura.
+export function imageCache(limit, budget) {
+  const cache = new Map()
+  let size = 0
+  function remove(key) {
+    size -= cache.get(key)?.length || 0
+    cache.delete(key)
+  }
+  function trim() {
+    while (cache.size > limit || size > budget)
+      remove(cache.keys().next().value)
+  }
+  return {
+    has: (key) => cache.has(key),
+    delete: remove,
+    keys: () => cache.keys(),
+    clear() {
+      cache.clear()
+      size = 0
+    },
+    get(key) {
+      const entry = cache.get(key)
+      if (!entry) return
+      cache.delete(key)
+      cache.set(key, entry)
+      return entry.pending
+    },
+    set(key, pending) {
+      remove(key)
+      const entry = { pending, length: 0 }
+      cache.set(key, entry)
+      trim()
+      pending.then(
+        (src) => {
+          if (cache.get(key) !== entry) return
+          entry.length = src.length
+          size += entry.length
+          trim()
+        },
+        () => {
+          if (cache.get(key) === entry) remove(key)
+        },
+      )
+    },
+  }
+}
+
 export function album(db, changed, schedule, openPhase) {
   let mode = 'day',
     month = '',
@@ -53,7 +100,8 @@ export function album(db, changed, schedule, openPhase) {
   let retry,
     shown = ''
   let manifest = null
-  const sources = new Map()
+  const compact = matchMedia('(max-width:720px)').matches
+  const sources = imageCache(36, compact ? 3_000_000 : 6_000_000)
   async function source(row) {
     const id = cacheKey(row)
     if (!sources.has(id)) {
@@ -72,12 +120,10 @@ export function album(db, changed, schedule, openPhase) {
             })
         : photoSource(db, key(row))
       sources.set(id, pending)
-      if (sources.size > 36) sources.delete(sources.keys().next().value)
-      pending.catch(() => sources.delete(id))
     }
     return sources.get(id)
   }
-  const previews = new Map()
+  const previews = imageCache(60, compact ? 800_000 : 1_600_000)
   function target(row) {
     return {
       taken_on: row.taken,
@@ -95,10 +141,6 @@ export function album(db, changed, schedule, openPhase) {
       return jpegSource(data)
     })()
     previews.set(id, pending)
-    if (previews.size > 50) previews.delete(previews.keys().next().value)
-    pending.catch(() => {
-      if (previews.get(id) === pending) previews.delete(id)
-    })
     return pending
   }
   $('generatePreviews').onclick = async () => {
@@ -554,9 +596,37 @@ export function album(db, changed, schedule, openPhase) {
     $('shareSteps').hidden = admin
     // Para visitantes, los pasos ya explican la revisión.
     $('shareHelp').hidden = !admin
-    const signature = JSON.stringify([rows, available, admin])
-    if (shown === signature) return
-    shown = signature
+    if (
+      shown?.rows === rows &&
+      shown.available === available &&
+      shown.admin === admin
+    )
+      return
+    shown = { rows, available, admin }
+    const health = $('photoHealth')
+    health.replaceChildren()
+    if (admin && available && rows.length) {
+      const missing = rows.filter(
+        (row) => !row.perspective && row.photo_version && 'perspective' in row,
+      )
+      const classified = rows.filter((row) => row.perspective).length
+      const meter = el('progress')
+      meter.max = rows.length
+      meter.value = classified
+      meter.setAttribute('aria-label', 'Fotos con perspectiva')
+      health.append(
+        el(
+          'strong',
+          classified + ' de ' + rows.length + ' fotos con perspectiva',
+        ),
+        meter,
+      )
+      if (missing.length) {
+        const tag = el('button', 'Clasificar la siguiente ↗')
+        tag.onclick = () => archive.open('single', missing[0])
+        health.append(tag)
+      }
+    }
     if (!days.includes(selected)) selected = days[0] || ''
     show()
     front.updatePhotos(rows)
@@ -590,17 +660,26 @@ export function album(db, changed, schedule, openPhase) {
         const changed = Object.keys(next.months).filter(
           (m) => manifest.months[m] !== next.months[m],
         )
-        const retained = rows.filter((r) => {
-          const m = r.taken.slice(0, 7)
-          return next.months[m] && next.months[m] === manifest.months[m]
-        })
-        if (changed.length > 3) result = await index()
-        else if (changed.length || retained.length !== rows.length) {
-          const fresh = await Promise.all(changed.map(index))
-          result = retained
-            .concat(...fresh)
-            .sort((a, b) => b.taken.localeCompare(a.taken) || a.slot - b.slot)
-        } else result = rows
+        if (
+          !changed.length &&
+          Object.keys(manifest.months).length ===
+            Object.keys(next.months).length &&
+          rows.length === next.count
+        )
+          result = rows
+        else {
+          const retained = rows.filter((r) => {
+            const m = r.taken.slice(0, 7)
+            return next.months[m] && next.months[m] === manifest.months[m]
+          })
+          if (changed.length > 3) result = await index()
+          else if (changed.length || retained.length !== rows.length) {
+            const fresh = await Promise.all(changed.map(index))
+            result = retained
+              .concat(...fresh)
+              .sort((a, b) => b.taken.localeCompare(a.taken) || a.slot - b.slot)
+          } else result = rows
+        }
       }
       if (seq !== version) return
       if (next && result.length !== next.count)
@@ -614,12 +693,14 @@ export function album(db, changed, schedule, openPhase) {
           (next.bytes / 1048576).toFixed(1) +
           ' MiB en JPEG'
         : 'Actualiza Supabase con la migración 008.'
-      if (upgraded) shown = ''
+      if (upgraded) shown = null
       if (result !== rows && JSON.stringify(result) !== JSON.stringify(rows))
         rows = result
-      const valid = new Set(rows.map(cacheKey))
-      for (const cache of [sources, previews])
-        for (const id of cache.keys()) if (!valid.has(id)) cache.delete(id)
+      if (shown?.rows !== rows) {
+        const valid = new Set(rows.map(cacheKey))
+        for (const cache of [sources, previews])
+          for (const id of cache.keys()) if (!valid.has(id)) cache.delete(id)
+      }
       available = true
     } catch {
       if (seq !== version) return
