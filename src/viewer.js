@@ -1,9 +1,9 @@
-import { zones } from './zones.js?v=4.2.1'
+import { zones } from './zones.js?v=4.2.2'
 import { day, descriptions } from './phases.js'
 import { phases, today, delivery } from './schedule.js'
-import { building } from './building.js?v=4.2.1'
-import { constructionAt } from './simulation.js?v=4.2.1'
-import { element as el } from './chart.js?v=4.2.1'
+import { building } from './building.js?v=4.2.2'
+import { constructionAt } from './simulation.js?v=4.2.2'
+import { element as el } from './chart.js?v=4.2.2'
 
 const $ = (id) => document.getElementById(id)
 export const angles = [

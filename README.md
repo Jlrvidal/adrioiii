@@ -7,6 +7,12 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.2.2
+
+La sección 3D distingue el garaje −1 en ámbar y el −2 en azul. Las cotas discontinuas señalan niveles previstos durante la excavación. La simulación representa primero el forjado del −2 y después el del −1 dentro de la misma fase de calendario. No certifica el avance real de cada planta.
+
+En **Explorar edificio → Por fases → Garajes** (segundo icono en móvil) la sección se amplía en vertical. Pulsa una planta, su cota o su botón para ir al mapa correspondiente. En **Capas** puedes ocultar o aislar los garajes. El exterior y la vista aérea mantienen la perspectiva desde la calle y la cubierta. El dibujo del −1 sigue siendo orientativo.
+
 ### Versión 4.2.1
 
 **Explorar edificio → Mapa** permite cambiar entre el conjunto, la planta baja y los dos niveles de garaje. El esquema de planta baja (Z00P00) permite seleccionar los tres portales y el patio. Destaca el bajo B del portal 1 (V2D.01) y el bajo A del portal 2 (V2D.03).
@@ -211,7 +217,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V4.2, vuelve a desplegar la interfaz de la V4.1 (`50c6b8b`). Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.2.2, vuelve a desplegar la interfaz de la V4.2.1 (`bc02796`). Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

@@ -1,7 +1,7 @@
-import { illustratePhase } from './planning.js?v=4.2.1'
+import { illustratePhase } from './planning.js?v=4.2.2'
 import { delivery, format, phases, scenarioNames } from './schedule.js'
 import { descriptions, guides, icon, day } from './phases.js'
-import { element as el, comparison } from './chart.js?v=4.2.1'
+import { element as el, comparison } from './chart.js?v=4.2.2'
 const $ = (id) => document.getElementById(id)
 function list(title, items, cls) {
   const box = el('section', '', 'phaseGuide ' + cls),

@@ -1,7 +1,7 @@
-import { photoMap } from './zones.js?v=4.2.1'
-import { building } from './building.js?v=4.2.1'
-import { constructionAt } from './simulation.js?v=4.2.1'
-import { element as el } from './chart.js?v=4.2.1'
+import { photoMap } from './zones.js?v=4.2.2'
+import { building } from './building.js?v=4.2.2'
+import { constructionAt } from './simulation.js?v=4.2.2'
+import { element as el } from './chart.js?v=4.2.2'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -160,6 +160,8 @@ export function buildingExplorer(gallery, schedule, store, book) {
     const changedView = dialog.dataset.view !== view
     dialog.dataset.view = view
     scene.render(progress, false, false, outside, mapping || view === 'aerial')
+    if (layers && !visible[1])
+      svg.querySelector('.garageDepth').style.display = 'none'
     $('zonePins').hidden = $('zonePanel').hidden = !mapping
     stage.tabIndex = mapping ? -1 : 0
     stage.setAttribute(
@@ -203,8 +205,9 @@ export function buildingExplorer(gallery, schedule, store, book) {
     $('explorerToday').hidden = layers
     $('isolateLayer').hidden = layers && count === 1
     $('isolateLayer').textContent = 'Aislar esta capa'
-    $('modelState').textContent =
-      view === 'aerial'
+    $('modelState').textContent = svg.classList.contains('garageDetail')
+      ? 'Garajes · Sección ampliada'
+      : view === 'aerial'
         ? 'Planta de conjunto · Simulación'
         : outside
           ? 'Simulación · Exterior terminado'
@@ -226,7 +229,20 @@ export function buildingExplorer(gallery, schedule, store, book) {
     $('explorerPhase').textContent = phases[selected][1]
     $('phasePeriod').textContent =
       period + ' · ' + format(p.s) + ' – ' + format(p.s + p.d)
-    $('phasePurpose').textContent = descriptions[selected][2]
+    const garages = selected === 1 && !outside && progress[1] !== null
+    $('garageLinks').hidden = !garages
+    $('phasePurpose').textContent = garages
+      ? 'El −1 está justo bajo la calle y el −2 es el nivel inferior.' +
+        (svg.classList.contains('garageDetail')
+          ? ' Toca una planta para verla en el mapa.'
+          : '')
+      : descriptions[selected][2]
+    $('depthNote').hidden =
+      outside ||
+      (layers && !visible[1]) ||
+      (progress[1] ?? 0) >= 1 ||
+      (progress[0] === null && progress[1] === null)
+
     $('siteNote').hidden = !outside
     if (mapping) map.refresh(changedView)
     else photos()
@@ -251,6 +267,18 @@ export function buildingExplorer(gallery, schedule, store, book) {
         render()
       }),
   )
+  function openGarage(level) {
+    view = 'map'
+    snapshot = null
+    render()
+    const button = $('floorSwitch').querySelector(
+      '[data-floor="b' + Math.abs(level) + '"]',
+    )
+    button.click()
+    button.focus({ preventScroll: true })
+  }
+  for (const button of $('garageLinks').children)
+    button.onclick = () => openGarage(button.dataset.depth)
   $('isolateLayer').onclick = () => {
     visible = phases.map((_, i) => i === selected)
     view = 'layers'
@@ -307,6 +335,10 @@ export function buildingExplorer(gallery, schedule, store, book) {
       dy,
       angle: scene.angle(),
       layer: e.target.closest('[data-layer]')?.dataset.layer,
+      garage:
+        svg.classList.contains('garageDetail') &&
+        (e.target.closest('[data-garage]')?.dataset.garage ||
+          e.target.closest('[data-depth]')?.dataset.depth),
     }
   }
   stage.onpointermove = (e) => {
@@ -330,7 +362,8 @@ export function buildingExplorer(gallery, schedule, store, book) {
   }
   stage.onpointerup = (e) => {
     if (!pointers.delete(e.pointerId) || drag?.id !== e.pointerId) return
-    if (!drag.moved && drag.layer !== undefined)
+    if (!drag.moved && drag.garage) openGarage(drag.garage)
+    else if (!drag.moved && drag.layer !== undefined)
       choose(Number(drag.layer), true)
     drag = null
   }
