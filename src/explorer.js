@@ -1,8 +1,8 @@
-import { storeyExplorer } from './floors.js?v=4.3.0'
-import { photoMap } from './zones.js?v=4.3.0'
-import { building } from './building.js?v=4.3.0'
-import { constructionAt } from './simulation.js?v=4.3.0'
-import { element as el } from './chart.js?v=4.3.0'
+import { storeyExplorer } from './floors.js?v=4.4.0'
+import { photoMap } from './zones.js?v=4.4.0'
+import { building } from './building.js?v=4.4.0'
+import { constructionAt } from './simulation.js?v=4.4.0'
+import { element as el } from './chart.js?v=4.4.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -408,17 +408,25 @@ export function buildingExplorer(gallery, schedule, store, book) {
   })
   $('openMap').onclick = () => open(true)
   $('navExplorer').onclick = $('openExplorer').onclick = () => open(false)
-  function open(mapping) {
+  let personal = false
+  function open(mapping, fromHome = false) {
+    personal = fromHome
     const start = gallery.coverSnapshot()
     scene ??= building(svg)
     visible = allLayers()
     selected = start.selected
-    view = mapping ? 'map' : start.exterior ? 'exterior' : 'phase'
+    view = mapping
+      ? 'map'
+      : fromHome
+        ? 'floors'
+        : start.exterior
+          ? 'exterior'
+          : 'phase'
     snapshot =
-      mapping || start.exterior
+      mapping || fromHome || start.exterior
         ? null
         : { time: start.time, ...constructionAt(schedule(), start.time) }
-    initialAngle = mapping ? 45 : start.angle
+    initialAngle = fromHome ? null : mapping ? 45 : start.angle
     delete dialog.dataset.view
     dialog.showModal()
     panel.scrollTop = 0
@@ -426,6 +434,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
   }
   dialog.onclose = () => {
     if (dialog.open) return
+    personal = false
     pointers.clear()
     drag = lastRows = null
     floors?.leave()
@@ -433,10 +442,29 @@ export function buildingExplorer(gallery, schedule, store, book) {
     map.clear()
     $('explorerPhotos').replaceChildren()
   }
-  return () => {
-    if (!dialog.open) return
-    if (view === 'map') map.refresh()
-    else if (view === 'floors') floors.photos()
-    else photos()
+  return {
+    locate(level, portal, shape) {
+      open(false, true)
+      floors.locate(level, portal, shape)
+    },
+    zone(id, plan, movie = false) {
+      // Elegir la zona antes de dibujar evita cargar miniaturas de otros portales.
+      $('zoneSelect').value = id
+      open(true, true)
+      map.locate(id, plan)
+      if (movie && !$('zoneMovie').hidden) $('zoneMovie').click()
+    },
+    clearHome() {
+      if (!personal) return
+      if ($('viewer').open) $('viewer').close()
+      dialog.close()
+      dialog.onclose()
+    },
+    refresh() {
+      if (!dialog.open) return
+      if (view === 'map') map.refresh()
+      else if (view === 'floors') floors.photos()
+      else photos()
+    },
   }
 }

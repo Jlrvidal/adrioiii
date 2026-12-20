@@ -1,6 +1,6 @@
-import { outline, sitePoint, elevations } from './site.js?v=4.3.0'
-import { element } from './chart.js?v=4.3.0'
-import { photoZone } from './zones.js?v=4.3.0'
+import { outline, sitePoint, elevations } from './site.js?v=4.4.0'
+import { element } from './chart.js?v=4.4.0'
+import { photoZone } from './zones.js?v=4.4.0'
 
 export const storeys = [
   [
@@ -240,6 +240,7 @@ export function storeyExplorer(gallery, locate) {
   const svg = $('storeyModel'),
     list = $('storeyList')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let home = null
   let angle = 36,
     level = null,
     spread = true,
@@ -466,6 +467,15 @@ export function storeyExplorer(gallery, locate) {
         level === 6
           ? 'Ver cubierta en el mapa'
           : 'Ver ' + storeys[level][1].toLowerCase() + ' en el mapa'
+    if (home) {
+      const onFloor = home.level === level && home.portal === portal
+      if (home.mark) home.mark.style.display = onFloor ? '' : 'none'
+      if (onFloor)
+        $('storeyNote').textContent = home.mark
+          ? 'En ámbar, ubicación aproximada de tu vivienda.'
+          : 'Se señala tu portal. La posición de la puerta no está documentada.'
+      $('portalHint').textContent = 'La selección de esta vista es temporal.'
+    }
     photos()
     animate()
   }
@@ -476,10 +486,11 @@ export function storeyExplorer(gallery, locate) {
   }
   function pick(id) {
     portal = portal === id ? 0 : id
-    try {
-      if (portal) localStorage.setItem(key, String(portal))
-      else localStorage.removeItem(key)
-    } catch {}
+    if (!home)
+      try {
+        if (portal) localStorage.setItem(key, String(portal))
+        else localStorage.removeItem(key)
+      } catch {}
     if (portal && level === null) level = 2
     update()
   }
@@ -500,9 +511,30 @@ export function storeyExplorer(gallery, locate) {
       current.tilt = 10
       update()
     },
+    locate(index, id, shape) {
+      home = { level: index, portal: id, previous: portal }
+      level = index
+      portal = id
+      spread = true
+      if (shape) {
+        home.mark = polygon(decks[level].top, shape, '#ffb32f', '#76370b', 7)
+        home.mark.setAttribute('class', 'homeFootprint')
+      }
+      update()
+    },
     clear() {
       level = null
       spread = true
+      if (home) {
+        home.mark?.remove()
+        portal = home.previous
+        home = null
+        current = pose()
+        update()
+        cancelAnimationFrame(frame)
+        svg.classList.remove('moving')
+        if (!portal) $('portalPhotos').textContent = ''
+      }
     },
     leave() {
       active = false

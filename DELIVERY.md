@@ -1,5 +1,13 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.4
+
+Deploy the static site with cache 4.4.0. No Supabase migration, CSP update or new public document is required. Mi vivienda uses the published realistic schedule, public portal photos and matching diary entries and comments. Four approximate residential footprints are available in the floor explorer. Other doors show the selected floor and access core. Garage and storage links show the level only. No private floor plans or resident directory are bundled.
+
+The default profile lives in memory. Hiding or leaving the page or ten minutes of inactivity clears it and closes the personal view. Optional persistence stores only a fixed-size authenticated ciphertext with a fresh 16-byte salt and 12-byte IV in local storage scoped by site path. Web Crypto uses PBKDF2-SHA-256 with 600,000 iterations and AES-256-GCM. The application does not store the passphrase. Lost passphrases cannot be recovered. The locked copy can be deleted without opening it. The profile is separate from network payloads, share links, application caches, downloads and the general explorer’s portal preference. Viewing a photo can request that public image. An unlocked browser or compromised device can expose information.
+
+Run the unit tests, local PGlite migrations and mocked Chromium suite. Check offline reload, incorrect passphrase, hidden tab, deletion, temporary mode, footprint cleanup and both basement links. Roll back by redeploying 4.3 at `8bacff9`. Older versions ignore the local ciphertext and leave it in place.
+
 ## Version 4.3
 
 Deploy the static site with cache 4.3.0 and `src/floors.js`. The new explorer view shows seven separable levels. It reuses the map drawings for the ground floor and basement −2 and shows approximate access cores elsewhere. Users can select a portal and open the matching published photos. The selection is local to the browser and can be cleared by pressing the same button again. Motion preferences are respected. No Supabase, public document or CSP changes. To roll back, redeploy 4.2.2 at `ea4cd04`.

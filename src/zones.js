@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=4.3.0'
+import { element as el } from './chart.js?v=4.4.0'
 import { day } from './phases.js'
 
 // Posiciones en la proyección aérea fija a 45°, viewBox 590 × 424.
@@ -243,6 +243,9 @@ export function photoMap(gallery, book) {
       rows = []
       list.replaceChildren()
       select.value = 'all'
+      for (const pin of pins) pin.button.setAttribute('aria-pressed', 'false')
+      for (const pin of groundPins) pin.setAttribute('aria-pressed', 'false')
+      $('zoneStatus').textContent = ''
       oldest = false
       setFloor('site')
       $('zonePlans').open = false
