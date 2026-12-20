@@ -12,6 +12,8 @@ import {
   monthISO,
   phases,
 } from '../src/schedule.js'
+import { calendarSpan } from '../src/planning.js'
+import { remaining, elapsedPercent } from '../src/overview.js'
 import { constructionAt } from '../src/simulation.js'
 import { comparison } from '../src/chart.js'
 import { settings } from '../src/backend.js'
@@ -174,4 +176,33 @@ test('La simulación conserva las fases simultáneas y avanza por cuartos de la 
   const moved = edit(state, 'pesimista', 0, -2, 7)
   assert.deepEqual(constructionAt(moved, 4).active, [0, 1])
   assert.deepEqual(constructionAt(moved, 4).progress.slice(0, 2), [6 / 7, 0])
+})
+
+test('El tiempo del plan es independiente de los hitos y la cuenta atrás tiene precisión mensual', () => {
+  const plan = defaults().plans.pesimista
+  assert.deepEqual(
+    [-1, 0, 14, 27.99, 28, 30].map((t) => elapsedPercent(plan, t)),
+    [0, 0, 50, 99, 100, 100],
+  )
+  assert.equal(remaining(28, 0.9), 'En 2 años y 4 meses')
+  assert.equal(remaining(28, 15), 'En 1 año y 1 mes')
+  assert.equal(remaining(28, 27), 'En 1 mes')
+  assert.equal(remaining(28, 28.9), 'Este mes')
+  assert.equal(remaining(28, 29), 'Fecha prevista superada')
+})
+test('Las dos simulaciones usan la misma fecha y admiten un optimista más largo o adelantado', () => {
+  const state = defaults()
+  assert.deepEqual(calendarSpan(state), {
+    start: 0,
+    end: 28,
+    difference: '7 meses de diferencia',
+  })
+  assert.deepEqual(constructionAt(state, 6, 'pesimista').active, [1])
+  assert.deepEqual(constructionAt(state, 6, 'optimista').active, [2])
+  const shifted = edit(state, 'optimista', 0, -2, 13)
+  assert.deepEqual(calendarSpan(shifted), {
+    start: -2,
+    end: 29,
+    difference: '1 mes de diferencia',
+  })
 })

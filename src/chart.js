@@ -72,15 +72,14 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
   const compact = document.getElementById('compactList')
   compact.hidden = actions.scale !== 'list'
   root.parentElement.hidden = !compact.hidden
-  for (const id of ['goToday', 'yearKey'])
-    document.getElementById(id).hidden = !compact.hidden
+  document.getElementById('yearKey').hidden = !compact.hidden
   const range = [first, last, actions.scale].join('/')
   const recenter = root.dataset.range !== range
   root.dataset.range = range
   root.replaceChildren()
   root.classList.toggle('dual', Boolean(actions.compare))
   root.dataset.unit = unit
-  const min = unit === 1 ? 32 : unit === 3 ? 14 : 42
+  const min = unit === 1 ? 24 : unit === 3 ? 14 : 42
   root.style.minWidth = 'calc(var(--label) + ' + (span / unit) * min + 'px)'
   root.style.setProperty('--step', pct(unit))
   const head = element('div', '', 'row'),
@@ -100,6 +99,11 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
     y.style.width = pct(width)
     y.style.background = yearColor(year)
     y.dataset.year = year
+    if (unit === 12) {
+      y.classList.add('selectPeriod')
+      const yearStart = n
+      y.onclick = () => actions.jump(yearStart)
+    }
     years.append(y)
     const line = element('span', '', 'yearline')
     line.style.left = pct(n - first)
@@ -114,10 +118,12 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
     const quarter = 'T' + Math.ceil(month / 3)
     const m = element('span', unit === 3 ? quarter : format(n).split(' ')[0])
     m.style.width = pct(unit)
-    if ((month - 1) % 3 === 0) {
-      m.title = quarter + ' · ' + monthISO(n).slice(0, 4)
-      m.classList.add('qStart')
-    }
+    if ((month - 1) % 3 === 0) m.classList.add('qStart')
+    m.classList.add('selectPeriod')
+    m.title =
+      'Ver edificio · ' +
+      (unit === 3 ? quarter + ' ' + monthISO(n).slice(0, 4) : format(n))
+    m.onclick = () => actions.jump(n)
     months.append(m)
   }
   if (groups.size) {
@@ -140,7 +146,10 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
   const marker = element('div', '', 'todayline')
   marker.style.left = pct(now - first)
   marker.append(element('b', 'HOY'))
-  overlay.append(marker)
+  const cursor = element('div', '', 'planCursor')
+  cursor.id = 'planCursor'
+  cursor.hidden = true
+  overlay.append(marker, cursor)
   function segments(bar, p) {
     let pos = 0
     const stops = yearParts(p.s, p.d).flatMap(({ year, months }) => {
@@ -161,11 +170,16 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
           ? 'Completada'
           : p.s + p.d <= now
             ? 'Fin previsto superado'
-            : 'Prevista'
+            : p.s <= now
+              ? 'Prevista hoy'
+              : 'Prevista'
       segments(bar, p)
       bar.style.left = pct(p.s - first)
       bar.style.width = pct(p.d)
       bar.classList.toggle('over', !state.completed[i] && p.s + p.d <= now)
+      bar
+        .closest('.row')
+        .classList.toggle('upcoming', p.s > now && !state.completed[i])
       info.textContent =
         format(p.s) + ' – ' + format(p.s + p.d) + ' · ' + status
       if (actions.compare) {
@@ -190,6 +204,7 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
   plan.forEach((p, i) => {
     if (!compact.hidden) {
       const item = element('button')
+      item.dataset.stage = i
       item.append(icon(i), element('strong', phases[i][1]))
       if (actions.compare) {
         const c = comparison(state, i)
@@ -212,6 +227,8 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
     const row = element('div', '', 'row'),
       caption = element('button', descriptions[i][1], 'caption'),
       info = element('small')
+    row.dataset.stage = i
+    row.classList.toggle('upcoming', p.s > now && !state.completed[i])
     caption.prepend(icon(i))
     caption.setAttribute('type', 'button')
     caption.onclick = () => actions.detail(i)
@@ -228,7 +245,7 @@ export function renderChart(root, state, mode, now, canEdit, actions) {
       segments(second, p2)
       second.style.left = pct(p2.s - first)
       second.style.width = pct(p2.d)
-      second.onclick = () => actions.detail(i)
+      second.onclick = () => actions.detail(i, 'optimista')
       track.append(second)
     }
     root.append(row)

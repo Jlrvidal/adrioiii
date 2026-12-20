@@ -7,6 +7,16 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 3.6
+
+- En **Calendario de obra**, mueve el selector de fecha o pulsa un mes, trimestre o año. El edificio y las fases resaltadas se ajustan a la fecha. Pulsa una fase para ver su ilustración y sus detalles. Si hay fotos del mes, la miniatura abre ese periodo en el álbum.
+- **Comparar** muestra los dos edificios en la misma fecha y la diferencia entre entregas. Si estabas siguiendo el día de hoy, se abre una vista previa a mitad del periodo restante. Al salir se recupera la fecha actual, salvo que hayas elegido otra. Pulsa **Ir a hoy** para retomar el seguimiento automático.
+- La portada conserva el plan realista publicado. El indicador circular mide el tiempo transcurrido en ese plan. Las entregas muestran cuánto falta en meses y años. Los hitos confirmados se cuentan aparte.
+- Pulsa el icono de ampliación para ver el calendario a pantalla completa. En móvil, junta o separa dos dedos sobre el gráfico para cambiar de escala. El selector de vista ofrece también la lista de fases.
+- Las ventanas mantienen la **×** arriba a la derecha al desplazarte. También puedes pulsar **Esc**. En las fichas de consulta, los navegadores compatibles permiten tocar el fondo para cerrar. Los formularios de edición conservan el cierre explícito.
+
+Desde la V3.5 solo se actualizan los archivos públicos y la caché. No hay que ejecutar SQL ni cambiar permisos en Supabase.
+
 ### Versión 3.5
 
 La portada abre en la fecha de hoy en Madrid. El modelo ilustra el tiempo transcurrido en cada fase del calendario **realista publicado**. Por ejemplo, cada cuarto de la fase de estructura añade el forjado de una planta. Cuando se solapan fases, ambas avanzan y se puede consultar cada ficha. La construcción y la grúa son esquemáticas. Solo los hitos confirmados indican trabajos que el administrador ha dado por terminados.
@@ -126,7 +136,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V3.5, vuelve a desplegar la interfaz de la V3.4.1 (`5de80f8`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V3.6, vuelve a desplegar la interfaz de la V3.5 (`0c0628c`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

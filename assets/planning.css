@@ -1,0 +1,673 @@
+/* Calendario, indicadores y navegación · 3.6 */
+.navlinks svg,
+#expandCalendar svg {
+  display: none;
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.outlook {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.outlook article {
+  padding-inline: clamp(12px, 1.9vw, 28px);
+}
+.outlook article:last-child {
+  padding-right: 0;
+}
+.outlook .elapsed {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.timeRing {
+  position: relative;
+  width: clamp(58px, 5.6vw, 78px);
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.timeRing svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+}
+#elapsedArc {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+#elapsedPercent {
+  font: 500 20px/1 var(--display);
+  letter-spacing: -0.04em;
+}
+.elapsed small {
+  display: block;
+  margin-top: 5px;
+}
+.outlook .countBar {
+  margin-top: 0;
+}
+.forecast[aria-pressed='true'] {
+  background: none;
+  color: var(--ink);
+}
+.forecast:hover .eyelabel {
+  color: var(--accent);
+}
+#calendarTop {
+  gap: 12px;
+}
+#calendarTop h2 {
+  margin-right: auto;
+}
+#expandCalendar {
+  order: 3;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+#expandCalendar svg {
+  display: block;
+  width: 18px;
+}
+#calendarGrid {
+  min-width: 0;
+}
+#calendarModel,
+#detailModel {
+  --crane: #ffda8f;
+  --lit: #a2d8d1;
+  --glass: #36706f;
+  --side-glass: #204b4d;
+  background: radial-gradient(ellipse at 38% 30%, #285d52, #10362f 80%);
+  color: #f5f8ee;
+  isolation: isolate;
+}
+:root[data-theme='dark'] :is(#calendarModel, #detailModel) {
+  background: radial-gradient(ellipse at 38% 40%, #214357, #0a1f2c);
+  --glass: #214153;
+  --side-glass: #0d2435;
+  --lit: #526b74;
+}
+:root[data-theme='dark'] :is(#calendarModel, #detailModel) .wired {
+  --lit: #ffda8b;
+}
+#calendarModel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  min-width: 0;
+  min-height: 145px;
+  margin-bottom: 12px;
+}
+#calendarModel button {
+  color: inherit;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+#calendarModel :focus-visible {
+  outline-color: #ecf4bb;
+  outline-offset: -2px;
+}
+#calendarModel .modelButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 14px 6px;
+  gap: 3px;
+}
+.modelButton svg,
+#detailModel svg {
+  width: 100%;
+  height: clamp(115px, 11vw, 155px);
+  stroke-linejoin: round;
+  mask-image: radial-gradient(ellipse closest-side, #000 85%, transparent 150%);
+}
+.modelButton span {
+  color: #e2ecc1;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 10px;
+  font-weight: 650;
+}
+.modelButton b {
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.25;
+}
+.modelButton b::after {
+  content: ' ↗';
+  color: #ecf4bb;
+}
+.modelButton:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sceneControls {
+  padding: 16px;
+  min-width: 0;
+  text-align: center;
+}
+.dateControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#planDate {
+  font: 400 clamp(22px, 2.1vw, 30px) / 1.2 var(--display);
+  letter-spacing: -0.04em;
+}
+#planDate::first-letter {
+  text-transform: uppercase;
+}
+#calendarModel .dateControls button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #fff5;
+  font-size: 18px;
+}
+#calendarModel .dateControls button:enabled:hover {
+  background: #ffffff20;
+}
+#planTime {
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 0;
+  accent-color: #e5efb9;
+  cursor: ew-resize;
+  height: 32px;
+}
+#dateSummary {
+  font-size: 12px;
+  color: #dfede6;
+  line-height: 1.4;
+}
+#calendarModel #monthPeek {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 6px;
+  min-height: 36px;
+}
+#monthPeek img {
+  width: 60px;
+  height: 36px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+#monthPeek:hover span {
+  text-decoration: underline;
+}
+#planningLayout.split #calendarModel {
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 30%) minmax(0, 1fr);
+}
+.split .sceneControls {
+  grid-column: 2;
+  grid-row: 1;
+  border-inline: 1px solid #ffffff36;
+}
+.split #realModel {
+  grid-column: 1;
+  grid-row: 1;
+}
+.split #optModel {
+  grid-column: 3;
+  grid-row: 1;
+}
+#detailModel {
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+#detailModel svg {
+  height: 155px;
+  display: block;
+}
+:is(#calendarModel, #detailModel)
+  svg:has(.illuminated)
+  [data-layer]:not(.illuminated) {
+  opacity: 0.42;
+}
+.illuminated {
+  filter: drop-shadow(0 0 4px #ffdd8f);
+}
+.illuminated path {
+  stroke: #ffdf8d;
+  stroke-width: 1.7;
+}
+#chart .months span {
+  padding-inline: 0;
+  text-align: center;
+  font-size: 10px;
+  display: grid;
+  place-items: center;
+}
+.selectPeriod {
+  cursor: pointer;
+}
+.selectPeriod:hover {
+  background: var(--tint);
+  text-decoration: underline;
+}
+#chart .planCursor {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  border-left: 2px dashed var(--accent);
+  pointer-events: none;
+}
+#chart .planCursor::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -6px;
+  border: 5px solid transparent;
+  border-top: 7px solid var(--accent);
+}
+#chart .upcoming:not(.atTime):not(.picked) :is(.bar, .secondBar) {
+  opacity: 0.9;
+}
+#chart .row:is(.picked, .atTime) .caption,
+#compactList button:is(.picked, .atTime) {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+#chart .row.atTime .track {
+  background-color: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+#chart .row.picked .track {
+  background-color: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+#chart .row.atTime .bar:not(.done, .over) {
+  box-shadow: 0 2px 6px #143f3133;
+}
+#chart .row:hover .caption {
+  color: var(--accent);
+}
+#chart .firstBar {
+  top: calc(50% - 22px);
+}
+#chart .secondBar {
+  bottom: calc(50% - 21px);
+}
+#calendarGrid .toolbar {
+  justify-content: flex-end;
+}
+#toolhint {
+  margin-right: auto;
+}
+#calendario.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0 max(16px, 3vw) max(16px, env(safe-area-inset-bottom));
+  border: 0;
+}
+.calendarOpen {
+  overflow: hidden;
+}
+.expanded #calendarTop {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: var(--bg);
+  padding-block: max(8px, env(safe-area-inset-top)) 8px;
+  border-bottom: 1px solid var(--line);
+}
+.expanded #expandCalendar svg {
+  transform: rotate(180deg);
+}
+.expanded #expandCalendar path {
+  d: path('M9 3V9H3M15 3V9H21M3 15H9V21M21 15H15V21');
+}
+.expanded #chart .track {
+  min-height: clamp(54px, 8vh, 92px);
+}
+@media (min-width: 1100px) {
+  #planningLayout:not(.split) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(238px, 21vw, 280px);
+    gap: 18px;
+    align-items: start;
+  }
+  #planningLayout:not(.split) #calendarModel {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: 100%;
+    position: sticky;
+    top: 82px;
+    padding: 14px;
+    min-height: 350px;
+  }
+  #planningLayout:not(.split) #calendarGrid {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  #planningLayout:not(.split) .sceneControls {
+    grid-row: 2;
+    border-top: 1px solid #ffffff38;
+    padding: 16px 2px 4px;
+  }
+  #planningLayout:not(.split) .modelButton {
+    grid-row: 1;
+    gap: 8px;
+  }
+  #planningLayout:not(.split) .modelButton svg {
+    height: 170px;
+  }
+  #planningLayout:not(.split) #chart {
+    --label: 174px;
+  }
+  #planningLayout:not(.split) #chart .caption {
+    padding: 10px;
+  }
+}
+@media (min-width: 721px) and (max-width: 1099px) {
+  #planningLayout:not(.split) #calendarModel {
+    grid-template-columns: minmax(205px, 35%) 1fr;
+  }
+  #planningLayout:not(.split) .modelButton {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    text-align: left;
+    justify-items: start;
+  }
+  #planningLayout:not(.split) .modelButton svg {
+    grid-column: 1;
+    grid-row: 1/3;
+    height: 124px;
+  }
+  #planningLayout:not(.split) .modelButton span {
+    align-self: end;
+  }
+  #planningLayout:not(.split) .modelButton b {
+    align-self: start;
+  }
+  .outlook article {
+    padding-inline: 14px;
+  }
+  .outlook .elapsed {
+    gap: 8px;
+  }
+  .timeRing {
+    width: 50px;
+  }
+  #elapsedPercent {
+    font-size: 17px;
+  }
+}
+@media (max-width: 720px) {
+  .outlook {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .outlook article {
+    padding: 0 10px;
+    margin-block: 12px;
+  }
+  .outlook article:nth-child(3),
+  .outlook article.elapsed {
+    grid-column: auto;
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding-block: 12px;
+    margin: 0;
+  }
+  .outlook article:nth-child(3) {
+    padding-inline: 0 10px;
+    display: grid;
+    gap: 3px;
+    grid-template-columns: 1fr auto;
+    border-left: 0;
+  }
+  .outlook article:nth-child(3) strong {
+    font: 600 13px system-ui;
+    letter-spacing: normal;
+    margin: 0;
+  }
+  .outlook article:nth-child(3) .countBar {
+    grid-column: 1/-1;
+    width: 100%;
+    margin: 0;
+  }
+  .outlook article.elapsed {
+    gap: 8px;
+    padding-right: 0;
+    border-left: 1px solid var(--line);
+  }
+  .elapsed .eyelabel {
+    line-height: 1.25;
+  }
+  .elapsed small {
+    margin-top: 2px;
+  }
+  .timeRing {
+    width: 47px;
+  }
+  #elapsedPercent {
+    font-size: 15px;
+  }
+  #calendarTop h2 {
+    font-size: clamp(22px, 6.1vw, 29px);
+  }
+  #calendarTop .tabs {
+    order: 4;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+  #calendarTop {
+    gap: 7px;
+    margin-bottom: 9px;
+  }
+  #expandCalendar {
+    width: 38px;
+    height: 38px;
+  }
+  #calendarModel {
+    grid-template-columns: 1fr 1fr;
+    min-height: 138px;
+    margin-bottom: 6px;
+  }
+  .sceneControls {
+    padding: 10px;
+  }
+  #calendarModel .dateControls button {
+    width: 30px;
+    min-height: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  #planDate {
+    font-size: 19px;
+  }
+  .modelButton svg {
+    height: 96px;
+  }
+  #calendarModel .modelButton {
+    padding: 9px 3px;
+  }
+  .modelButton b {
+    font-size: 11px;
+  }
+  #planningLayout.split #calendarModel {
+    grid-template-columns: 1fr 1fr;
+  }
+  .split #optModel {
+    grid-column: 2;
+  }
+  .split .sceneControls {
+    grid-column: 1/-1;
+    grid-row: 2;
+    border: 0;
+    border-top: 1px solid #ffffff35;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 3px 10px;
+    padding-block: 6px;
+  }
+  .split #planTime {
+    margin: 0;
+  }
+  .split #dateSummary {
+    grid-column: 1/-1;
+    font-size: 11px;
+  }
+  .split #calendarModel #monthPeek {
+    grid-column: 1/-1;
+  }
+  #calendarGrid .toolbar {
+    justify-content: space-between;
+  }
+  #calendario.expanded {
+    padding-inline: 9px;
+  }
+  .expanded #calendarTop {
+    padding-top: max(4px, env(safe-area-inset-top));
+  }
+  .navlinks a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    min-height: 62px;
+    font-size: 11px;
+    font-weight: 550;
+    border: 0;
+  }
+  .navlinks svg {
+    display: block;
+  }
+  .navlinks a[aria-current] {
+    background: none;
+    font-weight: 650;
+  }
+  .navlinks::before {
+    content: '';
+    width: calc(100% / 3);
+    height: 62px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translateX(calc(var(--current, 0) * 100%));
+    background: var(--tint);
+    border-top: 2px solid var(--accent);
+    opacity: 0;
+  }
+  .navlinks.hasCurrent::before {
+    opacity: 1;
+  }
+  body {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+  html {
+    scroll-padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 380px) {
+  .sceneControls {
+    padding-inline: 5px;
+  }
+  #planDate {
+    font-size: 16px;
+  }
+  .dateControls {
+    gap: 1px;
+  }
+  .outlook article:nth-child(3) strong {
+    font-size: 11px;
+  }
+  .timeRing {
+    width: 40px;
+  }
+  #elapsedPercent {
+    font-size: 14px;
+  }
+  .elapsed .eyelabel {
+    font-size: 11px;
+  }
+}
+@media (max-height: 500px) {
+  .expanded #calendarTop {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #elapsedArc {
+    transition: stroke-dashoffset 0.65s ease;
+  }
+  .navlinks::before {
+    transition:
+      opacity 0.2s,
+      transform 0.33s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .navlinks a svg,
+  .modelButton svg,
+  .photoOpen img {
+    transition: transform 0.28s ease;
+  }
+  .navlinks a[aria-current] svg {
+    transform: translateY(-2px);
+  }
+  #chart .caption,
+  .track,
+  #compactList button {
+    transition:
+      background-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .planCursor {
+    transition: left 0.12s ease-out;
+  }
+  .modelButton:hover svg {
+    transform: scale(1.035);
+  }
+  @media (hover: hover) {
+    .photoOpen:hover img {
+      transform: scale(1.03);
+    }
+  }
+  .journal.revealed > .sectionTitle,
+  .planning.revealed:not(.expanded) > .sectionTitle {
+    animation: sectionEnter 0.45s ease-out;
+  }
+  @keyframes sectionEnter {
+    from {
+      opacity: 0.55;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

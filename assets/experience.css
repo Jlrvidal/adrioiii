@@ -1,15 +1,8 @@
 /* Novedades del diario */
-.newsHead,
 .photoTools {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.newsHead {
-  justify-content: space-between;
-}
-.newsHead h2 {
-  margin: 0;
 }
 .newsItem {
   display: grid;
@@ -51,12 +44,6 @@
 #newsDialog {
   width: min(94vw, 640px);
   padding: 0 20px 20px;
-}
-#newsDialog .newsHead {
-  position: sticky;
-  top: 0;
-  padding: 16px 0;
-  background: var(--paper);
 }
 #newsList .newsItem {
   grid-template-columns: minmax(85px, 30%) minmax(0, 1fr) 16px;
@@ -420,4 +407,55 @@ body:has(#viewer[open]) {
   #stage {
     min-height: 150px;
   }
+}
+
+/* El cierre sigue visible aunque la ficha sea más alta que la pantalla. */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog:not(#viewer) {
+  padding-top: 0;
+  overscroll-behavior: contain;
+  scroll-padding-top: 76px;
+}
+.dialogHead,
+.viewerTop {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--paper);
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dialogHead h2 {
+  margin: 0;
+  font-size: clamp(17px, 3vw, 22px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.dialogHead form {
+  margin: 0;
+}
+.dialogHead .dismiss,
+#viewer #closeView {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.dialogHead .dismiss {
+  font: 400 28px/1 system-ui;
+}
+.viewerTop {
+  background: #101b17;
 }

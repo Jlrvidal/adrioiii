@@ -1,4 +1,4 @@
-import { pages } from './album.js?v=3.5.0'
+import { pages } from './album.js?v=3.6.0'
 const $ = (id) => document.getElementById(id)
 // TAR ustar sin recomprimir JPEG. Los nombres se generan localmente.
 export function tarEntry(name, bytes) {
