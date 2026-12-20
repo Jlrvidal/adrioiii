@@ -1,0 +1,605 @@
+/* Explorador de obra · V4.0 */
+.coverActions #openExplorer {
+  background: #f6f7e7;
+  color: #123631;
+}
+.coverActions #openExplorer:hover {
+  background: #e5efb9;
+}
+.coverActions:has(#openExplorer) a {
+  background: transparent;
+  color: #fffef4;
+}
+.coverActions:has(#openExplorer) a:hover {
+  background: #fff2;
+}
+.coverActions #coverFilm {
+  padding: 0 6px;
+  min-height: 40px;
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+}
+.coverActions #coverFilm:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#buildingExplorer {
+  --night: #0b2926;
+  --lime: #e6efa9;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+#buildingExplorer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.explorerHead,
+.explorerLine,
+.explorerHead h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.explorerHead {
+  padding: max(10px, env(safe-area-inset-top)) clamp(16px, 3vw, 54px) 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  z-index: 2;
+}
+.explorerHead h2 {
+  font: 500 30px/1 var(--display);
+  letter-spacing: -0.05em;
+  gap: 5px;
+  margin: 0;
+}
+.explorerHead h2 span {
+  font:
+    550 14px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--muted);
+  border-left: 1px solid var(--line);
+  margin-left: 14px;
+  padding-left: 19px;
+}
+.explorerHead form {
+  margin: 0;
+}
+.explorerHead .dismiss {
+  width: 44px;
+  height: 44px;
+  font: 400 28px/1 system-ui;
+  border-radius: 50%;
+  padding: 0;
+}
+.explorerBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 495px);
+  min-height: 0;
+}
+.explorerCanvas {
+  --crane: #ffda8f;
+  display: grid;
+  position: relative;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: radial-gradient(
+    ellipse at 52% 38%,
+    #346b60,
+    #113d35 62%,
+    var(--night)
+  );
+  color: #fffef4;
+  overflow: hidden;
+  isolation: isolate;
+}
+:root[data-theme='dark'] .explorerCanvas {
+  background: radial-gradient(
+    ellipse at 55% 40%,
+    #234b56,
+    #0d2833 62%,
+    #091e26
+  );
+}
+.explorerCanvas :focus-visible {
+  outline-color: var(--lime);
+}
+.explorerCanvas button {
+  background: none;
+  border: 0;
+  color: inherit;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 0 19px;
+  border-radius: 99px;
+}
+.explorerCanvas button:enabled:hover {
+  background: #fff2;
+}
+#explorerModes,
+.cameraBar {
+  background: #061c19aa;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  justify-self: center;
+  border-radius: 99px;
+  border: 1px solid #fff3;
+  padding: 4px;
+  gap: 2px;
+  z-index: 1;
+}
+#explorerModes {
+  margin-top: clamp(16px, 3vh, 36px);
+}
+#explorerModes [aria-pressed='true'] {
+  background: var(--lime);
+  color: #183e31;
+}
+#explorerStage {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline-offset: -4px;
+}
+#explorerStage:active {
+  cursor: grabbing;
+}
+#explorerModel {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+#explorerModel.exterior {
+  width: 85%;
+  margin: auto;
+}
+#explorerModel > g:first-child {
+  opacity: 0.16;
+  pointer-events: none;
+}
+#explorerModel [data-layer]:hover {
+  filter: brightness(1.13);
+  cursor: pointer;
+}
+#buildingExplorer[data-view='layers'] #explorerModel .basement {
+  display: none;
+}
+#buildingExplorer[data-view='layers'] #explorerModel .conduits {
+  display: inline;
+}
+#buildingExplorer[data-view='layers'] #explorerModel .chosenLayer {
+  filter: drop-shadow(0 0 3px #f7d884);
+}
+#buildingExplorer[data-view='layers']
+  #explorerModel
+  [data-layer]:not(.chosenLayer) {
+  opacity: 0.45;
+}
+.modelCaption {
+  position: absolute;
+  bottom: clamp(24px, 4vh, 44px);
+  left: clamp(20px, 3vw, 56px);
+  pointer-events: none;
+}
+#modelState {
+  font: 500 20px/1.3 var(--display);
+}
+#modelGesture {
+  font-size: 13px;
+  color: #c3dcd1;
+  margin-top: 3px;
+}
+.cameraBar {
+  justify-self: end;
+  margin: 10px clamp(20px, 3vw, 56px) clamp(22px, 4vh, 44px);
+}
+.cameraBar button {
+  width: 42px;
+  padding: 0;
+  font: 400 23px/1 system-ui;
+}
+.cameraBar #cameraHome {
+  font: 600 13px/1 system-ui;
+  width: 54px;
+}
+#spinRight {
+  margin-right: 5px;
+}
+#lessZoom {
+  position: relative;
+}
+#lessZoom::before {
+  position: absolute;
+  left: -4px;
+  top: 20%;
+  height: 60%;
+  border-left: 1px solid #fff4;
+  content: '';
+}
+.explorerPanel {
+  min-height: 0;
+  padding: clamp(18px, 3vh, 38px) clamp(20px, 2.4vw, 48px)
+    max(env(safe-area-inset-bottom), 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.explorerLine h3,
+.explorerLine h4 {
+  font:
+    600 15px/1.3 system-ui,
+    sans-serif;
+  margin: 0;
+}
+.explorerLine button {
+  font-size: 13px;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  font-weight: 600;
+}
+.explorerLine button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#explorerList {
+  margin-top: 10px;
+  display: grid;
+  gap: 3px;
+}
+.layerRow,
+.chooseLayer {
+  display: flex;
+  align-items: center;
+}
+.chooseLayer {
+  border: 0;
+  gap: 15px;
+  flex: 1;
+  padding: 10px 12px;
+  text-align: left;
+  background: transparent;
+}
+.chooseLayer span {
+  font:
+    500 13px/1.3 ui-monospace,
+    monospace;
+  color: var(--muted);
+}
+.chooseLayer b {
+  font-weight: 550;
+  font-size: 15px;
+}
+.chooseLayer[aria-pressed='true'] span {
+  color: inherit;
+}
+.chooseLayer[aria-pressed='false']:hover {
+  background: var(--tint);
+}
+.chooseLayer .phaseIcon {
+  display: none;
+  stroke: currentColor;
+}
+.cameraBar svg {
+  display: block;
+  margin: auto;
+}
+#buildingExplorer[data-view='layers'] #explorerModel .crane {
+  display: none;
+}
+.layerRow label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  margin: 0;
+}
+.layerRow input {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.layerRow label svg {
+  pointer-events: none;
+  color: var(--accent);
+}
+.layerRow input:checked + svg .eyeSlash {
+  display: none;
+}
+.layerRow input:disabled {
+  cursor: default;
+}
+.layerRow input:disabled + svg {
+  opacity: 0.55;
+}
+.layerRow input:not(:checked) + svg {
+  color: var(--muted);
+}
+.layerRow input:focus-visible + svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.layerRow label:hover {
+  background: var(--tint);
+  border-radius: 8px;
+}
+.explorerDetails {
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+#phaseNumber {
+  font: 650 11px/1.3 system-ui;
+  color: var(--accent);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+#explorerPhase {
+  font: 500 clamp(26px, 2.4vw, 40px) / 1.07 var(--display);
+  margin: 7px 0;
+  letter-spacing: -0.035em;
+}
+#phasePeriod,
+#explorerEmpty {
+  color: var(--muted);
+  font-size: 13px;
+}
+#phasePurpose {
+  margin: 10px 0 12px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+#isolateLayer {
+  border-radius: 24px;
+  padding: 7px 15px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.explorerDetails .explorerLine {
+  margin-top: 18px;
+  min-height: 36px;
+}
+#explorerPhotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+#explorerPhotos button {
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#explorerPhotos img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  display: block;
+  background: var(--tint);
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+#explorerPhotos small {
+  color: var(--muted);
+  display: block;
+  font-size: 11px;
+}
+#explorerPhotos button:hover img {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 1100px) {
+  .coverActions #coverFilm {
+    font-size: 12px;
+  }
+  .explorerCanvas {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+  .modelCaption {
+    position: static;
+    text-align: center;
+    padding: 0 10px;
+  }
+  .cameraBar {
+    justify-self: center;
+  }
+}
+@media (max-width: 940px) {
+  .coverActions #coverFilm {
+    width: 42px;
+    font-size: 0;
+    gap: 0;
+    border-color: #fff7;
+  }
+}
+@media (max-width: 820px) and (orientation: portrait), (max-width: 680px) {
+  .explorerHead {
+    padding: 6px 14px;
+  }
+  .explorerHead h2 {
+    font-size: 24px;
+  }
+  .explorerHead h2 span {
+    font-size: 12px;
+    margin-left: 6px;
+    padding-left: 11px;
+  }
+  .explorerBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(210px, 47%) minmax(0, 1fr);
+  }
+  .explorerCanvas {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  #explorerModes {
+    margin: 9px auto 0;
+    padding: 3px;
+  }
+  #explorerModes button {
+    min-height: 36px;
+    padding: 0 15px;
+    font-size: 13px;
+  }
+  .modelCaption {
+    position: absolute;
+    bottom: 62px;
+    left: 0;
+    right: 0;
+  }
+  #modelGesture {
+    display: none;
+  }
+  #modelState {
+    font: 550 12px/1.2 system-ui;
+  }
+  #explorerStage {
+    margin-top: 6px;
+    margin-bottom: 20px;
+  }
+  .cameraBar {
+    margin: 0 auto 8px;
+    padding: 2px;
+  }
+  .cameraBar button {
+    min-height: 40px;
+  }
+  .explorerPanel {
+    padding: 10px 18px max(24px, env(safe-area-inset-bottom));
+  }
+  #explorerList {
+    margin: 4px 0 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .layerRow {
+    flex-direction: column;
+  }
+  .chooseLayer {
+    width: 100%;
+    padding: 0;
+    justify-content: center;
+    min-height: 40px;
+    border: 1px solid var(--line);
+  }
+  .chooseLayer span,
+  .chooseLayer b {
+    display: none;
+  }
+  .chooseLayer .phaseIcon {
+    display: block;
+  }
+  .layerRow label {
+    width: 100%;
+    height: 38px;
+  }
+  .explorerDetails {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  #phasePurpose {
+    margin-top: 7px;
+    font-size: 14px;
+  }
+  .explorerDetails .explorerLine {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 720px) {
+  .coverActions {
+    gap: 6px;
+  }
+  .coverActions #openExplorer,
+  .coverActions:has(#openExplorer) a {
+    padding-inline: 11px;
+    gap: 5px;
+  }
+}
+@media (max-width: 380px) {
+  #openExplorer svg,
+  .coverActions a span {
+    display: none;
+  }
+  .coverActions #openExplorer,
+  .coverActions:has(#openExplorer) a {
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+  .coverActions #coverFilm {
+    width: 36px;
+    padding: 0;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .explorerHead {
+    padding: 2px 12px;
+  }
+  .explorerBody {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .explorerCanvas {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  #explorerModes {
+    margin-top: 4px;
+  }
+  #explorerModes button {
+    font-size: 12px;
+    padding: 0 12px;
+    min-height: 32px;
+  }
+  .cameraBar {
+    margin: 0 auto 5px;
+  }
+  .modelCaption {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #buildingExplorer[open] .explorerPanel {
+    animation: openDetail 0.25s ease-out;
+  }
+  #explorerModes button,
+  .chooseLayer,
+  #explorerModel [data-layer] {
+    transition:
+      background 0.18s ease,
+      color 0.18s ease,
+      opacity 0.2s ease;
+  }
+}
+.coverstatus #stamp {
+  justify-self: start;
+}
+@media (min-width: 721px) and (max-width: 940px) {
+  .coverActions {
+    gap: 6px;
+  }
+  .coverActions #openExplorer,
+  .coverActions:has(#openExplorer) a {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  .coverActions #openExplorer svg {
+    display: none;
+  }
+}

@@ -9,16 +9,17 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.9.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.9.0" />
+    <link rel="stylesheet" href="./style.css?v=4.0.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.0.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=3.9.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=3.9.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=3.9.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=3.9.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=3.9.0" />
-    <script defer src="./config.js?v=3.9.0"></script>
-    <script type="module" src="./src/app.js?v=3.9.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.0.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.0.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.0.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.0.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.0.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.0.0" />
+    <script defer src="./config.js?v=4.0.0"></script>
+    <script type="module" src="./src/app.js?v=4.0.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -132,10 +133,33 @@
             ><small id="stamp">Consultando la planificación…</small>
           </div>
           <div class="coverActions">
+            <button id="openExplorer" aria-haspopup="dialog">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M6 12l6-3 6 3-6 3z"
+                />
+              </svg>
+              Explorar edificio
+            </button>
             <a href="#calendario"
               >Ver calendario <span aria-hidden="true">↓</span></a
             >
-            <button id="coverFilm" hidden>
+            <button
+              id="coverFilm"
+              aria-label="Pase de fotos"
+              title="Pase de fotos"
+              hidden
+            >
               <svg
                 width="12"
                 height="14"
@@ -784,6 +808,147 @@
       <button id="readBulletin"></button
       ><button id="closeBulletin" aria-label="Descartar aviso">×</button>
     </div>
+    <template id="layerEye">
+      <svg
+        viewBox="0 0 24 24"
+        width="21"
+        height="21"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+        <circle cx="12" cy="12" r="3.2" />
+        <path d="M3 3L21 21" class="eyeSlash" />
+      </svg>
+    </template>
+    <dialog id="buildingExplorer" aria-labelledby="explorerTitle">
+      <div class="explorerHead">
+        <h2 id="explorerTitle">
+          Adrio <i>III</i><span>Explorador del edificio</span>
+        </h2>
+        <form method="dialog">
+          <button
+            class="dismiss"
+            aria-label="Cerrar explorador"
+            title="Cerrar (Esc)"
+            autofocus
+          >
+            ×
+          </button>
+        </form>
+      </div>
+      <div class="explorerBody">
+        <div class="explorerCanvas">
+          <div id="explorerModes" role="group" aria-label="Vista del edificio">
+            <button data-view="phase">Por fases</button>
+            <button data-view="layers">Capas</button>
+            <button data-view="exterior">Exterior</button>
+          </div>
+          <div
+            id="explorerStage"
+            tabindex="0"
+            role="group"
+            aria-label="Modelo interactivo. Usa las flechas para girar y las teclas más y menos para ampliar o reducir."
+          >
+            <svg
+              id="explorerModel"
+              viewBox="0 0 590 424"
+              aria-hidden="true"
+            ></svg>
+          </div>
+          <div class="modelCaption">
+            <div id="modelState"></div>
+            <div id="modelGesture">Arrastra para girar</div>
+          </div>
+          <div class="cameraBar" role="group" aria-label="Cámara del edificio">
+            <button
+              id="spinLeft"
+              aria-label="Girar a la izquierda"
+              title="Girar a la izquierda"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 8a8 8 0 1 1-.7 7M4 3v6h6" />
+              </svg>
+            </button>
+            <button
+              id="spinRight"
+              aria-label="Girar a la derecha"
+              title="Girar a la derecha"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 8a8 8 0 1 0 .7 7M20 3v6h-6" />
+              </svg>
+            </button>
+            <button id="lessZoom" aria-label="Reducir edificio" title="Reducir">
+              −
+            </button>
+            <button
+              id="cameraHome"
+              title="Restablecer vista"
+              aria-label="Restablecer vista"
+            >
+              100%
+            </button>
+            <button id="moreZoom" aria-label="Ampliar edificio" title="Ampliar">
+              +
+            </button>
+          </div>
+        </div>
+        <div class="explorerPanel">
+          <div class="explorerIndex">
+            <div class="explorerLine">
+              <h3 id="layerHeading">Fases de obra</h3>
+              <button id="restoreLayers">Mostrar todas</button>
+              <button id="explorerToday">Ir a hoy</button>
+            </div>
+            <div
+              id="explorerList"
+              role="group"
+              aria-labelledby="layerHeading"
+            ></div>
+          </div>
+          <div class="explorerDetails">
+            <div aria-live="polite" aria-atomic="true">
+              <small id="phaseNumber"></small>
+              <h3 id="explorerPhase"></h3>
+              <span id="phasePeriod"></span>
+            </div>
+            <p id="phasePurpose"></p>
+            <button id="isolateLayer">Aislar capa</button>
+            <div class="explorerLine">
+              <h4>Fotos de la fase</h4>
+              <button id="explorerAlbum">Ver álbum ↗</button>
+            </div>
+            <div id="explorerPhotos"></div>
+            <small id="explorerEmpty" role="status"></small>
+          </div>
+        </div>
+      </div>
+    </dialog>
     <dialog id="finder" aria-labelledby="finderTitle">
       <div class="dialogHead">
         <h2 id="finderTitle">Buscar en Adrio III</h2>

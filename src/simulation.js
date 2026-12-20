@@ -1,6 +1,6 @@
 import { delivery, format, monthISO } from './schedule.js'
 import { descriptions } from './phases.js'
-import { building } from './building.js?v=3.9.0'
+import { building } from './building.js?v=4.0.0'
 
 const $ = (id) => document.getElementById(id)
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
@@ -266,6 +266,16 @@ export function simulation(openPhase, openMonth) {
   }
   return {
     updatePlan,
+    snapshot() {
+      pause()
+      return {
+        time: following ? now : time,
+        selected,
+        following,
+        exterior: Boolean(previous),
+        angle: scene.angle(),
+      }
+    },
     setTime(t, live) {
       if (previous) setPreview(null)
       if (!visible) return

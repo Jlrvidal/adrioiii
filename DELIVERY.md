@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.0
+
+The full-window building explorer creates its SVG scene on first use. Visitors can inspect the published Realista schedule, isolate construction layers, rotate, zoom, pan and select parts of the finished exterior. Closing the explorer preserves the cover's time and angle. The photo viewer uses the matching public album records, with explicit phase assignments taking precedence over the date-based fallback.
+
+Deploy the static site with service worker 4.0.0, including `assets/explorer.css` and `src/explorer.js`. No new backend, CSP, permission or database changes. To roll back, redeploy the 3.9 files at `9273461`.
+
 ## Version 3.9
 
 The cover starts with an inline architectural drawing while the published schedule loads. A local copy, failed request or user interaction can reveal the model immediately. The illustration respects reduced motion and adds no minimum wait. The default remains the Madrid date in the Realista schedule.
