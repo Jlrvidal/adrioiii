@@ -1,5 +1,9 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.3
+
+Deploy the static site with cache 4.3.0 and `src/floors.js`. The new explorer view shows seven separable levels. It reuses the map drawings for the ground floor and basement −2 and shows approximate access cores elsewhere. Users can select a portal and open the matching published photos. The selection is local to the browser and can be cleared by pressing the same button again. Motion preferences are respected. No Supabase, public document or CSP changes. To roll back, redeploy 4.2.2 at `ea4cd04`.
+
 ## Version 4.2.2
 
 Section views show the two basement levels with separate depth markers and exposed floor edges. The garage detail expands the section and links each level to its map. Planned depths use dashed markers until the corresponding slab appears in the simulation. The calendar retains a single garage phase. Deploy the static assets with cache 4.2.2. No SQL or PDF changes. To roll back, redeploy 4.2.1 at `bc02796`.

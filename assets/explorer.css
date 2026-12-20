@@ -955,3 +955,213 @@
   pointer-events: visiblePainted;
   cursor: pointer;
 }
+
+/* V4.3 · Recorrido por plantas */
+#buildingExplorer:not([data-view='floors']) #storeyModel,
+#buildingExplorer[data-view='floors']
+  :is(#explorerModel, .explorerIndex, .explorerDetails) {
+  display: none;
+}
+#storeyModel {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-linejoin: round;
+}
+#storeyModel text {
+  pointer-events: none;
+  user-select: none;
+}
+#storeyModel [data-storey],
+#storeyModel [data-core] {
+  cursor: pointer;
+}
+#storeyModel [data-core].picked circle {
+  stroke: #133b37;
+  stroke-width: 2;
+  fill: #e6efa9;
+}
+#storeyModel .picked text {
+  fill: #133b37;
+}
+#storeyModel .coreTrace {
+  filter: drop-shadow(0 1px 2px #0e392f);
+}
+#storeyModel [data-core].picked {
+  filter: drop-shadow(0 0 7px #e6efa9);
+}
+@media (hover: hover) {
+  #storeyModel [data-storey]:hover .floorBadge rect,
+  #storeyModel [data-core]:hover circle {
+    stroke-width: 3;
+    stroke: #e6efa9;
+  }
+  #storeyModel [data-storey]:hover {
+    filter: brightness(1.12);
+  }
+}
+#storeyTitle {
+  font: 500 28px/1.1 var(--display);
+  letter-spacing: -0.04em;
+}
+#storeyList {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0 16px;
+}
+#storeyList button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: 6px 12px;
+  gap: 16px;
+  min-height: 40px;
+  border: none;
+  font: 550 15px system-ui;
+}
+#storeyList b {
+  width: 32px;
+  text-align: center;
+  font: 650 13px system-ui;
+  color: var(--accent);
+}
+#storeyList button[aria-pressed='true'] b {
+  color: inherit;
+}
+#storeyList button[aria-pressed='false'],
+#portalChoices button[aria-pressed='false'] {
+  background: transparent;
+}
+#storeyList button[aria-pressed='false']:hover,
+#portalChoices button[aria-pressed='false']:hover {
+  background: var(--tint);
+}
+.storeyInfo {
+  border-block: 1px solid var(--line);
+  padding-block: 16px;
+}
+.storeyInfo strong {
+  font: 500 24px/1.15 var(--display);
+  letter-spacing: -0.035em;
+}
+.storeyInfo p,
+#portalHint {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 6px 0 0;
+}
+#storeyPanel h4 {
+  font: 600 15px system-ui;
+  margin: 16px 0 10px;
+}
+#portalChoices {
+  display: flex;
+  gap: 6px;
+}
+#portalChoices button,
+#storeyPanel > button {
+  flex: 1;
+  font: 600 13px system-ui;
+  padding: 6px;
+  min-height: 42px;
+  border-radius: 12px;
+}
+#portalHint {
+  display: block;
+  font-size: 12px;
+  margin: 9px 0;
+}
+#storeyPanel > button {
+  width: 100%;
+  margin-top: 7px;
+}
+#portalPhotos {
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (max-width: 1150px) {
+  #explorerModes button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 820px) and (orientation: portrait),
+  (max-width: 680px),
+  (max-height: 640px) {
+  #storeyList {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin: 8px 0 12px;
+    direction: rtl;
+  }
+  #storeyList button {
+    padding: 0;
+    justify-content: center;
+    direction: ltr;
+    min-height: 40px;
+    border: 1px solid var(--line);
+  }
+  #storeyList button span {
+    display: none;
+  }
+  #storeyList b {
+    font-size: 12px;
+    width: auto;
+  }
+  #storeyTitle {
+    font-size: 23px;
+  }
+  .storeyInfo {
+    padding-block: 10px;
+  }
+  .storeyInfo strong {
+    font-size: 21px;
+  }
+  .storeyInfo p {
+    font-size: 13px;
+  }
+  #storeyPanel h4 {
+    margin: 10px 0 6px;
+  }
+  #buildingExplorer[data-view='floors'] .explorerBody {
+    grid-template-rows: minmax(265px, 50%) minmax(0, 1fr);
+  }
+  #buildingExplorer[data-view='floors'] .modelCaption {
+    display: none;
+  }
+  #buildingExplorer[data-view='floors'] #explorerStage {
+    margin: 0;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape), (min-width: 821px) {
+  #buildingExplorer[data-view='floors'] .explorerBody {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (max-width: 820px) and (orientation: portrait),
+  (max-width: 680px),
+  (max-height: 500px) and (orientation: landscape) {
+  #explorerModes {
+    width: calc(100% - 16px);
+    max-width: 435px;
+    gap: 0;
+    justify-content: space-between;
+  }
+  #explorerModes button {
+    padding-inline: 4px;
+    flex: auto;
+    font-size: clamp(11px, 3vw, 13px);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px), (max-height: 500px) and (orientation: landscape) {
+  #explorerModes {
+    width: calc(100% - 6px);
+  }
+  #explorerModes button {
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+}

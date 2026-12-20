@@ -9,17 +9,17 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.2.2" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.2.2" />
+    <link rel="stylesheet" href="./style.css?v=4.3.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.3.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.2.2" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.2.2" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.2.2" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.2.2" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.2.2" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.2.2" />
-    <script defer src="./config.js?v=4.2.2"></script>
-    <script type="module" src="./src/app.js?v=4.2.2"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.3.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.3.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.3.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.3.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.3.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.3.0" />
+    <script defer src="./config.js?v=4.3.0"></script>
+    <script type="module" src="./src/app.js?v=4.3.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -946,6 +946,7 @@
         <div class="explorerCanvas">
           <div id="explorerModes" role="group" aria-label="Vista del edificio">
             <button data-view="phase">Por fases</button>
+            <button data-view="floors">Plantas</button>
             <button data-view="map">Mapa</button>
             <button data-view="layers">Capas</button>
             <button data-view="exterior">Exterior</button>
@@ -959,6 +960,12 @@
           >
             <svg
               id="explorerModel"
+              viewBox="0 0 590 424"
+              aria-hidden="true"
+            ></svg>
+            <svg
+              id="storeyModel"
+              class="architecture"
               viewBox="0 0 590 424"
               aria-hidden="true"
             ></svg>
@@ -1072,6 +1079,28 @@
           </div>
         </div>
         <div class="explorerPanel">
+          <section id="storeyPanel" hidden aria-labelledby="storeyTitle">
+            <div class="explorerLine">
+              <h3 id="storeyTitle">Por plantas</h3>
+              <button id="stackFloors">Juntar plantas</button>
+            </div>
+            <div id="storeyList" role="group" aria-label="Elegir planta"></div>
+            <div class="storeyInfo" aria-live="polite">
+              <strong id="storeyName"></strong>
+              <p id="storeyNote"></p>
+            </div>
+            <h4>Mi portal</h4>
+            <div id="portalChoices" role="group" aria-label="Destacar portal">
+              <button data-core="1">Portal 1</button>
+              <button data-core="2">Portal 2</button>
+              <button data-core="3">Portal 3</button>
+            </div>
+            <small id="portalHint"
+              >Elige un portal para localizarlo en la planta.</small
+            >
+            <button id="portalPhotos" hidden></button>
+            <button id="storeyMap" hidden></button>
+          </section>
           <section id="zonePanel" hidden aria-labelledby="zoneTitle">
             <div class="explorerLine">
               <h3 id="zoneTitle">Mapa de fotos</h3>

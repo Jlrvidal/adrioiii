@@ -1,4 +1,4 @@
-import { summary } from './news.js?v=4.2.2'
+import { summary } from './news.js?v=4.3.0'
 
 const $ = (id) => document.getElementById(id)
 const kinds = ['photo', 'entry', 'comment', 'plan']
