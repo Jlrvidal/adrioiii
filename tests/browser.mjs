@@ -629,7 +629,11 @@ try {
   await page.locator('#building.exterior[data-angle="32"]').waitFor()
   await shot('exterior')
   assert.ok(await page.locator('#building .street').isVisible())
-  assert.equal(await page.locator('#building .pool:visible').count(), 1)
+  assert.equal(await page.locator('#building .pool:visible').count(), 0)
+  assert.equal(
+    await page.locator('#building [data-elevation=principal]').count(),
+    4,
+  )
   assert.equal(await page.locator('#building .terraces:visible').count(), 6)
   assert.equal(
     await page.locator('#coverLabel').textContent(),
@@ -1041,14 +1045,26 @@ try {
   await shot('studio-layers')
   await studio.locator('[data-view=exterior]').click()
   await studio.locator('#explorerModel.exterior[data-angle="32"]').waitFor()
-  assert.ok(await model.locator('.pool').isVisible())
+  assert.ok(await model.locator('.pool').isHidden())
   await shot('studio-exterior')
+  await studio.locator('[data-view=aerial]').click()
+  await studio.locator('#explorerModel.aerial[data-angle="45"]').waitFor()
+  assert.deepEqual(await model.locator('.siteLabels text').allTextContents(), [
+    'Portal 1',
+    'Portal 2',
+    'Portal 3',
+    'Patio',
+  ])
+  assert.ok(await model.locator('.pool').isVisible())
+  await shot('studio-aerial')
   await model.locator('.pool path').nth(1).click()
   assert.equal(
     await studio.locator('#explorerPhase').textContent(),
     'Acabados interiores',
   )
-  assert.equal(await studio.getAttribute('data-view'), 'exterior')
+  assert.equal(await studio.getAttribute('data-view'), 'aerial')
+  await studio.locator('[data-view=exterior]').click()
+  await studio.locator('#explorerModel.exterior[data-angle="32"]').waitFor()
   await page.locator('#theme').evaluate((el) => {
     el.value = 'light'
     el.dispatchEvent(new Event('change'))
