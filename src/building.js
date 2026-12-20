@@ -1,15 +1,24 @@
+import {
+  footprint,
+  sitePoint,
+  withinFloor,
+  elevations,
+} from './site.js?v=4.0.1'
 import { descriptions } from './phases.js'
 
 // Axonometría ilustrativa. Cada grupo añade una fase, sin consultar hitos reales.
+let sceneId = 0
 export function building(svg) {
+  const prefix = 'adrio-scene-' + ++sceneId
   function node(parent, tag, attrs) {
     const n = document.createElementNS(svg.namespaceURI, tag)
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v)
     parent.append(n)
     return n
   }
-  // Cámara ortográfica. Girar conserva la altura y reproyecta cada vértice 3D.
+  // Tres proyecciones del mismo edificio. La vista de calle conserva las verticales.
   let exterior = false,
+    aerial = false,
     angle = 45,
     cos = Math.SQRT1_2,
     sin = Math.SQRT1_2,
@@ -17,16 +26,40 @@ export function building(svg) {
   svg.classList.add('architecture')
   const project = []
   function point([x, y, z]) {
-    x -= exterior ? 5.345 : 5
-    y -= exterior ? 4.645 : 3
-    return [
-      295 + (x * cos - y * sin) * (exterior ? 38.5 : 36),
-      (exterior ? 303 : 225) +
-        (x * sin + y * cos) * (exterior ? 8.2 : 11.8) -
-        z * (exterior ? 47 : 37),
-    ]
-      .map((v) => Math.round(v * 10) / 10)
-      .join(',')
+    let projected
+    if (exterior && !aerial) {
+      // Dos puntos de fuga. La arista de esquina permanece en cuadro al girar.
+      const k = (angle - 32) / 38,
+        front = (10 - x) / 10,
+        side = (6 - y) / 6
+      const d = Math.max(
+        0.28,
+        1 + front * (0.62 + 0.69 * k) + side * (1.55 - 0.8 * k),
+      )
+      const corner = 402 - k * 158
+      projected = [
+        corner + (-front * (523 - 100 * k) + side * (282 + 228 * k)) / d,
+        286 + (39 - z * 59) / d,
+      ]
+    } else {
+      const [a, b] = sitePoint(x, y)
+      const u = (a - 557) / 75.8,
+        v = (b - 636) / 75.8
+      if (aerial) {
+        const c = Math.cos(((angle - 45) * Math.PI) / 180),
+          r = Math.sin(((angle - 45) * Math.PI) / 180)
+        projected = [
+          295 + (u * c - v * r) * 25,
+          231 + (u * r + v * c) * 23 - z * 9,
+        ]
+      } else {
+        projected = [
+          295 + (u * cos - v * sin) * 26.8,
+          218 + (u * sin + v * cos) * 11.8 - z * 28,
+        ]
+      }
+    }
+    return projected.map((v) => Math.round(v * 10) / 10).join(',')
   }
   function rotate(value) {
     angle = Math.max(20, Math.min(70, value))
@@ -42,7 +75,39 @@ export function building(svg) {
   const mint = '#c9eddb',
     gold = '#ffdb87',
     shade = '#164744'
-  let group = node(svg, 'g', { opacity: 0.23 })
+  const defs = node(svg, 'defs', {})
+  function glazing(name, colors) {
+    const id = prefix + '-' + name
+    const gradient = node(defs, 'linearGradient', {
+      id,
+      x1: '0%',
+      x2: '22%',
+      y1: '0%',
+      y2: '100%',
+    })
+    for (const [i, color] of colors.entries())
+      node(gradient, 'stop', {
+        offset: i / (colors.length - 1),
+        'stop-color': color,
+      })
+    return 'url(#' + id + ')'
+  }
+  const glassFront = glazing('window', [
+    'var(--paneTop)',
+    'var(--paneMid)',
+    'var(--paneBase)',
+  ])
+  const sky = glazing('sky', [
+    'var(--paneMid)',
+    'var(--frost)',
+    'var(--balustrade)',
+  ])
+  const glassRail = glazing('rail', [
+    'var(--frost)',
+    'var(--balustrade)',
+    'var(--railFoot)',
+  ])
+  let group = node(svg, 'g', { opacity: 0.23, class: 'siteGrid' })
   function line(points, stroke = mint, width = 1, fill = 'none') {
     const path = node(group, 'path', {
       stroke,
@@ -122,26 +187,41 @@ export function building(svg) {
       ])
   const street = node(svg, 'g', { class: 'street', 'pointer-events': 'none' })
   group = street
-  rect(-1.6, -0.45, 0, 13.89, 7.81, 'var(--walk)', '#b9c9b9')
-  rect(-1.6, 7.36, 0, 13.89, 2.38, 'var(--road)', '#91a79f')
+  rect(-0.45, -0.1, 0, 10.94, 6.42, 'var(--walk)', 'var(--edge)')
+  rect(-0.45, 6.32, 0, 10.94, 0.59, 'var(--road)', 'var(--road)')
   for (let i = 0; i < 6; i++)
-    rect(8.16 + i * 0.39, 7.58, 0.01, 0.2, 1.9, '#e1e4d7', '#e1e4d7')
-  for (let i = 0; i < 5; i++)
-    rect(-1 + i * 1.86, 8.48, 0.01, 0.91, 0.05, '#bbc7ba', '#bbc7ba')
+    rect(8.82 + i * 0.25, 6.37, 0.01, 0.135, 0.49, '#dedfd8', '#dedfd8')
+  for (let i = 0; i < 6; i++)
+    rect(0.2 + i * 1.52, 6.66, 0.01, 0.7, 0.014, '#c7c9bc', '#c7c9bc')
+  for (let i = 0; i < 15; i++)
+    line(
+      [
+        [i * 0.7, 6, 0],
+        [i * 0.7, 6.32, 0],
+      ],
+      'var(--shadow)',
+      0.38,
+    )
   line(
     [
-      [-1.6, 6, 0],
-      [-1.6, 2, 0],
-      [0, 2, 0],
-      [0, 6, 0],
-      [8.6, 6, 0],
-      [6.8, 7.36, 0],
-      [-1.6, 7.36, 0],
+      [-0.45, 6.32, 0],
+      [10.49, 6.32, 0],
+      [10.49, 0.1, 0],
     ],
+    'var(--band)',
+    1.8,
+  )
+  // El patio queda al aire libre, entre los tres portales.
+  const courtFloor = node(street, 'g', { class: 'patioFloor' })
+  group = courtFloor
+  const patio = footprint.slice(4).map(([x, y]) => [x, y, 0])
+  line(patio, 'none', 0, 'var(--edge)')
+  line(
+    patio.map(([x, y]) => [x, y, 0.94]),
     'none',
     0,
-    '#13282b',
-  ).setAttribute('opacity', 0.2)
+    '#132827',
+  ).setAttribute('opacity', 0.23)
   // La grúa es una referencia de escala durante la obra, no un hito.
   const crane = node(svg, 'g', { class: 'crane', 'pointer-events': 'none' })
   group = crane
@@ -325,14 +405,45 @@ export function building(svg) {
           1.3,
         )
     }
-  const slab = (z) =>
-    block(0, 0, z - 0.12, 10, 6, 0.12, '#679689', '#b7d7bd', '#4d8279')
+  function deck(z, fill, edge) {
+    const path = line(
+      footprint.map(([x, y]) => [x, y, z]),
+      edge,
+      0.8,
+      fill,
+    )
+    path.setAttribute('class', 'residentialFloor')
+  }
+  function slab(z) {
+    if (z <= 0)
+      return block(0, 0, z - 0.12, 10, 6, 0.12, '#679689', '#b7d7bd', '#4d8279')
+    for (const [i, a] of footprint.entries()) {
+      const b = footprint[(i + 1) % footprint.length]
+      line(
+        [
+          [...a, z - 0.12],
+          [...b, z - 0.12],
+          [...b, z],
+          [...a, z],
+        ],
+        '#96bab0',
+        0.55,
+        i === 0 ? '#b7d7bd' : '#4d8279',
+      )
+    }
+    deck(z, '#679689', mint)
+  }
   const floor = (z) => {
     const n = z < 0 ? 2 : 4,
       k = z < 0 ? z + 2 : z
-    for (const y of [0, 3, 6]) {
+    for (const y of z < 0 ? [0, 3, 6] : [0, 1.3, 2.7, 4.35, 6]) {
       part((k + y * 0.09 + (k ? 0.08 : 0)) / n)
-      for (let x = 0; x <= 10; x += 2)
+      for (let x = 0; x <= 10; x += 2) {
+        if (
+          z >= 0 &&
+          !withinFloor(Math.min(9.98, x + 0.02), Math.min(5.98, y + 0.02))
+        )
+          continue
         line(
           [
             [x, y, z],
@@ -341,6 +452,7 @@ export function building(svg) {
           z < 0 ? '#84b5a7' : mint,
           2.4,
         )
+      }
     }
     part((k + 1) / n)
     group.dataset.slab = z + 1
@@ -368,125 +480,219 @@ export function building(svg) {
       color,
     )
   }
-  // Ritmo de paños terracota, huecos y terrazas de la vista de esquina de Aelca.
-  const balconies = [
-    [[], []],
-    [
-      [
-        [0, 1.52],
-        [4.75, 7.05],
-      ],
-      [
-        [0, 1.75],
-        [3.3, 4.7],
-      ],
-    ],
-    [
-      [
-        [5.24, 6.92],
-        [7.24, 9.64],
-      ],
-      [
-        [1.8, 3.4],
-        [4.45, 5.9],
-      ],
-    ],
-    [
-      [
-        [0, 1.78],
-        [8.46, 10],
-      ],
-      [
-        [0, 1.55],
-        [3.05, 4.75],
-      ],
-    ],
-  ]
   layer()
-  for (let z = 0; z < 4; z++) {
-    for (const side of [false, true]) {
-      const w = side ? 6 : 10,
-        bays = balconies[z][Number(side)]
-      const ivory = side ? 'var(--return)' : 'var(--stone)'
-      const trim = side ? 'var(--edge)' : 'var(--band)'
-      const clay = side ? 'var(--clayShade)' : 'var(--clay)'
-      const glass = side ? 'var(--side-glass)' : 'var(--glass)'
-      part((z + (side ? 0.46 : 0)) / 4)
-      panel(side, 0, w, z, z + 0.85, ivory)
-      panel(side, 0, w, z + 0.85, z + 1, trim)
-      panel(side, 0, w, z + 0.81, z + 0.85, 'var(--shadow)')
-      if (!z) panel(side, 0, w, 0, 0.27, trim)
-      for (let i = 0; i < w; i++) {
-        const a = i + 0.16
-        if (
-          (!z && !side && i >= 7) ||
-          bays.some(([l, r]) => a + 0.55 > l && a < r)
-        )
-          continue
-        if ((i + z) % 3 !== 1)
-          panel(side, a - 0.13, a + 0.24, z + (z ? 0 : 0.27), z + 0.83, clay)
-        const low = z + (z ? 0.035 : 0.28)
-        panel(side, a + 0.24, a + 0.56, low, z + 0.83, '#303a3e')
-        panel(
-          side,
-          a + 0.27,
-          a + 0.53,
-          low + 0.025,
-          z + 0.78,
-          (i + z * 2) % 4 === 1 ? 'var(--lit)' : glass,
-        )
+  // Retornos al patio. La envolvente recorre los mismos vértices que los forjados.
+  for (let i = 2; i < footprint.length; i++) {
+    const a = footprint[i],
+      b = footprint[(i + 1) % footprint.length]
+    const wall = (t, z) => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      z,
+    ]
+    const bays = Math.floor(Math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.7))
+    for (let z = 0; z < 4; z++) {
+      part(z / 4)
+      group.setAttribute('class', 'court')
+      line(
+        [wall(0, z), wall(1, z), wall(1, z + 1), wall(0, z + 1)],
+        'var(--shadow)',
+        0.5,
+        i % 2 ? 'var(--edge)' : 'var(--return)',
+      )
+      line([wall(0, z + 0.91), wall(1, z + 0.91)], 'var(--band)', 1)
+      for (let j = 0; j < bays; j++) {
+        const l = (j + 0.26) / bays,
+          r = (j + 0.62) / bays
         line(
-          [face(side, a + 0.24, z + 0.58), face(side, a + 0.56, z + 0.58)],
-          '#32393c',
-          0.95,
+          [
+            wall(l, z + 0.1),
+            wall(r, z + 0.1),
+            wall(r, z + 0.8),
+            wall(l, z + 0.8),
+          ],
+          'var(--shadow)',
+          0.4,
+          'var(--side-glass)',
         )
-      }
-      if (!z && !side) {
-        panel(false, 7.14, 9.86, 0, 0.83, '#263436')
-        for (let i = 0; i < 27; i++) {
-          const u = 7.19 + i * 0.1
-          line([face(false, u, 0), face(false, u, 0.82)], '#ae9c8b', 0.85)
-        }
-      }
-      for (const [a, b] of bays) {
-        panel(side, a, b, z, z + 0.84, 'var(--recess)')
-        panel(side, a + 0.16, b - 0.18, z, z + 0.74, glass)
-        panel(side, a + 0.08, a + 0.3, z, z + 0.84, clay)
-        const mid = (a + b) / 2
-        panel(side, mid, mid + 0.045, z, z + 0.78, '#364143')
-        if (z === 3) {
-          line(
-            [
-              face(side, a, 3.82),
-              face(side, b, 3.82),
-              face(side, b, 4.18),
-              face(side, a, 4.18),
-            ],
-            trim,
-            0.6,
-            trim,
-          )
-        }
       }
     }
   }
+  for (let z = 0; z < 4; z++) {
+    for (const side of [false, true]) {
+      const w = side ? 6 : 10
+      const { windows, clay, bays } = elevations[Number(side)][z]
+      const ivory = side ? 'var(--return)' : 'var(--stone)'
+      const trim = side ? 'var(--edge)' : 'var(--band)'
+      const terracotta = side ? 'var(--clayShade)' : 'var(--clay)'
+      const lower = z || 0.31,
+        top = z + (z === 3 ? 0.79 : 0.825)
+      part((z + (side ? 0.44 : 0)) / 4)
+      group.dataset.elevation = side ? 'lateral' : 'principal'
+      group.dataset.storey = z
+      panel(side, 0, w, z, z + 1, ivory)
+      for (const [a, b] of clay) {
+        panel(side, a, b, lower, top, terracotta)
+        line([face(side, a, lower), face(side, a, top)], 'var(--joint)', 0.42)
+      }
+      for (const [j, [a, b]] of windows.entries()) {
+        const frame = panel(side, a, b, lower, top, '#393739')
+        frame.setAttribute('class', 'opening')
+        const glass =
+          (j + 2 * z) % 5 === 1
+            ? 'var(--lit)'
+            : side
+              ? 'var(--side-glass)'
+              : glassFront
+        panel(side, a + 0.024, b - 0.024, lower + 0.02, top - 0.055, glass)
+        panel(side, a + 0.014, a + 0.039, lower, top, '#504949')
+        panel(side, a, b, z + 0.51, z + 0.535, '#4c4542')
+        line(
+          [
+            face(side, b - 0.035, top - 0.06),
+            face(side, b - 0.035, lower + 0.046),
+          ],
+          '#a79a88',
+          0.55,
+        )
+        if (b - a > 0.52)
+          panel(
+            side,
+            (a + b) / 2 - 0.016,
+            (a + b) / 2 + 0.016,
+            lower,
+            top,
+            '#3e4143',
+          )
+      }
+      if (!z && !side) {
+        panel(false, 7.95, 9.85, 0.29, 0.835, '#2d2929')
+        for (let i = 0; i < 47; i++) {
+          const u = 7.97 + i * 0.04
+          line([face(false, u, 0.29), face(false, u, 0.83)], '#b9aba1', 0.84)
+        }
+        panel(false, 0, 10, 0, 0.305, 'var(--edge)')
+        for (let i = 0; i < 76; i++) {
+          const u = 4.02 + i * 0.078
+          line([face(false, u, 0), face(false, u, 0.305)], 'var(--joint)', 0.55)
+        }
+      }
+      for (const [a, b] of bays) {
+        const openCorner = z === 3 && (a === 0 || b === 10)
+        const inset = z === 3 ? 0.26 : 0.12
+        panel(side, a, b, z, top, 'var(--recess)')
+        const mid = a + (b - a) * 0.32
+        panel(side, a, mid, z, top, terracotta)
+        panel(
+          side,
+          mid,
+          b - 0.03,
+          z,
+          top - 0.12,
+          side ? 'var(--side-glass)' : glassFront,
+        )
+        panel(side, mid, mid + 0.035, z, top, '#3d3a38')
+        // Sombras del dintel y del lateral de cada terraza retranqueada.
+        line(
+          [
+            face(side, a, top),
+            face(side, b, top),
+            face(side, b, top - 0.16),
+            face(side, a + inset, top - 0.16),
+          ],
+          'none',
+          0,
+          '#1b1111',
+        ).setAttribute('opacity', 0.32)
+        if (openCorner) {
+          const gap = (b - a) * 0.22
+          panel(
+            side,
+            a === 0 ? a : a + gap,
+            b === 10 || side ? b : b - gap,
+            z,
+            top,
+            sky,
+          )
+          line([face(side, a, top), face(side, b, top)], 'var(--shadow)', 1.3)
+          const corner = a === 0 ? a + 0.035 : b - 0.035
+          panel(side, corner - 0.02, corner + 0.02, z, top, '#858982')
+        }
+      }
+      panel(side, 0, w, top, z + (z === 3 ? 1.18 : 1), trim)
+      line([face(side, 0, top), face(side, w, top)], 'var(--joint)', 0.62)
+    }
+  }
   part(0.97)
-  rect(0, 0, 4.01, 10, 6, 'var(--roof)', 'var(--edge)')
-  // Núcleo técnico en cubierta. Las canalizaciones quedan tras el revestimiento.
+  group.setAttribute('class', 'roofDeck')
+  deck(4.01, 'var(--roof)', 'var(--edge)')
+  // Juntas y sombras sobre la azotea.
+  for (const x of [1, 2.5, 4, 5.5, 7, 8.5])
+    line(
+      [
+        [x, 4.78, 4.025],
+        [x, 6, 4.025],
+      ],
+      'var(--shadow)',
+      0.45,
+    ).setAttribute('opacity', 0.45)
+  for (const y of [2.4, 3.55, 4.78])
+    line(
+      [
+        [7.1, y, 4.025],
+        [10, y, 4.025],
+      ],
+      'var(--shadow)',
+      0.45,
+    ).setAttribute('opacity', 0.45)
+  // Tres núcleos aproximados sobre las zonas rayadas del esquema de situación.
   layer()
   part(0.88)
-  block(
-    2.1,
-    1.35,
-    4,
-    2.1,
-    1.62,
-    0.48,
-    'var(--band)',
-    'var(--stone)',
-    'var(--return)',
-    'var(--edge)',
-  )
+  group.setAttribute('class', 'headhouses')
+  for (const [x, y, w, d] of [
+    [4.2, 4.2, 1.03, 0.62],
+    [7.17, 2.52, 1.1, 0.64],
+    [3.88, 1.18, 0.92, 0.57],
+  ]) {
+    line(
+      [
+        [x, y, 4.02],
+        [x + w, y, 4.02],
+        [x + w, y + d, 4.02],
+        [x + w - 0.21, y + d + 0.11, 4.02],
+        [x - 0.21, y + d + 0.11, 4.02],
+        [x - 0.21, y + 0.11, 4.02],
+      ],
+      'none',
+      0,
+      '#232c30',
+    ).setAttribute('opacity', 0.24)
+    block(
+      x,
+      y,
+      4.02,
+      w,
+      d,
+      0.38,
+      'var(--band)',
+      'var(--stone)',
+      'var(--return)',
+      'var(--edge)',
+    )
+    rect(
+      x + 0.08,
+      y + 0.065,
+      4.41,
+      w - 0.16,
+      d - 0.13,
+      'var(--edge)',
+      'var(--stone)',
+    )
+  }
+  part(0.92)
+  // Rejilla técnica del zócalo de esquina.
+  for (let j = 0; j < 4; j++)
+    panel(true, 0.02, 0.21, 0.36 + j * 0.04, 0.381 + j * 0.04, 'var(--shadow)')
   for (let z = 0; z < 4; z++) {
     part(z * 0.21)
     group.setAttribute('class', 'conduits')
@@ -506,9 +712,10 @@ export function building(svg) {
     for (const side of [false, true]) {
       part((z - 1) * 0.23 + (side ? 0.11 : 0))
       group.setAttribute('class', 'terraces')
-      for (const [a, b] of balconies[z][Number(side)]) {
-        const depth = z === 3 ? 0.19 : 0.48
-        const reach = z === 3 ? 0.16 : 0.31
+      for (const [a, b] of elevations[Number(side)][z].bays) {
+        const depth =
+          (side ? 1 : 0.55) * (z === 3 && (a === 0 || b === 10) ? 0.035 : 0.32)
+        const reach = depth < 0.06 ? 0.035 : 0.28
         line(
           [
             face(side, a, z),
@@ -552,11 +759,23 @@ export function building(svg) {
             0.7,
             '#729794',
           ).setAttribute('fill-opacity', 0.65)
-        panel(side, a, b, z, z + 0.39, 'var(--balustrade)', depth).setAttribute(
+        panel(side, a, b, z, z + 0.39, glassRail, depth).setAttribute(
           'fill-opacity',
-          0.83,
+          0.68,
         )
-        line([at(a, 0.39), at(b, 0.39)], '#e4f2e7', 1)
+        const span = b - a
+        line(
+          [
+            at(a + span * 0.07, 0),
+            at(a + span * 0.26, 0),
+            at(a + span * 0.46, 0.39),
+            at(a + span * 0.27, 0.39),
+          ],
+          'none',
+          0,
+          '#fff',
+        ).setAttribute('opacity', 0.11)
+        line([at(a, 0.39), at(b, 0.39)], '#e4f2e7', 0.75)
         line([at(a, 0), at(b, 0)], '#313f42', 1.8)
         line([at((a + b) / 2, 0), at((a + b) / 2, 0.39)], '#e2e8de', 0.65)
         if (z === 3)
@@ -568,61 +787,51 @@ export function building(svg) {
       }
     }
   }
-  // Cubierta plana con peto continuo, solárium y piscina. Ubicación ilustrativa.
+  // Los esquemas no acotan la piscina. Se representa en el ala del portal 3.
   part(0.68)
-  for (const side of [false, true]) {
-    const w = side ? 6 : 10
-    panel(side, 0, w, 3.91, 4.2, side ? 'var(--edge)' : 'var(--band)')
-  }
-  for (const [a, b] of [
-    [
-      [0, 6],
-      [0, 0],
-    ],
-    [
-      [0, 0],
-      [10, 0],
-    ],
-  ]) {
+  group.setAttribute('class', 'parapet')
+  for (const [i, a] of footprint.entries()) {
+    const b = footprint[(i + 1) % footprint.length]
     line(
       [
         [...a, 4],
         [...b, 4],
-        [...b, 4.2],
-        [...a, 4.2],
+        [...b, 4.18],
+        [...a, 4.18],
       ],
       'var(--edge)',
-      0.8,
-      'var(--edge)',
+      0.5,
+      i === 0 ? 'var(--band)' : 'var(--edge)',
     )
     line(
       [
-        [...a, 4.2],
-        [...b, 4.2],
+        [...a, 4.18],
+        [...b, 4.18],
       ],
       'var(--band)',
-      2.3,
+      1.45,
     )
   }
   part(0.79)
   group.setAttribute('class', 'pool')
-  rect(5.2, 1.1, 4.04, 3.94, 2.52, 'var(--band)', 'var(--edge)')
-  rect(5.36, 1.27, 4.06, 3.62, 2.18, 'var(--water)', '#519eac')
+  rect(5.18, 0.19, 4.04, 3.54, 0.87, 'var(--band)', 'var(--edge)')
+  rect(5.29, 0.26, 4.065, 3.32, 0.73, 'var(--water)', '#519eac')
   for (let i = 0; i < 3; i++) {
-    const y = 1.62 + i * 0.57
+    const y = 0.43 + i * 0.19
     line(
       [
-        [5.66 + i * 0.7, y, 4.075],
-        [6.62 + i * 0.7, y, 4.075],
+        [5.66 + i * 0.67, y, 4.075],
+        [6.62 + i * 0.67, y, 4.075],
       ],
       '#c5fcf1',
-      1.3,
+      0.9,
     )
   }
   part(0.91)
-  for (const x of [5.65, 6.56, 7.47, 8.38]) {
-    rect(x, 4.05, 4.06, 0.45, 1.1, '#fff2d6', '#a08f80')
-    rect(x, 4.05, 4.08, 0.45, 0.26, '#d99b73', '#d99b73')
+  group.setAttribute('class', 'sunDeck')
+  for (const x of [5.4, 5.92, 6.44, 6.96]) {
+    rect(x, 1.14, 4.06, 0.32, 0.45, '#fff2d6', '#a08f80')
+    rect(x, 1.14, 4.08, 0.32, 0.11, '#d99b73', '#d99b73')
   }
   layer()
   // Cerramiento de los sótanos al concluir la obra en la vista de sección.
@@ -636,68 +845,88 @@ export function building(svg) {
     for (let i = 0; i < w; i += 2)
       line([face(side, i, -2.18, 0.03), face(side, i, 0, 0.03)], '#638a80', 0.8)
   }
-  // El zócalo de acera marca la separación con los dos sótanos en sección.
   part(0)
-  rect(0, 6, 0, 11.55, 1.36, 'var(--walk)', '#b9c9b9')
-  rect(10, 0, 0, 1.55, 6, 'var(--walk)', '#b9c9b9')
-  for (let i = 0; i < 11; i++)
+  group.setAttribute('class', 'pavement')
+  rect(0, 6, 0, 10.44, 0.32, 'var(--walk)', 'var(--edge)')
+  rect(10, 0, 0, 0.44, 6, 'var(--walk)', 'var(--edge)')
+  for (let i = 0; i < 15; i++)
     line(
       [
-        [i, 6, 0],
-        [i, 7.36, 0],
+        [i * 0.7, 6, 0],
+        [i * 0.7, 6.32, 0],
       ],
-      '#819792',
-      0.7,
+      'var(--shadow)',
+      0.5,
     )
-  part(0.1)
-  rect(11.55, 0, 0, 0.74, 7.36, '#396954', '#87ac87')
-  rect(-1.6, 6, 0, 1.6, 1.36, '#396954', '#87ac87')
-  let tree = 0
-  for (const [x, y, h] of [
-    [-1.6, 6.5, 1.65],
-    [-0.6, 7.5, 1.28],
-    [11, 1, 1.9],
-    [11.3, 2.6, 1.1],
-    [12, 4, 1.55],
-  ]) {
-    part(0.17 + tree++ * 0.19)
-    const crown = node(group, 'ellipse', {
-      rx: h * 10,
-      ry: h * 21,
-      fill: '#427962',
-      stroke: '#c2e69f',
+  part(0.25)
+  group.setAttribute('class', 'bollards')
+  for (const x of [1.32, 3.55, 7.95, 9.86, 10.35]) {
+    line(
+      [
+        [x, 6.28, 0],
+        [x, 6.28, 0.27],
+      ],
+      '#575c59',
+      1.8,
+    )
+    line(
+      [
+        [x, 6.28, 0.235],
+        [x, 6.28, 0.257],
+      ],
+      '#ecdfc8',
+      1.8,
+    )
+  }
+  if (svg.id === 'explorerModel') {
+    const labels = node(svg, 'g', {
+      class: 'siteLabels',
+      'pointer-events': 'none',
     })
-    const draw = () => {
-      const [cx, cy] = point([x, y, h]).split(',')
-      crown.setAttribute('cx', cx)
-      crown.setAttribute('cy', cy)
+    for (const [text, x, y, z] of [
+      ['Portal 1', 3.3, 5.48, 4.2],
+      ['Portal 2', 8.9, 3.55, 4.2],
+      ['Portal 3', 2.4, 0.74, 4.2],
+      ['Patio', 5, 2.83, 0],
+    ]) {
+      const pin = node(labels, 'g', {})
+      node(pin, 'rect', {
+        x: -23,
+        y: -8,
+        width: 46,
+        height: 16,
+        rx: 4,
+        fill: '#14342f',
+        stroke: '#c4d5ba',
+        'stroke-width': 0.5,
+      })
+      node(pin, 'text', {
+        'text-anchor': 'middle',
+        y: 3,
+        'font-size': 9,
+        fill: '#fffbe9',
+        'font-weight': 550,
+      }).textContent = text
+      project.push(() =>
+        pin.setAttribute('transform', 'translate(' + point([x, y, z]) + ')'),
+      )
     }
-    draw()
-    project.push(draw)
-    line(
-      [
-        [x, y, 0],
-        [x, y, h * 1.35],
-      ],
-      '#d6e8ac',
-      1.4,
-    )
-    line(
-      [
-        [x - 0.23, y, h],
-        [x, y, 0.78 * h],
-        [x + 0.25, y, 1.17 * h],
-      ],
-      '#d6e8ac',
-    )
   }
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
   let sectionAngle
-  function render(progress, assemble, playing, streetView = false) {
-    if (exterior !== streetView) {
-      if (streetView) sectionAngle = angle
+  function render(
+    progress,
+    assemble,
+    playing,
+    streetView = false,
+    topView = false,
+  ) {
+    if (exterior !== streetView || aerial !== topView) {
+      if (streetView && !exterior) sectionAngle = angle
+      aerial = topView
+      svg.classList.toggle('aerial', aerial)
       exterior = streetView
-      rotate(exterior ? 32 : sectionAngle)
+      rotate(aerial ? 45 : exterior ? 32 : sectionAngle)
       svg.classList.toggle('exterior', exterior)
     }
     street.style.display = exterior ? '' : 'none'

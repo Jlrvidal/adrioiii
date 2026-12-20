@@ -847,7 +847,13 @@
 
 /* Materiales de Adrio III en portada, calendario y visor de fotos. */
 .architecture {
-  --stone: #e8dfd3;
+  --joint: #847268;
+  --paneTop: #24272c;
+  --paneMid: #595653;
+  --paneBase: #928b7f;
+  --frost: #d5e0dc;
+  --railFoot: #586c68;
+  --stone: #e3d8cb;
   --return: #baaea3;
   --band: #fff8eb;
   --edge: #cfc6ba;
@@ -865,6 +871,12 @@
   --road: #4a6364;
 }
 :root[data-theme='dark'] .architecture {
+  --joint: #655e60;
+  --paneTop: #122433;
+  --paneMid: #233847;
+  --paneBase: #3c5664;
+  --frost: #8ba4a7;
+  --railFoot: #3c595e;
   --stone: #afaba4;
   --return: #797e84;
   --band: #dad7cb;
@@ -930,7 +942,7 @@
   width: 44%;
   right: 3.5%;
 }
-#building.exterior > g:first-child {
+#building.exterior .siteGrid {
   opacity: 0.07;
 }
 .sketching #coverFig:not(.withPhoto) figcaption,
@@ -1017,4 +1029,14 @@
       stroke-dashoffset: 0;
     }
   }
+}
+
+.architecture:not(.aerial) :is(.siteLabels, .patioFloor),
+.architecture.exterior:not(.aerial)
+  :is(.court, .roofDeck, .headhouses, .pool, .parapet, .sunDeck, .siteGrid),
+.architecture.exterior:not(.aerial) [data-layer='2'] > g:not([data-slab]) {
+  display: none;
+}
+.architecture.exterior:not(.aerial) .residentialFloor {
+  visibility: hidden;
 }

@@ -1,6 +1,6 @@
-import { building } from './building.js?v=4.0.0'
-import { constructionAt } from './simulation.js?v=4.0.0'
-import { element as el } from './chart.js?v=4.0.0'
+import { building } from './building.js?v=4.0.1'
+import { constructionAt } from './simulation.js?v=4.0.1'
+import { element as el } from './chart.js?v=4.0.1'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -14,7 +14,7 @@ export function layerProgress(view, selected, visible, snapshot) {
   if (view === 'phase' && snapshot) return snapshot.progress
   return phases.map((_, i) => {
     if (view === 'layers') return visible[i] ? 1 : null
-    return view === 'exterior' || i <= selected ? 1 : null
+    return view === 'exterior' || view === 'aerial' || i <= selected ? 1 : null
   })
 }
 
@@ -143,14 +143,14 @@ export function buildingExplorer(gallery, schedule, store) {
   }
   function render() {
     const layers = view === 'layers',
-      outside = view === 'exterior'
+      outside = view === 'exterior' || view === 'aerial'
     const state = schedule(),
       p = state.plans.pesimista[selected]
     const count = visible.filter(Boolean).length
     const progress = layerProgress(view, selected, visible, snapshot)
     const changedView = dialog.dataset.view !== view
     dialog.dataset.view = view
-    scene.render(progress, false, false, outside)
+    scene.render(progress, false, false, outside, view === 'aerial')
     if (changedView) reset()
     if (
       changedView &&
@@ -187,13 +187,16 @@ export function buildingExplorer(gallery, schedule, store) {
     $('explorerToday').hidden = layers
     $('isolateLayer').hidden = layers && count === 1
     $('isolateLayer').textContent = 'Aislar esta capa'
-    $('modelState').textContent = outside
-      ? 'Simulación · Exterior terminado'
-      : layers
-        ? 'Modelo por capas'
-        : snapshot
-          ? 'Plan realista · ' + format(Math.floor(snapshot.time))
-          : 'Hasta ' + descriptions[selected][1].toLowerCase()
+    $('modelState').textContent =
+      view === 'aerial'
+        ? 'Planta de conjunto · Simulación'
+        : outside
+          ? 'Simulación · Exterior terminado'
+          : layers
+            ? 'Modelo por capas'
+            : snapshot
+              ? 'Plan realista · ' + format(Math.floor(snapshot.time))
+              : 'Hasta ' + descriptions[selected][1].toLowerCase()
     const saved = store()
     const period =
       state.completed[selected] && saved?.stamp
@@ -208,6 +211,7 @@ export function buildingExplorer(gallery, schedule, store) {
     $('phasePeriod').textContent =
       period + ' · ' + format(p.s) + ' – ' + format(p.s + p.d)
     $('phasePurpose').textContent = descriptions[selected][2]
+    $('siteNote').hidden = !outside
     photos()
   }
   function goToday() {
@@ -224,7 +228,8 @@ export function buildingExplorer(gallery, schedule, store) {
         if (view === tab.dataset.view) return
         view = tab.dataset.view
         snapshot = null
-        if (view === 'exterior') selected = phases.length - 1
+        if (view === 'exterior' || view === 'aerial')
+          selected = phases.length - 1
         if (view === 'layers') visible[selected] = true
         render()
       }),
