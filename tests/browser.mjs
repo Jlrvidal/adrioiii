@@ -450,14 +450,113 @@ try {
     published_at: null,
   })
   await page.reload()
-  await page
-    .locator('#visitNews')
-    .filter({ hasText: '1 foto · 1 comentario' })
-    .waitFor()
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#visitNews')
+      .textContent.includes('1 foto · 1 comentario'),
+  )
   await page.locator('#coverFig.withPhoto').waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
-  await shot('news-mobile')
-  await page.locator('#moreNews').click()
+  assert.equal(
+    await page
+      .locator('#portada #moreNews, #portada #visitNews, #newsPreview')
+      .count(),
+    0,
+  )
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page
+    .locator('#coverCaption')
+    .filter({ hasText: '2 de enero de 2021' })
+    .waitFor()
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => Number.isFinite(a.effect.getTiming().iterations))
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  )
+  await shot('photo-mobile')
+  await page.locator('#diario #moreNews').click()
+  assert.ok(await page.locator('#visitNews').isVisible())
+  await page
+    .locator('#newsDialog')
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  await shot('news-dialog')
+  await page.locator('#newsDialog form button').click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.locator('#coverPrev').click()
+  await page
+    .locator('#coverCaption')
+    .filter({ hasText: '4 de mayo de 2020' })
+    .waitFor()
+  await page.locator('#coverCaption').click()
+  assert.equal(await page.locator('#albumDate').inputValue(), '2020-05-04')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.locator('#coverLink').click({ position: { x: 100, y: 100 } })
+  await page.locator('#viewer[open] #framePhoto[src]').waitFor()
+  await page.locator('#closeView').click()
+  await page.locator('#switchCover').click()
+  const swipe = await page.context().newCDPSession(page)
+  for (const [type, x] of [
+    ['touchStart', 280],
+    ['touchMove', 120],
+    ['touchEnd', null],
+  ]) {
+    await swipe.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x ? [{ x, y: 190, id: 0 }] : [],
+    })
+  }
+  await swipe.detach()
+  await page
+    .locator('#coverCaption')
+    .filter({ hasText: 'Cimentación' })
+    .waitFor()
+  assert.match(await page.locator('#coverCaption').textContent(), /Cimentación/)
+  assert.equal(await page.locator('#building [data-layer]:visible').count(), 1)
+  await page.locator('#coverCaption').click()
+  await page.locator('#phaseDialog[open] form button').click()
+  await page.locator('#switchCover').click()
+  await page.locator('#coverFig.withPhoto').waitFor()
+  await page.locator('#coverNext').press('ArrowRight')
+  await page
+    .locator('#coverCaption')
+    .filter({ hasText: '2 de enero de 2021' })
+    .waitFor()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await page.locator('#coverFig.withPhoto').waitFor()
+  await shot('photo-wide')
+  await page.locator('#switchCover').click()
+  assert.equal(
+    await page
+      .locator('#portada')
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
+  )
+  await page.locator('.forecast[data-scenario=optimista]').click()
+  assert.equal(
+    await page.locator('#optimista').getAttribute('aria-pressed'),
+    'true',
+  )
+  await page.locator('.forecast[data-scenario=realista]').click()
+  assert.equal(
+    await page.locator('#realista').getAttribute('aria-pressed'),
+    'true',
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#coverPrev').click()
+  await page.locator('#coverNext').click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await shot('switch-mobile')
+  await page.locator('#coverFilm').click()
+  await page.locator('#viewer[open] #timeView[aria-pressed=true]').waitFor()
+  await page.locator('#closeView').click()
+  await page.locator('#diario #moreNews').click()
+  await page.locator('#newsDialog[open]').waitFor()
+  assert.equal(await page.locator('#visitNews').isVisible(), false)
   await page
     .locator('#newsList .newsItem')
     .filter({ hasText: '1 foto' })
@@ -590,6 +689,7 @@ try {
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
+    [768, 1024],
     [390, 844],
     [320, 568],
   ]) {
@@ -599,9 +699,7 @@ try {
       .locator('#status')
       .filter({ hasText: 'Publicación sincronizada' })
       .waitFor()
-    await page.waitForFunction(
-      () => document.querySelector('.cover img').naturalWidth > 0,
-    )
+    await page.locator('#building [data-layer="6"]:visible').waitFor()
     for (const theme of ['light', 'dark']) {
       await page.locator('#theme').selectOption(theme)
       await page.evaluate(() => window.scrollTo(0, 0))
@@ -650,6 +748,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.reload()
   await page.locator('#theme').selectOption('light')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   // Sin repeticiones: un enlace por sección y portada sin textos duplicados.
   assert.deepEqual(
     await page
