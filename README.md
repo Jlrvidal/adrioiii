@@ -7,6 +7,16 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 3.8
+
+- **Lupa** o **Ctrl/⌘ + K** abre la búsqueda global. Combina una fecha, palabras sin tildes, una fase o una perspectiva. Por ejemplo, prueba «fachada 19/12/2026». Filtra por tipo y pulsa Intro para abrir el primer resultado. Solo se consulta el contenido público cargado en la página.
+- **Campana** permite elegir avisos de fotos publicadas, observaciones, comentarios y cambios del calendario. Están desactivados de inicio. Se comprueban al consultar el portal, al volver a la pestaña y al entrar de nuevo. Si lo solicitas y el navegador lo permite, también aparece una notificación del sistema con los recuentos. Con la web cerrada no hay envío remoto en tiempo real. Las preferencias y las fechas de los últimos avisos se guardan en este navegador. «Desactivar todos» cancela los avisos. El correo de moderación existente sigue funcionando por separado.
+- **Diario de obra → Informe PDF** permite elegir un mes y hasta cuatro fotos del álbum. Incluye las publicaciones del periodo y el calendario vigente al descargar el informe. La marca dorada identifica las fases previstas para ese mes. Un informe puede indicar datos parciales si una fuente no está disponible. Necesitas conexión para descargar el generador y las fotos que falten. El informe se crea en tu dispositivo.
+- **Administración → Calendario** compara las entregas y cuenta las fases modificadas del borrador antes de publicarlo. En **Fotografías** verás la proporción de imágenes clasificadas por perspectiva y podrás abrir la siguiente sin etiqueta.
+- La caché temporal descarta primero las imágenes usadas hace más tiempo y limita tanto la cantidad como el tamaño de las imágenes en memoria. Los presupuestos son menores en pantallas estrechas. Si el índice del álbum no cambia se conserva la colección existente. La biblioteca local pdf-lib 1.17.1 (licencia MIT en `vendor/pdf-lib-LICENSE.md`) se carga solo al generar un informe.
+
+**Activación desde 3.7.** Publica la interfaz y el servicio de caché 3.8.0. No hay migraciones, secretos, permisos ni tareas de Supabase que configurar.
+
 ### Versión 3.7
 
 - **Fotos de la obra → Galería** permite recorrer un año en mosaicos por mes. Las vistas Día, Mes y Fase se mantienen. Abre una foto y pulsa en la tira de miniaturas para ir a otra fecha. La reproducción de **Evolución** indica el día de captura y la fase asignada. Si falta la fase, aparece una previsión identificada como tal.
@@ -145,7 +155,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V3.7, vuelve a desplegar la interfaz de la V3.6 (`53f7c21`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V3.8, vuelve a desplegar la interfaz de la V3.7 (`0ae69bc`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

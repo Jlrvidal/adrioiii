@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=3.7.0'
+import { element as el } from './chart.js?v=3.8.0'
 import { day } from './phases.js'
 
 const $ = (id) => document.getElementById(id)
@@ -72,7 +72,7 @@ export function summary(items, since) {
   if (counts.plan) parts.push('calendario actualizado')
   return parts.join(' · ')
 }
-export function news() {
+export function news(notify) {
   const started = Date.now()
   const key = 'adrio:lastVisit:' + location.pathname
   let since = 0,
@@ -128,7 +128,6 @@ export function news() {
     }
     // No avanzar la visita si falta alguno de los cuatro orígenes.
     if (
-      !recorded &&
       !document.hidden &&
       store?.source === 'remote' &&
       album.ready() &&
@@ -136,6 +135,8 @@ export function news() {
       notes.ready()
     ) {
       try {
+        notify(events)
+        if (recorded) return
         recorded = true
         localStorage.setItem(
           key,

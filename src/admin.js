@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=3.7.0'
+import { element as el } from './chart.js?v=3.8.0'
 import { phases, scenarioNames, format, delivery } from './schedule.js'
 const $ = (id) => document.getElementById(id)
 export function panel(id) {
@@ -6,6 +6,60 @@ export function panel(id) {
     const selected = button.dataset.panel === id
     button.setAttribute('aria-pressed', String(selected))
     $(button.dataset.panel).hidden = !selected
+  }
+}
+export function impact(old, next) {
+  return Object.entries(scenarioNames).map(([key, name]) => {
+    const from = old.plans[key],
+      to = next.plans[key]
+    const changed = to.filter(
+      (phase, i) =>
+        phase.s !== from[i].s ||
+        phase.d !== from[i].d ||
+        old.completed[i] !== next.completed[i],
+    ).length
+    return {
+      name,
+      changed,
+      start: Math.min(from[0].s, to[0].s),
+      before: delivery(from),
+      after: delivery(to),
+    }
+  })
+}
+function showImpact(box, old, next) {
+  const values = impact(old, next)
+  const start = Math.min(...values.map((v) => v.start))
+  const span = Math.max(...values.flatMap((v) => [v.before, v.after])) - start
+  box.replaceChildren()
+  box.className = 'impactGraph'
+  for (const { name, before, after, changed } of values) {
+    const item = el('div'),
+      delta = after - before,
+      n = Math.abs(delta)
+    const summary = n
+      ? n + (n === 1 ? ' mes' : ' meses') + (delta > 0 ? ' después' : ' antes')
+      : 'Misma entrega'
+    item.append(el('strong', 'Entrega ' + name), el('b', summary))
+    for (const [text, value] of [
+      ['Actual', before],
+      ['Borrador', after],
+    ]) {
+      const bar = el('i')
+      bar.style.width = (100 * (value - start)) / span + '%'
+      const track = el('span', '', 'impactTrack')
+      track.append(bar)
+      const row = el('div', '', 'impactRow')
+      row.append(el('span', text), track, el('time', format(value)))
+      item.append(row)
+    }
+    item.append(
+      el(
+        'small',
+        changed + (changed === 1 ? ' fase modificada' : ' fases modificadas'),
+      ),
+    )
+    box.append(item)
   }
 }
 export function administration(getStore) {
@@ -71,7 +125,9 @@ export function administration(getStore) {
           : '')
       : 'No hay diferencias con el calendario publicado.'
     $('publishPlan').disabled = !box.childElementCount
+    showImpact($('reviewImpact'), old, next)
     $('reviewDialog').showModal()
+    $('reviewDialog').scrollTop = 0
   }
   $('continueEditing').onclick = () => $('reviewDialog').close()
   $('publishPlan').onclick = async () => {
@@ -94,6 +150,10 @@ export function administration(getStore) {
     }
   }
   return (store, active) => {
+    const graph = $('draftImpact')
+    graph.hidden = !active || !store?.draft
+    if (!graph.hidden) showImpact(graph, store.published, store.draft.state)
+    else graph.replaceChildren()
     $('manage').hidden = !active
     $('draftBar').hidden = !active || !store?.draft
     $('saveDraft').disabled =
@@ -120,6 +180,7 @@ export function administration(getStore) {
       reviewed = null
       $('reviewDialog').close()
       $('changes').replaceChildren()
+      $('reviewImpact').replaceChildren()
       $('comparison').replaceChildren()
       $('list').replaceChildren()
     }

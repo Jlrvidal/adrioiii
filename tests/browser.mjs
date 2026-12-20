@@ -1,6 +1,6 @@
 // BROWSER_EXECUTABLE and PLAYWRIGHT_MODULE optionally select preinstalled tools.
 import { createServer } from 'node:http'
-import { readFile, mkdir } from 'node:fs/promises'
+import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { defaults, phases, edit, monthISO, offsetOf } from '../src/schedule.js'
@@ -879,6 +879,126 @@ try {
       hasText: '7 fotos · 1 comentario · 1 actualización del calendario',
     })
     .waitFor()
+  // Los informes se generan bajo demanda en el dispositivo y solo con datos públicos.
+  assert.equal(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .some((r) => r.name.includes('pdf-lib')),
+    ),
+    false,
+  )
+  await page.locator('#openReport').click()
+  assert.equal(await page.locator('#reportMonth').inputValue(), '2026-12')
+  assert.equal(await page.locator('#photoChoices input:checked').count(), 4)
+  assert.equal(await page.locator('#photoChoices input:disabled').count(), 3)
+  await page.locator('#photoChoices input').first().uncheck()
+  await page.locator('#photoChoices input').last().check()
+  await page.locator('#photoChoices img[src]').first().waitFor()
+  await shot('report-mobile')
+  const pdfReady = page.waitForEvent('download', { timeout: 10000 })
+  await page.locator('#makeReport').click()
+  const filePDF = await pdfReady
+  assert.equal(filePDF.suggestedFilename(), 'Adrio-III-2026-12.pdf')
+  const pdfData = await readFile(await filePDF.path())
+  assert.equal(pdfData.subarray(0, 5).toString(), '%PDF-')
+  assert.ok(pdfData.toString('latin1').includes('/Image'))
+  if (process.env.SHOTS)
+    await writeFile(process.env.SHOTS + '/monthly.pdf', pdfData)
+  await page.locator('#reportMonth').selectOption('2026-11')
+  assert.equal(await page.locator('#photoChoices input').count(), 0)
+  await page.locator('#reportDialog .dismiss').click()
+  await page.keyboard.press('Control+k')
+  await page.locator('#query').fill('fachada 19/12/2026')
+  assert.equal(await page.locator('#findResults button').count(), 1)
+  await page.locator('#query').press('Enter')
+  assert.ok(
+    await page.locator('#viewer').isVisible(),
+    JSON.stringify({
+      errors,
+      active: await page.evaluate(() => document.activeElement.id),
+    }),
+  )
+  await page
+    .locator('#viewer[open] #frameDate[datetime="2026-12-19"]')
+    .waitFor()
+  await page.locator('#closeView').click()
+  await page.locator('#findOpen').click()
+  await page.locator('#query').fill('cimentacion')
+  await shot('search-mobile')
+  await page.locator('#findFilters button').filter({ hasText: 'Fases' }).click()
+  await page.locator('#findResults button').first().click()
+  await page.locator('#phaseDialog[open] .dismiss').click()
+  await page.locator('#findOpen').click()
+  await page.locator('#query').fill('planta baja')
+  await page.locator('#findResults button').click()
+  await page.locator('#comentario-story').waitFor()
+  assert.ok(await page.locator('#bulletin').isHidden())
+  await page.locator('#alertsOpen').click()
+  assert.equal(await page.locator('#alertForm input:checked').count(), 0)
+  await page.locator('#alertForm [value=comment]').check()
+  // Nunca se solicita permiso ni se lanza una notificación en el sistema del equipo.
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { permission: 'denied', requestPermission: async () => 'denied' },
+    })
+  })
+  await page.locator('#systemAlerts').check()
+  await page.locator('#alertForm button[type=submit]').click()
+  await page
+    .locator('#alertStatus')
+    .filter({ hasText: 'no ha concedido permiso' })
+    .waitFor()
+  await page.evaluate(() => {
+    Notification.permission = 'granted'
+    Notification.requestPermission = async () => 'granted'
+  })
+  await page.locator('#systemAlerts').check()
+  await shot('alerts-mobile')
+  await page.locator('#alertForm button[type=submit]').click()
+  await page.locator('#preferences .dismiss').click()
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: {
+        permission: 'granted',
+        requestPermission: async () => 'granted',
+      },
+    })
+    window.received = []
+    navigator.serviceWorker.getRegistration = async () => ({
+      getNotifications: async () => [],
+      showNotification: async (title, opts) =>
+        window.received.push({ title, body: opts.body }),
+    })
+  })
+  comments.push({
+    id: 'just-now',
+    posted_on: '2026-12-20',
+    created_at: '2026-12-20T12:01:00Z',
+    body: 'Publicación reciente',
+  })
+  await page.reload()
+  await page
+    .locator('#readBulletin')
+    .filter({ hasText: '1 comentario' })
+    .waitFor()
+  assert.deepEqual(await page.evaluate(() => window.received), [
+    { title: 'Adrio III · Novedades', body: '1 comentario' },
+  ])
+  await page.locator('#readBulletin').click()
+  await page.locator('#newsDialog[open] .dismiss').click()
+  await page.reload()
+  await page.locator('#comentario-just-now').waitFor()
+  assert.equal(await page.evaluate(() => window.received.length), 0)
+  assert.ok(await page.locator('#bulletin').isHidden())
+  await page.locator('#alertsOpen').click()
+  await page.locator('#stopAlerts').click()
+  await page.locator('#preferences .dismiss').click()
+  comments.pop()
+  await page.reload()
+  await december.locator('summary').waitFor()
   await page.locator('#viewGallery').click()
   assert.equal(await page.locator('#albumDate').inputValue(), '2026')
   assert.equal(await page.locator('#dailyImages .mosaic figure').count(), 7)
@@ -1384,16 +1504,19 @@ try {
     assert.equal(writes, count)
     await page.locator('#quickReview').click()
     await page.locator('#reviewDialog[open] table').first().waitFor()
+    assert.equal(await page.locator('#reviewImpact .impactTrack').count(), 4)
     if (!count) await shot('review-draft')
     assert.equal(writes, count)
     await page.locator('#publishPlan').click()
     await page.locator('#draftBar').waitFor({ state: 'hidden' })
   }
   await page.locator('#draftBar').waitFor()
+  assert.equal(await page.locator('#draftImpact .impactTrack').count(), 4)
   await page.locator('#quickReview').click()
   await page.locator('#continueEditing').click()
   await page.locator('#viewAsVisitor').click()
   assert.equal(await page.locator('#draftBar').isVisible(), false)
+  assert.equal(await page.locator('#draftImpact .impactTrack').count(), 0)
   assert.equal(await page.locator('.handle').count(), 0)
   assert.equal(writes, 0)
   await page.locator('#returnEdit').click()

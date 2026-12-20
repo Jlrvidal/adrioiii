@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.8
+
+Public search and monthly PDF reports use the loaded public data and the published schedule. The local pdf-lib 1.17.1 module is loaded only during PDF generation. Per-device notifications are opt-in. The portal checks on visible refreshes and reopening, with an optional browser notification and an in-page fallback. There is no remote push subscription or delivery while the site is closed. Existing moderation email is unchanged.
+
+Administrators can preview delivery shifts in both scenarios and review missing photo perspectives. The photo cache uses bounded least-recently-used eviction in memory. Publish the static assets and service worker 3.8.0 together. No Supabase migration, new permissions or credentials are required. Redeploy `0ae69bc` for a frontend-only rollback to 3.7.
+
 ## Version 3.7
 
 The annual mosaic, chronological filmstrip and monthly diary share the public album index and its thumbnail cache. Automatic comparison uses tagged perspectives spanning different capture dates. Visitors can override either image. The side-by-side simulation uses the current published Realista plan at the capture date. Monthly summaries group public images, observations, comments and calendar updates. The existing public `adrio_forecasts` RPC supplies revision numbers and publication dates. The diary does not require the administrator history endpoint.

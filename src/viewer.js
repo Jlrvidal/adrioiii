@@ -1,11 +1,11 @@
 import { day, descriptions } from './phases.js'
 import { phases, today, delivery } from './schedule.js'
-import { building } from './building.js?v=3.7.0'
-import { constructionAt } from './simulation.js?v=3.7.0'
-import { element as el } from './chart.js?v=3.7.0'
+import { building } from './building.js?v=3.8.0'
+import { constructionAt } from './simulation.js?v=3.8.0'
+import { element as el } from './chart.js?v=3.8.0'
 
 const $ = (id) => document.getElementById(id)
-const angles = [
+export const angles = [
   ['front', 'Fachada principal'],
   ['rear', 'Fachada posterior'],
   ['side', 'Vista lateral'],
