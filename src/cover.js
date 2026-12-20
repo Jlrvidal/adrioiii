@@ -1,72 +1,37 @@
-import { day, descriptions } from './phases.js'
-import { building } from './building.js?v=3.4.1'
+import { day } from './phases.js'
+import { simulation } from './simulation.js?v=3.5.0'
 
 const $ = (id) => document.getElementById(id)
-// Los intervalos son [inicio, fin). En los solapes manda la fase activa más avanzada.
-export function plannedPhase(state, now) {
-  const plan = state.plans.pesimista
-  const active = plan.findLastIndex((p) => p.s <= now && now < p.s + p.d)
-  if (active >= 0) return { index: active, label: 'Hoy · Previsión realista' }
-  const last = plan.findLastIndex((p) => p.s <= now)
-  if (last < 0) return { index: 0, label: 'Próxima fase · Realista' }
-  return {
-    index: last,
-    label:
-      last === plan.length - 1
-        ? 'Fin del plan realista'
-        : 'Entre fases · Realista',
-  }
-}
-
-export function cover(source, archive, key, chooseDay, openPhase) {
+export function cover(source, archive, key, chooseDay, openPhase, openMonth) {
   const fig = $('coverFig'),
     link = $('coverLink'),
-    toggle = $('switchCover'),
-    sketch = $('building')
-  const illustrate = building(sketch)
+    toggle = $('switchCover')
+  const model = simulation(openPhase, openMonth)
   let photos = [],
     index = 0,
-    forecast,
-    phase,
     request = 0,
     current = null,
     drawing = true
-  function caption(label, text, action) {
-    $('coverLabel').textContent = label
-    $('coverCaption').textContent = text
-    $('coverCaption').setAttribute(
-      'aria-label',
-      (drawing ? 'Ver fase' : 'Ver día en el álbum') + ' · ' + text,
-    )
-    link.setAttribute('aria-label', action + ' · ' + text)
-    const exploring = drawing && phase !== forecast.index
-    $('coverToday').hidden = !exploring
-    $('coverLabel').hidden = exploring
-    toggle.querySelector('span').textContent = drawing
-      ? 'Ver fotos'
-      : 'Ver edificio'
+  function setMode(isDrawing) {
+    drawing = isDrawing
     fig.classList.toggle('withPhoto', !drawing)
-    sketch.style.display = drawing ? '' : 'none'
     $('coverPhoto').hidden = drawing
     $('coverPrev').hidden = $('coverNext').hidden =
       !drawing && photos.length < 2
-    $('coverFilm').hidden = photos.length < 2
-    toggle.hidden = !photos.length
+    toggle.querySelector('span').textContent = drawing
+      ? 'Ver fotos'
+      : 'Ver edificio'
     fig.removeAttribute('aria-busy')
+    model.setVisible(drawing)
   }
-  function showDrawing(assemble = false, failed = false) {
+  function showDrawing() {
     request++
     link.querySelectorAll('img:not(#coverPhoto)').forEach((img) => img.remove())
-    drawing = true
     current = null
-    caption(
-      failed ? 'Foto no disponible' : forecast.label,
-      phase + 1 + ' / 7 · ' + descriptions[phase][1],
-      'Ver fase',
-    )
-    illustrate(phase, assemble)
+    setMode(true)
   }
   async function showPhoto() {
+    model.pause()
     const seq = ++request,
       row = photos[index]
     fig.setAttribute('aria-busy', 'true')
@@ -99,24 +64,28 @@ export function cover(source, archive, key, chooseDay, openPhase) {
       }
     } catch {
       if (seq === request) {
-        phase = forecast.index
-        showDrawing(true, true)
+        showDrawing()
+        $('coverLabel').textContent = 'Foto no disponible'
       }
     }
   }
   function describePhoto(row) {
     current = row
-    drawing = false
-    caption(
-      'Foto ' + (photos.length - index) + ' / ' + photos.length,
-      day(row.taken),
-      'Ampliar foto',
+    setMode(false)
+    $('coverLabel').textContent =
+      'Foto ' + (photos.length - index) + ' / ' + photos.length
+    const text = day(row.taken)
+    $('coverCaption').textContent = text
+    $('coverCaption').setAttribute(
+      'aria-label',
+      'Ver día en el álbum · ' + text,
     )
+    $('concurrent').replaceChildren()
+    link.setAttribute('aria-label', 'Ampliar foto · ' + text)
   }
   function step(dir) {
     if (drawing) {
-      phase = (phase + dir + descriptions.length) % descriptions.length
-      showDrawing()
+      model.step(dir)
     } else if (photos.length > 1) {
       index = (index - dir + photos.length) % photos.length
       showPhoto()
@@ -124,64 +93,67 @@ export function cover(source, archive, key, chooseDay, openPhase) {
   }
   $('coverPrev').onclick = () => step(-1)
   $('coverNext').onclick = () => step(1)
-  function backToToday() {
-    phase = forecast.index
-    showDrawing(true)
+  toggle.onclick = () => (drawing ? showPhoto() : showDrawing())
+  $('coverFilm').onclick = () => {
+    model.pause()
+    $('openTimeline').click()
   }
-  $('coverToday').onclick = () => {
-    backToToday()
-    $('coverCaption').focus({ preventScroll: true })
+  $('coverCaption').onclick = () =>
+    current ? chooseDay(current.taken, true) : model.inspect()
+  let drag,
+    ignoreClick = false
+  link.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return
+    ignoreClick = false
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      angle: model.angle(),
+      layer: e.target.closest('[data-layer]')?.dataset.layer,
+    }
+    link.setPointerCapture(e.pointerId)
   }
-  toggle.onclick = () => (drawing ? showPhoto() : backToToday())
-  $('coverFilm').onclick = () => $('openTimeline').click()
-  $('coverCaption').onclick = () => {
-    if (current) chooseDay(current.taken, true)
-    else openPhase(phase)
+  link.onpointermove = (e) => {
+    if (e.pointerId !== drag?.id) return
+    const dx = e.clientX - drag.x
+    if (Math.abs(dx) > 6) ignoreClick = true
+    if (drawing && ignoreClick) model.rotate(drag.angle + dx * 0.32)
   }
-  link.onclick = () => {
+  link.onpointerup = (e) => {
+    if (e.pointerId !== drag?.id) return
+    const dx = e.clientX - drag.x
+    if (!drawing && Math.abs(dx) > 44) {
+      ignoreClick = true
+      step(dx < 0 ? 1 : -1)
+    }
+    drag.id = null
+  }
+  link.onpointercancel = () => {
+    drag = null
+    ignoreClick = true
+  }
+  link.ondragstart = () => false
+  link.onclick = (e) => {
+    if (e.detail && ignoreClick) return
     if (current) archive.open('single', current)
-    else openPhase(phase)
+    else
+      model.inspect(
+        e.detail && drag?.layer !== undefined ? Number(drag.layer) : undefined,
+      )
   }
+  $('turnBuilding').onclick = () =>
+    model.rotate(model.angle() >= 65 ? 20 : model.angle() + 25)
   fig.onkeydown = (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
-      step(e.key === 'ArrowLeft' ? -1 : 1)
+      const dir = e.key === 'ArrowLeft' ? -1 : 1
+      if (drawing && (e.target === link || e.target === $('turnBuilding')))
+        model.rotate(model.angle() + dir * 8)
+      else step(dir)
     }
   }
-  let touch
-  link.addEventListener(
-    'touchstart',
-    (e) => {
-      touch = e.touches.length === 1 ? e.touches[0] : null
-    },
-    { passive: true },
-  )
-  link.addEventListener(
-    'touchend',
-    (e) => {
-      if (!touch) return
-      const end = e.changedTouches[0],
-        dx = end.clientX - touch.clientX
-      if (
-        Math.abs(dx) > 44 &&
-        Math.abs(dx) > Math.abs(end.clientY - touch.clientY) * 1.5
-      ) {
-        e.preventDefault()
-        step(dx < 0 ? 1 : -1)
-      }
-      touch = null
-    },
-    { passive: false },
-  )
-  function updatePlan(state, now) {
-    const next = plannedPhase(state, now)
-    if (next.index === forecast?.index && next.label === forecast.label) return
-    const initial = !forecast
-    forecast = next
-    phase = next.index
-    if (drawing) showDrawing(initial)
-  }
   function updatePhotos(rows) {
+    model.updatePhotos(rows)
     const latest = photos[0] && key(photos[0]),
       selected = photos[index] && key(photos[index])
     photos = [...rows].sort(
@@ -190,7 +162,7 @@ export function cover(source, archive, key, chooseDay, openPhase) {
     if (!photos.length) {
       index = 0
       $('coverPhoto').removeAttribute('src')
-      if (!drawing || fig.hasAttribute('aria-busy')) backToToday()
+      if (!drawing || fig.hasAttribute('aria-busy')) showDrawing()
       toggle.hidden = $('coverFilm').hidden = true
       return
     }
@@ -207,5 +179,5 @@ export function cover(source, archive, key, chooseDay, openPhase) {
     if (current && !photos.some((r) => key(r) === key(current))) showDrawing()
     showPhoto()
   }
-  return { updatePhotos, updatePlan }
+  return { updatePhotos, updatePlan: model.updatePlan }
 }

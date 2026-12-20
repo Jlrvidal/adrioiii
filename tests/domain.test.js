@@ -12,7 +12,7 @@ import {
   monthISO,
   phases,
 } from '../src/schedule.js'
-import { plannedPhase } from '../src/cover.js'
+import { constructionAt } from '../src/simulation.js'
 import { comparison } from '../src/chart.js'
 import { settings } from '../src/backend.js'
 test('Original estimates and explicit dependency overlaps survive moves, advances and resizes', () => {
@@ -125,27 +125,53 @@ test('Comparar mide la diferencia entre fines, aunque el optimista acabe más ta
 
 test('El edificio sigue la previsión realista al cambiar de mes en Madrid y prioriza la última fase activa', () => {
   const state = defaults()
-  const at = (iso) => plannedPhase(state, today(new Date(iso))).index
+  const at = (iso) => constructionAt(state, today(new Date(iso))).index
   assert.equal(at('2027-02-28T22:59:59Z'), 0)
   assert.equal(at('2027-02-28T23:00:00Z'), 1)
   assert.equal(at('2027-06-30T21:59:59Z'), 1)
   assert.equal(at('2027-06-30T22:00:00Z'), 2)
   for (const [i, p] of state.plans.pesimista.entries())
-    assert.equal(plannedPhase(state, p.s).index, i)
+    assert.equal(constructionAt(state, p.s).index, i)
 })
 test('El edificio distingue el inicio pendiente, las pausas y el fin del calendario', () => {
   const state = edit(defaults(), 'pesimista', 1, 6, 5)
-  assert.deepEqual(plannedPhase(state, -1), {
+  const phase = (t) => {
+    const { index, label } = constructionAt(state, t)
+    return { index, label }
+  }
+  assert.deepEqual(phase(-1), {
     index: 0,
     label: 'Próxima fase · Realista',
   })
-  assert.deepEqual(plannedPhase(state, 4), {
+  assert.deepEqual(phase(4), {
     index: 0,
     label: 'Entre fases · Realista',
   })
-  assert.equal(plannedPhase(state, 6).index, 1)
-  assert.deepEqual(plannedPhase(state, delivery(state.plans.pesimista)), {
+  assert.equal(constructionAt(state, 6).index, 1)
+  assert.deepEqual(phase(delivery(state.plans.pesimista)), {
     index: 6,
     label: 'Fin del plan realista',
   })
+})
+
+test('La simulación conserva las fases simultáneas y avanza por cuartos de la estructura', () => {
+  const state = defaults()
+  assert.deepEqual(constructionAt(state, 3.5).active, [0, 1])
+  assert.deepEqual(constructionAt(state, 3.5).progress, [
+    0.875,
+    0.1,
+    null,
+    null,
+    null,
+    null,
+    null,
+  ])
+  for (let n = 0; n <= 4; n++)
+    assert.equal(constructionAt(state, 7 + (5 * n) / 4).progress[2], n / 4)
+  assert.deepEqual(constructionAt(state, 12).active, [3, 4])
+  assert.deepEqual(constructionAt(state, 28).progress, Array(7).fill(1))
+  assert.deepEqual(constructionAt(state, -1).progress, Array(7).fill(null))
+  const moved = edit(state, 'pesimista', 0, -2, 7)
+  assert.deepEqual(constructionAt(moved, 4).active, [0, 1])
+  assert.deepEqual(constructionAt(moved, 4).progress.slice(0, 2), [6 / 7, 0])
 })

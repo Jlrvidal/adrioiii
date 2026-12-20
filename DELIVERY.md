@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.5
+
+The cover uses elapsed time in each phase of the published Realista schedule to illustrate concurrent construction. It offers manual playback, a date slider, a link to the selected month's photos, rotation, selectable parts and theme-dependent lighting. The illustration has no effect on confirmed milestones. No new dependencies, permissions, Supabase calls or migrations are required.
+
+Deploy the static site with its 3.5.0 service worker. Restore 5de80f8 for a frontend-only rollback.
+
 ## Version 3.4.1
 
 The illustrated cover follows the published Realista schedule using the Madrid date. During overlaps it shows the latest active stage. It updates with the existing refresh cycle and on tab return. The photo carousel remains available on demand. No Supabase changes are required. Redeploy 34969eb to revert the interface.

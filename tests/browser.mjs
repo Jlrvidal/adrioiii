@@ -551,10 +551,25 @@ try {
     })
   }
   await swipe.detach()
+  await page.waitForFunction(
+    () => Number(document.querySelector('#building').dataset.angle) < 45,
+  )
+  await phaseAtCover('Cimentación', 1)
+  assert.equal(await page.locator('#phaseDialog').isVisible(), false)
+  await page.locator('#turnBuilding').click()
+  // El giro no debe impedir reproducir, pausar al salir y volver a hoy.
+  await page.locator('#buildPlay').click()
+  await page.waitForFunction(
+    () => document.querySelector('#buildTime').valueAsNumber > 0.08,
+  )
+  await page.locator('#diario').scrollIntoViewIfNeeded()
+  await page.locator('#buildPlay[data-playing="false"]').waitFor()
+  await page.locator('#coverToday').click()
+  await page.locator('#coverNext').click()
   await phaseAtCover('Garajes', 2)
   await page.locator('#coverToday').click()
   await phaseAtCover('Cimentación', 1)
-  assert.equal(await page.locator('#coverToday').isVisible(), false)
+  assert.ok(await page.locator('#coverToday').isDisabled())
   await page.locator('#coverCaption').click()
   await page.locator('#phaseDialog[open] form button').click()
   await page.locator('#switchCover').click()
@@ -570,6 +585,76 @@ try {
   await page.locator('#switchCover').waitFor()
   await phaseAtCover('Cimentación', 1)
   await shot('building-wide')
+  const slider = page.locator('#buildTime')
+  const seek = async (time) =>
+    slider.evaluate((el, t) => {
+      el.value = t
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }, time)
+  assert.equal(await slider.getAttribute('max'), '28')
+  await seek(3.5)
+  await phaseAtCover('Garajes', 2)
+  assert.match(await page.locator('#concurrent').textContent(), /Cimentación/)
+  await page.locator('#concurrent button').click()
+  await page
+    .locator('#phaseDialog[open] h2')
+    .filter({ hasText: 'Cimentación' })
+    .waitFor()
+  await page.locator('#phaseDialog form button').click()
+  for (let n = 1; n <= 4; n++) {
+    await seek(7 + (5 * n) / 4)
+    assert.equal(
+      await page
+        .locator('#building [data-layer="2"] [data-slab]:visible')
+        .count(),
+      n,
+    )
+  }
+  await seek(9.5)
+  await shot('framing')
+  await seek(14.5)
+  await phaseAtCover('Instalaciones', 5)
+  await shot('facade')
+  await slider.press('End')
+  await phaseAtCover('Entrega', 7)
+  await page.locator('#theme').selectOption('light')
+  await shot('day')
+  await page.locator('#theme').selectOption('dark')
+  await shot('night')
+  await page
+    .locator('#building [data-layer="4"] >g:first-of-type path:last-child')
+    .click()
+  assert.match(
+    await page.locator('#phaseDialog[open] h2').textContent(),
+    /Instalaciones/,
+  )
+  await page.locator('#phaseDialog form button').click()
+  await page.locator('#coverLink').press('ArrowRight')
+  await page.locator('#building[data-angle="53"]').waitFor()
+  await shot('rotated')
+  await page.locator('#coverLink').press('ArrowLeft')
+  await page.locator('#building[data-angle="45"]').waitFor()
+  await slider.press('Home')
+  await phaseAtCover('Cimentación', 1)
+  await slider.press('ArrowRight')
+  assert.equal(await slider.inputValue(), '1')
+  await page.locator('#coverToday').click()
+  await page.locator('#buildPlay').click()
+  await page.waitForFunction(
+    () => document.querySelector('#buildTime').valueAsNumber >= 1,
+  )
+  await page.locator('#buildPlay').click()
+  assert.equal(
+    await page.locator('#buildPlay').getAttribute('data-playing'),
+    'false',
+  )
+  await seek(27.7)
+  await page.locator('#buildPlay').click()
+  await page.locator('#buildPlay[data-playing="false"]').waitFor()
+  assert.equal(await slider.inputValue(), '28')
+  await page.locator('#coverToday').click()
+  await phaseAtCover('Cimentación', 1)
+
   await page.locator('#switchCover').click()
   await page.locator('#coverFig.withPhoto').waitFor()
   await shot('photo-wide')
@@ -595,6 +680,13 @@ try {
   await page.locator('#coverNext').click()
   await page.evaluate(() => window.scrollTo(0, 0))
   await shot('switch-mobile')
+  await seek(17.5)
+  await shot('overlap-mobile')
+  const railPosition = await slider.boundingBox()
+  await seek(28)
+  await shot('finished-mobile')
+  assert.deepEqual(await slider.boundingBox(), railPosition)
+  await page.locator('#coverToday').click()
   await page.locator('#coverFilm').click()
   await page.locator('#viewer[open] #timeView[aria-pressed=true]').waitFor()
   await page.locator('#closeView').click()
@@ -721,6 +813,17 @@ try {
   await page.locator('#closeView').click()
   await page.locator('#countBar button').first().click()
   await page.locator('#phaseDialog[open] form button').click()
+  dailyPhotos = [
+    { ...dailyPhotos[0], taken: '2026-12-05', photo_version: 'month-link' },
+  ]
+  await page.goto(url)
+  await page.locator('#periodPhotos').waitFor()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await shot('month-link')
+  await page.locator('#periodPhotos').click()
+  assert.equal(await page.locator('#albumDate').inputValue(), '2026-12')
+  await seek(1)
+  assert.ok(await page.locator('#periodPhotos').isHidden())
   dailyPhotos = []
   comments = []
   await page.goto(url)

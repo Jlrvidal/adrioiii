@@ -7,13 +7,15 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
-### Versión 3.4.1
+### Versión 3.5
 
-La portada abre con el edificio en la fase prevista para hoy según el calendario realista publicado. La fecha se calcula en horario de Madrid. La página revisa el calendario cada minuto mientras está visible y al volver a la pestaña. Cambiar al escenario optimista, comparar previsiones o editar un borrador no cambia la referencia de la portada.
+La portada abre en la fecha de hoy en Madrid. El modelo ilustra el tiempo transcurrido en cada fase del calendario **realista publicado**. Por ejemplo, cada cuarto de la fase de estructura añade el forjado de una planta. Cuando se solapan fases, ambas avanzan y se puede consultar cada ficha. La construcción y la grúa son esquemáticas. Solo los hitos confirmados indican trabajos que el administrador ha dado por terminados.
 
-Si coinciden varias fases, se muestra la más avanzada entre las activas. Antes del inicio se identifica la primera como próxima. En una pausa se conserva la última fase iniciada y al terminar el calendario se indica el fin del plan. La ilustración es orientativa. Solo el administrador confirma los hitos.
-
-Usa las flechas, el teclado o un gesto horizontal para explorar las fases. «Volver a hoy» recupera la previsión actual. Al pulsar el dibujo o el nombre se abre la ficha realista. «Ver fotos» abre las imágenes del álbum. Pulsa una foto para ampliarla o su fecha para consultar ese día. «Ver edificio» recupera la fase de hoy. «Evolución» permite reproducir la secuencia si hay al menos dos fotos.
+- Arrastra el edificio para girarlo, pulsa «Girar» o usa las flechas del teclado con el foco en el dibujo. La rotación conserva visibles las dos caras de la sección. Pulsa una zona o el nombre de una fase para abrir su ficha.
+- Arrastra el control de fecha o usa las flechas del teclado para avanzar por meses. Los trazos verticales señalan inicios de fase. Las flechas junto al nombre de la fase permiten saltar entre etapas. Si hay fotos del mes, el enlace junto a la fecha abre ese periodo en el álbum.
+- Pulsa ▶ para reproducir la construcción desde el principio o continuar desde la fecha elegida. La reproducción se detiene al salir de la portada, cambiar de pestaña o abrir una ficha. Con movimiento reducido, la reproducción manual avanza por meses.
+- «Hoy» recupera el seguimiento automático. El portal actualiza el calendario cada minuto mientras está visible y al volver a la pestaña. Cambiar al escenario optimista, comparar previsiones o editar un borrador no cambia la referencia del edificio.
+- El tema claro u oscuro controla la iluminación. «Ver fotos» abre las imágenes del álbum, «Pase de fotos» reproduce las fotografías y «Ver edificio» recupera la simulación de hoy.
 
 Esta versión solo actualiza la web. No hay que ejecutar SQL adicional.
 
@@ -124,7 +126,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V3.4, vuelve a desplegar la interfaz de la V3.3 (`0445b78`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V3.5, vuelve a desplegar la interfaz de la V3.4.1 (`5de80f8`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

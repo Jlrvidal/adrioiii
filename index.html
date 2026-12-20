@@ -9,13 +9,13 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.4.1" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.4.1" />
+    <link rel="stylesheet" href="./style.css?v=3.5.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.5.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=3.4.1" />
-    <link rel="stylesheet" href="./assets/portal.css?v=3.4.1" />
-    <script defer src="./config.js?v=3.4.1"></script>
-    <script type="module" src="./src/app.js?v=3.4.1"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=3.5.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=3.5.0" />
+    <script defer src="./config.js?v=3.5.0"></script>
+    <script type="module" src="./src/app.js?v=3.5.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -94,7 +94,7 @@
                 aria-hidden="true"
               >
                 <path d="M1 1L11 7L1 13Z" /></svg
-              >Evolución
+              >Pase de fotos
             </button>
           </div>
         </div>
@@ -102,6 +102,27 @@
           <button id="coverLink" aria-label="Ver detalle de la fase">
             <img id="coverPhoto" alt="" hidden />
             <svg id="building" viewBox="0 0 590 424" aria-hidden="true"></svg>
+          </button>
+          <button
+            id="turnBuilding"
+            title="Arrastra el edificio para girarlo o pulsa para cambiar de ángulo"
+            aria-label="Girar edificio"
+          >
+            <svg
+              width="22"
+              height="16"
+              viewBox="0 0 24 16"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M7 4C-3 6 1 13 12 13S27 6 17 4M9 10l3 3-3 2M12 1v6"
+              /></svg
+            >Girar
           </button>
           <button id="switchCover" hidden>
             <svg
@@ -119,15 +140,71 @@
             ><span>Ver fotos</span>
           </button>
           <figcaption>
-            <div class="coverInfo" aria-live="polite" aria-atomic="true">
+            <div
+              class="coverInfo"
+              id="coverInfo"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               <small id="coverLabel"></small>
-              <button id="coverToday" hidden>↩ Volver a hoy</button>
-              <button id="coverCaption"></button>
+              <div id="phaseLinks">
+                <button id="coverCaption"></button><span id="concurrent"></span>
+              </div>
             </div>
             <button id="coverPrev" aria-label="Anterior">←</button>
             <button id="coverNext" aria-label="Siguiente">→</button>
           </figcaption>
         </figure>
+        <div
+          id="simulation"
+          role="group"
+          aria-label="Simulación del calendario realista"
+        >
+          <button
+            id="buildPlay"
+            aria-label="Reproducir construcción"
+            title="Reproducir construcción"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path class="playShape" d="M4 2L16 9L4 16Z" />
+              <path class="pauseShape" d="M3 2H7V16H3ZM11 2H15V16H11Z" />
+            </svg>
+          </button>
+          <div class="buildDate">
+            <span id="buildDate"></span
+            ><button id="periodPhotos" hidden></button>
+          </div>
+          <div class="buildRail">
+            <div class="buildTrack" aria-hidden="true">
+              <div id="buildTicks"></div>
+            </div>
+            <input
+              id="buildTime"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0"
+              aria-label="Fecha simulada del edificio"
+            />
+            <span class="buildEnds" aria-hidden="true"
+              ><span id="buildStart"></span><span id="buildEnd"></span
+            ></span>
+          </div>
+          <button
+            id="coverToday"
+            aria-label="Volver a hoy"
+            title="Volver a hoy"
+          >
+            ↩ Hoy
+          </button>
+        </div>
       </section>
       <section class="outlook" aria-label="Previsiones y progreso">
         <article>
