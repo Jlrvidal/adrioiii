@@ -1,6 +1,6 @@
-import { garageDoor, outline, sitePoint, elevations } from './site.js?v=4.6.0'
-import { element } from './chart.js?v=4.6.0'
-import { photoZone } from './zones.js?v=4.6.0'
+import { garageDoor, outline, sitePoint, elevations } from './site.js?v=4.6.1'
+import { element } from './chart.js?v=4.6.1'
+import { photoZone } from './zones.js?v=4.6.1'
 
 export const storeys = [
   [
@@ -115,7 +115,7 @@ function plan(g, i) {
       width: size,
       height: size,
       href:
-        i === 2 ? './assets/planta-baja.svg?v=4.6.0' : './assets/sotano-2.svg',
+        i === 2 ? './assets/planta-baja.svg?v=4.6.1' : './assets/sotano-2.svg',
     })
   }
   if (i >= 3 && i <= 5) {

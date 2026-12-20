@@ -6,7 +6,7 @@ import {
   sitePoint,
   withinFloor,
   elevations,
-} from './site.js?v=4.6.0'
+} from './site.js?v=4.6.1'
 import { descriptions } from './phases.js'
 
 // Axonometría ilustrativa. Cada grupo añade una fase, sin consultar hitos reales.

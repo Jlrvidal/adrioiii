@@ -1,6 +1,6 @@
-import { element } from './chart.js?v=4.6.0'
+import { element } from './chart.js?v=4.6.1'
 import { day } from './phases.js'
-import { jpegSource } from './photos.js?v=4.6.0'
+import { jpegSource } from './photos.js?v=4.6.1'
 
 export function moderation(db, published, reveal) {
   const panel = document.getElementById('photoModeration')

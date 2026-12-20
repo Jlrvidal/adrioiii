@@ -7,6 +7,14 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.6.1
+
+En **Exterior 3D → Trasera** y **Lateral** puedes ver cómo continúan las terrazas, las barandillas de vidrio y el ladrillo alrededor del patio. Los huecos posteriores se han estimado adaptando los módulos de las fachadas de calle y plaza a cada tramo del perímetro.
+
+En **Sección** se distinguen los forjados, la escalera, las estancias y los garajes. El mobiliario y los vehículos sirven como referencia de escala. La distribución es ilustrativa. El corte conserva los accesos a los mapas de los dos sótanos.
+
+Actualización de interfaz y caché 4.6.1 sin cambios en Supabase.
+
 ### Versión 4.6
 
 En **Explorador del edificio → Exterior 3D**, arrastra en horizontal para girar 360° y en vertical para cambiar la altura. Con el zoom ampliado, arrastra para desplazarte. **Esquina** muestra el único frente de calle y la puerta de dos hojas del garaje, a la derecha de la planta baja. **Plaza** muestra el lateral peatonal y **Patio** permite ver el interior del conjunto. La posición del acceso se ha cotejado con Z00P00. En **Mapa → Baja → Garaje** puedes consultar las fotos de los garajes.

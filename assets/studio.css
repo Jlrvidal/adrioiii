@@ -58,6 +58,10 @@
   gap: 6px;
   margin-top: 12px;
 }
+#orbitViews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 #orbitViews button,
 #cutInfo button {
   flex: 1;

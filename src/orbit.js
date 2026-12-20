@@ -3,7 +3,7 @@ import {
   perimeter,
   plazaRing,
   streetRing,
-} from './mesh.js?v=4.6.0'
+} from './mesh.js?v=4.6.1'
 
 // Dos pasadas. La primera proyecta la profundidad desde el sol, la segunda
 // usa esa proyección para sombrear los vuelos, los huecos y el patio.
@@ -110,6 +110,25 @@ void main(){
     result=albedo*(.52+.24*smoothstep(-.95,-.2,mod(world.z,1.)-1.));
     if(kind==7)result=albedo;
  }
+ if(cut> -10.&&world.y< -3.48){
+   float h=fract(world.z);
+   float d=world.y-cut;
+   float ao=smoothstep(.0,.18,h)*(1.-smoothstep(.72,.955,h));
+   if(kind==10) {
+     vec2 st=uv*vec2(12.,2.);
+     st.y+=hash(vec2(floor(st.x),0.));
+     albedo*=.92+.1*hash(floor(st))-.12*seam(st)+.04*sin(uv.x*96.);
+   }
+   if(world.z>=0.&&kind!=2){
+     vec3 bounce=vec3(1.,.945,.86)*(.8+.13*ao+.08*n.z-.09*d);
+     result=albedo*(bounce+vec3(.18,.14,.12)*direct*vis);
+   }
+   if(world.z<0.){
+     float pool=pow(.5+.5*cos((world.x+.03)*3.14159),3.);
+     result=albedo*(.62+.1*n.z+.14*ao+.28*pool*smoothstep(.24,.86,h));
+   }
+   if(kind==11)result=albedo;
+ }
  if(kind==7)result=albedo;
  outColor=vec4(result,alpha);
 }`
@@ -159,7 +178,8 @@ export function framing(yaw, pitch, aspect, step, section) {
   }
   const [l, r] = span(0),
     [b, t] = span(1)
-  const scale = Math.min((1.84 * aspect) / (r - l), 1.81 / (t - b))
+  const scale =
+    Math.min((1.84 * aspect) / (r - l), 1.81 / (t - b)) * (section ? 0.91 : 1)
   const lens = [
     scale / aspect,
     scale,
@@ -212,7 +232,8 @@ export function createOrbit(canvas) {
       'boom',
     ].map((k) => [k, gl.getUniformLocation(program, k)]),
   )
-  const { vertices, opaque, count } = architectureMesh()
+  const { vertices, opaque, count, environment, crane, sectionStart } =
+    architectureMesh()
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
   for (let i = 0; i < 4; i++) {
@@ -300,6 +321,14 @@ export function createOrbit(canvas) {
     gl.uniform1f(location.cut, section ? -4.63 : -20)
     gl.uniform1f(location.stepId, step)
     gl.uniform1f(location.boom, 0.25 + step * 0.055 + boom)
+    // Las tapas y los interiores no proyectan sombras sobre el exterior.
+    // Se omiten el entorno y su mobiliario en la sección.
+    function solids() {
+      if (section) {
+        gl.drawArrays(gl.TRIANGLES, 0, environment)
+        gl.drawArrays(gl.TRIANGLES, crane, opaque - crane)
+      } else gl.drawArrays(gl.TRIANGLES, 0, sectionStart)
+    }
     const key = [step, light, section, boom].join('/')
     if (previous !== key) {
       gl.bindTexture(gl.TEXTURE_2D, null)
@@ -307,7 +336,7 @@ export function createOrbit(canvas) {
       gl.viewport(0, 0, size, size)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       gl.uniform1i(location.shadow, 1)
-      gl.drawArrays(gl.TRIANGLES, 0, opaque)
+      solids()
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.bindTexture(gl.TEXTURE_2D, depth)
       previous = key
@@ -315,7 +344,7 @@ export function createOrbit(canvas) {
     gl.viewport(0, 0, width, height)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniform1i(location.shadow, 0)
-    gl.drawArrays(gl.TRIANGLES, 0, opaque)
+    solids()
     gl.enable(gl.BLEND)
     gl.enable(gl.CULL_FACE)
     gl.depthMask(false)

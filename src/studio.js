@@ -3,8 +3,10 @@ const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 const poses = {
   corner: [28, 6],
   square: [79, 23],
-  courtyard: [-56, 60],
-  section: [12, 10],
+  rear: [178, 11],
+  side: [-114, 13],
+  courtyard: [-56, 48],
+  section: [5, 5],
 }
 export function studio(reset, openGarage) {
   const canvas = $('orbitModel'),
@@ -124,9 +126,11 @@ export function studio(reset, openGarage) {
     $('orbitHint').textContent =
       shot === 'square'
         ? 'Plaza peatonal en el lateral derecho. El arbolado y los bancos son ilustrativos.'
-        : state.section
-          ? 'Corte orientativo por el ala principal. El −1 queda bajo la calle y el −2 debajo.'
-          : 'Gira 360° y cambia la altura al arrastrar. La puerta del garaje está a la derecha del frente de calle.'
+        : ['rear', 'side', 'courtyard'].includes(shot)
+          ? 'Las terrazas y los paños de ladrillo continúan por las alas traseras. La distribución de los huecos es aproximada.'
+          : state.section
+            ? 'Sección orientativa. Los interiores ilustran la escala de cada nivel. Elige un sótano para consultar su mapa.'
+            : 'Gira 360° y cambia la altura al arrastrar. La puerta del garaje está a la derecha del frente de calle.'
     for (const button of $('orbitViews').children)
       button.setAttribute('aria-pressed', String(shot === button.dataset.shot))
   }
@@ -181,8 +185,8 @@ export function studio(reset, openGarage) {
     try {
       loading = true
       const [orbit, mesh] = await Promise.all([
-        import('./orbit.js?v=4.6.0'),
-        import('./mesh.js?v=4.6.0'),
+        import('./orbit.js?v=4.6.1'),
+        import('./mesh.js?v=4.6.1'),
       ])
       steps = mesh.steps
       if (!active || lightMode) {
