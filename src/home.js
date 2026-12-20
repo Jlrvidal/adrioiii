@@ -1,5 +1,6 @@
-import { element as el } from './chart.js?v=4.4.0'
-import { constructionAt } from './simulation.js?v=4.4.0'
+import { dailyFrames } from './series.js?v=4.5.0'
+import { element as el } from './chart.js?v=4.5.0'
+import { constructionAt } from './simulation.js?v=4.5.0'
 import { delivery, format, today } from './schedule.js'
 import { descriptions, day } from './phases.js'
 import {
@@ -8,8 +9,8 @@ import {
   homePlan,
   normalizeHome,
   homeActivity,
-} from './home-data.js?v=4.4.0'
-import { homeKey, sealHome, unsealHome } from './home-storage.js?v=4.4.0'
+} from './home-data.js?v=4.5.0'
+import { homeKey, sealHome, unsealHome } from './home-storage.js?v=4.5.0'
 
 const $ = (id) => document.getElementById(id)
 const text = (id, value) => {
@@ -277,6 +278,7 @@ export function residence({ gallery, book, notes, explorer, store, schedule }) {
     profile = null
     if (dialog.open) dialog.close()
     clearDialog()
+    gallery.closeHomeSeries()
     explorer.clearHome()
     render()
   }
@@ -309,8 +311,21 @@ export function residence({ gallery, book, notes, explorer, store, schedule }) {
     explorer.locate(profile.level, profile.portal, homePlan(profile)?.footprint)
   $('homePhotos').onclick = () =>
     explorer.zone('portal' + profile.portal, 'ground')
-  $('homeMovie').onclick = () =>
-    explorer.zone('portal' + profile.portal, 'ground', true)
+  function portalSeries(mode) {
+    const id = 'portal' + profile.portal
+    const frames = dailyFrames(
+      gallery.rows().filter((row) => row.zone_id === id),
+    )
+    if (frames.length > 1)
+      gallery.openSeries(
+        mode,
+        $('home' + (mode === 'pair' ? 'Compare' : 'Movie')),
+        frames,
+        'Portal ' + profile.portal,
+      )
+  }
+  $('homeCompare').onclick = () => portalSeries('pair')
+  $('homeMovie').onclick = () => portalSeries('time')
   $('homeGarage').onclick = () => explorer.zone('parking', 'b' + profile.garage)
   $('homeLocker').onclick = () => explorer.zone('parking', 'b' + profile.locker)
   function render() {
@@ -343,7 +358,7 @@ export function residence({ gallery, book, notes, explorer, store, schedule }) {
         'homeLocker',
       ])
         text(id, '')
-      for (const id of ['homeGarage', 'homeLocker', 'homeMovie'])
+      for (const id of ['homeGarage', 'homeLocker', 'homeMovie', 'homeCompare'])
         $(id).hidden = true
       return
     }
@@ -409,7 +424,8 @@ export function residence({ gallery, book, notes, explorer, store, schedule }) {
         ? (fresh === 1 ? '1 nueva' : fresh + ' nuevas') + ' desde tu visita'
         : '',
     )
-    $('homeMovie').hidden = rows.length < 2
+    $('homeMovie').hidden = $('homeCompare').hidden =
+      dailyFrames(rows).length < 2
     text('homePhotos', rows.length ? 'Ver fotos' : 'Ver portal en el mapa')
     for (const [id, title, level, n] of [
       ['homeGarage', 'Garaje', p.garage, p.space],

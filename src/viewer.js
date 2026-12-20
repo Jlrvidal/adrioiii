@@ -1,19 +1,13 @@
-import { zones } from './zones.js?v=4.4.0'
+import { zones } from './zones.js?v=4.5.0'
 import { day, descriptions } from './phases.js'
 import { phases, today, delivery } from './schedule.js'
-import { building } from './building.js?v=4.4.0'
-import { constructionAt } from './simulation.js?v=4.4.0'
-import { element as el } from './chart.js?v=4.4.0'
+import { building } from './building.js?v=4.5.0'
+import { constructionAt } from './simulation.js?v=4.5.0'
+import { element as el } from './chart.js?v=4.5.0'
 
 const $ = (id) => document.getElementById(id)
-export const angles = [
-  ['front', 'Fachada principal'],
-  ['rear', 'Fachada posterior'],
-  ['side', 'Vista lateral'],
-  ['inside', 'Interior'],
-  ['general', 'Vista general'],
-  ['parking', 'Garajes'],
-]
+import { angles, elapsed } from './series.js?v=4.5.0'
+export { angles }
 const short = new Intl.DateTimeFormat('es-ES', {
   dateStyle: 'medium',
   timeZone: 'Europe/Madrid',
@@ -117,7 +111,11 @@ export function viewer({
     loading = false
   const strip = $('filmstrip')
   const motion = matchMedia('(prefers-reduced-motion:no-preference)')
-  let model, origin
+  let model,
+    origin,
+    seriesTitle = '',
+    scoped = false,
+    personal = false
   const thumbs = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -189,7 +187,14 @@ export function viewer({
     time.dateTime = row.taken
     time.replaceChildren(
       el('b', dateLabel(row)),
-      el('span', mode === 'plan' ? 'Fotografía de obra' : caption),
+      el(
+        'span',
+        mode === 'plan'
+          ? 'Fotografía de obra'
+          : mode === 'time'
+            ? 'Plan realista · ' + expected
+            : caption,
+      ),
     )
     if (mode === 'plan') {
       model ??= building($('plannedFrame').querySelector('svg'))
@@ -246,6 +251,13 @@ export function viewer({
   }
   function slide() {
     stage.style.setProperty('--split', $('reveal').value + '%')
+    $('reveal').setAttribute(
+      'aria-valuetext',
+      $('reveal').value +
+        ' % antes, ' +
+        (100 - $('reveal').value) +
+        ' % después',
+    )
   }
   $('reveal').oninput = slide
   function pause() {
@@ -336,6 +348,22 @@ export function viewer({
     $('play').disabled = rows.length < 2
     $('scrub').max = Math.max(0, rows.length - 1)
     $('scrub').value = index
+    $('scrub').setAttribute(
+      'aria-valuetext',
+      row ? day(row.taken) : 'Sin fotos',
+    )
+    $('timeTicks').style.setProperty(
+      '--played',
+      (rows.length < 2 ? 0 : (100 * index) / (rows.length - 1)) + '%',
+    )
+    const context = $('seriesContext')
+    context.textContent = [
+      seriesTitle,
+      pair && row && other && row !== other ? elapsed(row, other) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    context.hidden = !context.textContent
     $('scrub').disabled = rows.length < 2
     $('position').textContent = rows.length
       ? index + 1 + ' / ' + rows.length
@@ -384,12 +412,12 @@ export function viewer({
         overlay.src = a
         overlay.alt = 'Obra del ' + day(row.taken)
         overlay.hidden = false
-        $('otherDate').textContent = label(other)
+        $('otherDate').textContent = 'Después · ' + dateLabel(other)
       }
       if (pair) {
         $('frameDate').dateTime = row.taken
         $('otherDate').dateTime = other.taken
-        $('frameDate').textContent = label(row)
+        $('frameDate').textContent = 'Antes · ' + dateLabel(row)
       } else {
         $('plannedFrame').hidden = mode !== 'plan'
         annotate(row)
@@ -417,6 +445,15 @@ export function viewer({
             (!to.value || r.taken <= to.value))),
     )
     buildStrip()
+    $('timeTicks').replaceChildren()
+    if (mode === 'time' && rows.length > 1) {
+      const step = Math.ceil((rows.length - 1) / 80)
+      for (let i = 0; i < rows.length; i += step) {
+        const tick = el('i')
+        tick.style.left = (100 * i) / (rows.length - 1) + '%'
+        $('timeTicks').append(tick)
+      }
+    }
     if (mode === 'pair') {
       for (const select of [before, after]) {
         select.replaceChildren(
@@ -432,7 +469,7 @@ export function viewer({
     } else show(Math.max(0, rows.indexOf(target)))
   }
   function switchTo(next, target = rows[index]) {
-    if (next === 'pair')
+    if (next === 'pair' && !scoped)
       angle.value = pairAngle(all, angle.value || target?.perspective)
     mode = next
     dialog.dataset.mode = mode
@@ -445,19 +482,23 @@ export function viewer({
     $('zoomTools').hidden = mode !== 'single'
     $('steps').hidden = mode === 'pair'
     $('fillStage').hidden = mode !== 'pair'
-    $('angleFilter').hidden = !all.some((row) => row.perspective)
+    $('angleFilter').hidden =
+      !!seriesTitle || !all.some((row) => row.perspective)
     $('viewOptions').hidden =
       (mode === 'single' || mode === 'plan') && $('angleFilter').hidden
     filter(mode === 'time' ? null : target)
   }
-  function open(next, target, trigger, related) {
+  function open(next, target, trigger, related, options = {}) {
     const parent = trigger?.closest('#buildingExplorer[open]')
     if (
       document.querySelector('dialog[open]:not(#buildingExplorer)') ||
       ($('buildingExplorer').open && !parent)
     )
       return
-    all = [...(parent ? related : photos())].sort(order)
+    personal = !!options.personal
+    seriesTitle = options.title || ''
+    scoped = !!(parent || seriesTitle)
+    all = [...(scoped ? related : photos())].sort(order)
     if (!all.length) return
     origin = trigger?.getBoundingClientRect()
     angle.value = ''
@@ -468,6 +509,11 @@ export function viewer({
     $('dualView').disabled = $('timeView').disabled = all.length < 2
     dialog.showModal()
     switchTo(next, target)
+    if (next === 'pair' && options.split != null) {
+      $('reveal').value = options.split
+      slide()
+    }
+    if (next === 'time' && options.play) toggle()
     shell.scrollTop = 0
     $('closeView').focus({ preventScroll: true })
   }
@@ -479,12 +525,34 @@ export function viewer({
   $('openTimeline').onclick = () => open('time')
   $('closeView').onclick = () => dialog.close()
   dialog.onclose = () => {
+    if (dialog.open) return
+    if (personal) {
+      for (const field of [from, to]) {
+        field.min = field.max = field.value = ''
+      }
+      for (const id of ['frameDate', 'otherDate', 'position'])
+        $(id).replaceChildren()
+      for (const id of ['frameDate', 'otherDate'])
+        $(id).removeAttribute('datetime')
+      $('scrub').removeAttribute('aria-valuetext')
+      $('zoneTag').value =
+        $('zoneNote').value =
+        $('moveDate').value =
+        tag.value =
+          ''
+      main.alt = overlay.alt = ''
+    }
+    personal = false
     pause()
     seq++
     pointers.clear()
     thumbs.disconnect()
     strip.replaceChildren()
     rows = all = []
+    seriesTitle = ''
+    $('seriesContext').textContent = ''
+    $('timeTicks').replaceChildren()
+    for (const select of [before, after]) select.replaceChildren()
     main.removeAttribute('src')
     overlay.removeAttribute('src')
     dialog.classList.remove('wide')
@@ -637,5 +705,13 @@ export function viewer({
       step(dx < 0 ? 1 : -1)
   }
   stage.onpointercancel = (e) => pointers.delete(e.pointerId)
-  return { open, updateAdmin: setTag }
+  return {
+    open,
+    updateAdmin: setTag,
+    closeHomeSeries() {
+      if (!personal) return
+      dialog.close()
+      dialog.onclose()
+    },
+  }
 }

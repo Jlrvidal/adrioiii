@@ -1,6 +1,6 @@
-import { outline, sitePoint, elevations } from './site.js?v=4.4.0'
-import { element } from './chart.js?v=4.4.0'
-import { photoZone } from './zones.js?v=4.4.0'
+import { outline, sitePoint, elevations } from './site.js?v=4.5.0'
+import { element } from './chart.js?v=4.5.0'
+import { photoZone } from './zones.js?v=4.5.0'
 
 export const storeys = [
   [

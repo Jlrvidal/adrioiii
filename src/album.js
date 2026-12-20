@@ -1,6 +1,8 @@
-import { cover } from './cover.js?v=4.4.0'
-import { element as el } from './chart.js?v=4.4.0'
-import { viewer, shareAlbum } from './viewer.js?v=4.4.0'
+import { evolution } from './series.js?v=4.5.0'
+import { framingCamera } from './camera.js?v=4.5.0'
+import { cover } from './cover.js?v=4.5.0'
+import { element as el } from './chart.js?v=4.5.0'
+import { viewer, shareAlbum } from './viewer.js?v=4.5.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -11,7 +13,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=4.4.0'
+} from './photos.js?v=4.5.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -224,6 +226,18 @@ export function album(db, changed, schedule, openPhase) {
       await refresh()
     },
   })
+  let chosenFile = null
+  const camera = framingCamera({
+    photos: () => rows,
+    source,
+    async accept(file) {
+      $('sharePhoto').value = ''
+      await chooseFiles([file])
+      $('photoUpload').scrollIntoView({ block: 'center' })
+      $('addDaily').focus({ preventScroll: true })
+    },
+  })
+  const updateSeries = evolution({ source, archive, camera })
   const front = cover(source, archive, cacheKey, choose, openPhase, openMonth)
   $('sharePeriod').onclick = () =>
     shareAlbum(
@@ -538,7 +552,10 @@ export function album(db, changed, schedule, openPhase) {
         frame.append(section)
       }
     }
-    if (scroll) $('album').scrollIntoView({ block: 'start' })
+    if (scroll) {
+      $('seriesPanel').open = false
+      $('album').scrollIntoView({ block: 'start' })
+    }
   }
   function setMode(next, value, scroll = false) {
     if (next === 'gallery')
@@ -582,13 +599,16 @@ export function album(db, changed, schedule, openPhase) {
     // El administrador puede publicar en otros días aunque hoy esté completo.
     const full = !admin && count >= 3
     const closed = busy || !available || full
+    $('discardPhoto').disabled = busy
     $('sharePhoto').disabled = closed
+    $('openCamera').hidden = $('seriesCamera').hidden = closed || !rows.length
+    if (closed && $('cameraDialog').open) camera.close()
     $('sharePhoto').multiple = admin
     $('photoUpload').classList.toggle('closed', !available || full)
     const waiting = batch.filter((i) => i.status !== 'done')
     $('addDaily').disabled = admin
       ? closed || !waiting.length || waiting.some((i) => !i.date)
-      : closed || !$('sharePhoto').files.length
+      : closed || !chosenFile
     $('addDaily').textContent = admin
       ? waiting.length > 1
         ? 'Publicar ' + waiting.length + ' fotos'
@@ -612,6 +632,10 @@ export function album(db, changed, schedule, openPhase) {
       shown.admin === admin
     )
       return
+    if (shown?.rows !== rows || shown.available !== available) {
+      updateSeries(available ? rows : [])
+      if ($('cameraDialog').open) camera.close()
+    }
     shown = { rows, available, admin }
     const health = $('photoHealth')
     health.replaceChildren()
@@ -728,11 +752,13 @@ export function album(db, changed, schedule, openPhase) {
       idx = options.findIndex(([v]) => v === view.value()),
       next = options[idx + direction * view.step]
     if (next) {
+      $('seriesPanel').open = false
       view.set(next[0])
       show()
     }
   }
   $('albumDate').onchange = (e) => {
+    $('seriesPanel').open = false
     views[mode].set(e.target.value)
     show()
   }
@@ -749,27 +775,35 @@ export function album(db, changed, schedule, openPhase) {
   let previewURL = ''
   // Muestra la foto elegida dentro de la zona de selección antes de enviarla.
   function showChosen(file) {
+    chosenFile = file
     if (previewURL) URL.revokeObjectURL(previewURL)
     previewURL = file ? URL.createObjectURL(file) : ''
     $('sharePreview').src = previewURL
     $('shareName').textContent = file ? file.name : ''
     $('dropEmpty').hidden = Boolean(file)
-    $('dropChosen').hidden = !file
+    $('dropChosen').hidden = $('discardPhoto').hidden = !file
     draw()
+  }
+  $('discardPhoto').onclick = () => {
+    if (busy) return
+    retry = null
+    $('sharePhoto').value = ''
+    showChosen(null)
+    say('')
   }
   $('sharePreview').onerror = () => {
     if ($('sharePreview').getAttribute('src'))
       $('sharePreview').removeAttribute('src')
   }
-  $('sharePhoto').onchange = async () => {
+  $('sharePhoto').onchange = () => chooseFiles([...$('sharePhoto').files])
+  async function chooseFiles(files) {
     retry = null
     say('')
     if (!admin) {
-      showChosen($('sharePhoto').files[0])
+      showChosen(files[0])
       return
     }
     // Administrador: las fotos se acumulan en una lista, cada una con su fecha.
-    const files = [...$('sharePhoto').files]
     $('photoUpload').reset()
     batch = batch.filter((i) => i.status !== 'done')
     const room = Math.max(0, 30 - batch.length)
@@ -925,7 +959,7 @@ export function album(db, changed, schedule, openPhase) {
       }
       return
     }
-    const file = $('sharePhoto').files[0]
+    const file = chosenFile
     if (busy || !file || !available) return
     busy = true
     draw()
@@ -961,6 +995,13 @@ export function album(db, changed, schedule, openPhase) {
     openMonth,
     setCoverTime: front.setTime,
     coverSnapshot: front.snapshot,
+    openSeries: (mode, button, frames, title) =>
+      archive.open(mode, null, button, frames, {
+        title,
+        personal: true,
+        play: mode === 'time',
+      }),
+    closeHomeSeries: archive.closeHomeSeries,
     openPhasePhoto: (row, button, related, mode = 'single') =>
       archive.open(mode, row, button, related),
     monthSample(month) {
@@ -1006,6 +1047,8 @@ export function album(db, changed, schedule, openPhase) {
     setAdmin(value) {
       if (admin === value) return
       admin = value
+      camera.close()
+      $('sharePhoto').value = ''
       archive.updateAdmin()
       for (const item of batch) URL.revokeObjectURL(item.url)
       batch = []

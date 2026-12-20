@@ -2,7 +2,7 @@
 import { PDFDocument, StandardFonts, rgb } from '../vendor/pdf-lib-1.17.1.js'
 import { phases, delivery, format, offsetOf } from './schedule.js'
 import { day } from './phases.js'
-import { totals } from './chronicle.js?v=4.4.0'
+import { totals } from './chronicle.js?v=4.5.0'
 
 const green = rgb(0.055, 0.245, 0.2),
   ink = rgb(0.08, 0.17, 0.15),

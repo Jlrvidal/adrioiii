@@ -1,5 +1,13 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.5
+
+Deploy the static site with cache 4.5.0, including the series and camera modules and evolution stylesheet. The album builds chronological series locally from published dates and locations. An explicit zone takes precedence over perspective. The lowest occupied slot represents each day. Two distinct dates are required. The mixed fallback is labelled separately. The residence viewer only includes the selected portal and closes on lock. The timeline shows the published realistic forecast for the capture date.
+
+Camera access is requested on an explicit action over HTTPS or localhost, with video only. Closing, hiding the page and capturing stop the tracks. The guide and grid stay out of the JPEG. A separate submission is required after review. Existing compression and moderation apply. The selected reference is local. Administrators assign public tags through the existing viewer. No new Supabase permissions, migrations, CSP changes or third-party image processing.
+
+Run the unit tests, local PGlite suite and Playwright with the mocked service and synthetic camera. Verify denial, late permission resolution, retakes, hidden-tab cleanup, portal scoping and timeline controls. To revert, redeploy 4.4 at `e51bf71`. No database rollback is needed.
+
 ## Version 4.4
 
 Deploy the static site with cache 4.4.0. No Supabase migration, CSP update or new public document is required. Mi vivienda uses the published realistic schedule, public portal photos and matching diary entries and comments. Four approximate residential footprints are available in the floor explorer. Other doors show the selected floor and access core. Garage and storage links show the level only. No private floor plans or resident directory are bundled.

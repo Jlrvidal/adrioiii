@@ -9,18 +9,19 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.4.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.4.0" />
+    <link rel="stylesheet" href="./style.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.5.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.4.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.4.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.4.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.4.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.4.0" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.4.0" />
-    <link rel="stylesheet" href="./assets/home.css?v=4.4.0" />
-    <script defer src="./config.js?v=4.4.0"></script>
-    <script type="module" src="./src/app.js?v=4.4.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/home.css?v=4.5.0" />
+    <link rel="stylesheet" href="./assets/evolution.css?v=4.5.0" />
+    <script defer src="./config.js?v=4.5.0"></script>
+    <script type="module" src="./src/app.js?v=4.5.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -547,7 +548,8 @@
           <div class="homeActions">
             <button id="homeLocate" class="primary">Localizar en 3D</button
             ><button id="homePhotos">Ver fotos</button
-            ><button id="homeMovie">Evolución</button
+            ><button id="homeCompare">Antes y después</button
+            ><button id="homeMovie">Reproducir evolución</button
             ><button id="homeGarage">Garaje</button
             ><button id="homeLocker">Trastero</button>
           </div>
@@ -774,6 +776,39 @@
           <button id="sharePeriod">Compartir día</button>
           <small id="shareResult" role="status"></small>
         </div>
+        <details id="seriesPanel" hidden open>
+          <summary>
+            <span>Antes y después</span><small id="seriesSummary"></small>
+          </summary>
+          <div class="seriesLayout">
+            <div id="seriesStage">
+              <img id="seriesNew" alt="" draggable="false" />
+              <img id="seriesOld" alt="" draggable="false" />
+              <span class="seriesLine" aria-hidden="true"><b>↔</b></span>
+              <time id="seriesStart"></time><time id="seriesEnd"></time>
+              <input
+                type="range"
+                id="seriesSplit"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="Desliza para comparar las dos fechas"
+              />
+              <span role="status" id="seriesMessage"></span>
+            </div>
+            <div class="seriesSide">
+              <label for="seriesSelect">Punto de vista</label>
+              <select id="seriesSelect"></select>
+              <p id="seriesSpan"></p>
+              <small id="seriesInfo"></small>
+              <div class="seriesActions">
+                <button id="seriesPlay">▶ Reproducir serie</button>
+                <button id="seriesExpand">Ampliar comparación</button>
+              </div>
+              <button id="seriesCamera">Repetir este encuadre</button>
+            </div>
+          </div>
+        </details>
         <div id="dailyImages"></div>
         <form id="photoUpload" aria-labelledby="shareTitle">
           <div class="shareIntro">
@@ -792,6 +827,21 @@
               <li>Aparece en el álbum</li>
             </ol>
           </div>
+          <button type="button" id="openCamera" hidden>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="M3 7h5l2-3h4l2 3h5v13H3z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            Hacer foto con guía de encuadre
+          </button>
           <div class="sharePick">
             <label class="dropzone" id="dropzone">
               <input
@@ -822,6 +872,9 @@
             </label>
             <div class="shareSend">
               <button id="addDaily" disabled>Enviar para revisión</button>
+              <button type="button" id="discardPhoto" hidden>
+                Quitar foto
+              </button>
               <small id="photoQuota"></small>
             </div>
           </div>
@@ -1566,6 +1619,43 @@
       <div id="visitNews" hidden></div>
       <div id="newsList"></div>
     </dialog>
+    <dialog id="cameraDialog" aria-labelledby="cameraTitle" closedby="any">
+      <div class="dialogHead">
+        <h2 id="cameraTitle">Repetir encuadre</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar cámara">×</button>
+        </form>
+      </div>
+      <label id="cameraChoice"
+        >Foto de referencia<select id="cameraRef"></select
+      ></label>
+      <div id="cameraFrame">
+        <video id="cameraVideo" autoplay muted playsinline hidden></video>
+        <img id="cameraGuide" alt="Referencia del álbum" />
+        <img id="cameraShot" alt="Captura sin superposición" hidden />
+      </div>
+      <label id="cameraBlend" hidden
+        >Guía<input
+          type="range"
+          min="0"
+          max="90"
+          value="40"
+          id="cameraOpacity"
+          aria-label="Opacidad de la referencia"
+        /><output id="cameraPercent" for="cameraOpacity">40 %</output></label
+      >
+      <p id="cameraStatus" role="status"></p>
+      <div class="cameraActions">
+        <button id="startCamera">Activar cámara</button>
+        <button id="takePhoto" hidden>Hacer foto</button>
+        <button id="retakePhoto" hidden>Repetir</button>
+        <button id="usePhoto" hidden>Usar esta foto</button>
+      </div>
+      <small
+        >Solo se usa la cámara, sin audio. La captura se queda en esta página
+        hasta que decidas enviarla. Evita rostros y matrículas.</small
+      >
+    </dialog>
     <dialog id="viewer" aria-label="Archivo fotográfico">
       <div class="viewerShell">
         <div class="viewerTop">
@@ -1588,6 +1678,7 @@
           <label class="pair">Antes<select id="beforePhoto"></select></label>
           <label class="pair">Después<select id="afterPhoto"></select></label>
         </div>
+        <div id="seriesContext" hidden></div>
         <div id="stage">
           <img id="framePhoto" alt="" draggable="false" />
           <img id="overlayPhoto" alt="" draggable="false" hidden />
@@ -1617,17 +1708,21 @@
         ></div>
         <div id="playback">
           <button id="play">▶ Reproducir</button>
-          <input
-            id="scrub"
-            type="range"
-            min="0"
-            aria-label="Posición en la evolución"
-          />
+          <div class="timeTrack">
+            <div id="timeTicks" aria-hidden="true"></div>
+            <input
+              id="scrub"
+              type="range"
+              min="0"
+              aria-label="Posición en la evolución"
+            />
+          </div>
           <select id="speed" aria-label="Velocidad de reproducción">
             <option value="4000">0,5×</option>
             <option value="2000" selected>1×</option>
             <option value="1000">2×</option>
             <option value="500">4×</option>
+            <option value="250">8×</option>
           </select>
         </div>
         <div class="viewerFoot">

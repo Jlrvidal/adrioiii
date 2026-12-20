@@ -7,6 +7,20 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.5
+
+En **Fotos → Antes y después**, elige una zona y desliza la línea para comparar la primera fecha con la última. **Ampliar comparación** conserva la posición del separador y permite cambiar ambas fechas. **Reproducir serie** abre la secuencia en orden cronológico. Puedes acotar el intervalo, cambiar la velocidad de 0,5× a 8×, pausar, arrastrar la barra o elegir una miniatura. Cada imagen muestra la fase que el calendario realista publicado prevé para esa fecha. La previsión del edificio no certifica el estado de la obra.
+
+Las series se generan en el navegador cuando existen fotos de al menos dos días distintos. La zona que el administrador haya indicado en el mapa tiene prioridad sobre la perspectiva. Si hay varias fotos del mismo día y zona, la serie usa la primera plaza disponible de ese día. Todas siguen en el álbum. Si el archivo tiene varias fechas pero aún no hay una serie clasificada, aparece **Vistas variadas**. Los encuadres pueden diferir. El administrador puede clasificar las fotos en **Foto → Perspectiva de la foto** o **Zona y comentario público**. Los controles generales del visor permiten seguir consultando todo el archivo.
+
+**Mi vivienda** da acceso a **Antes y después** y **Reproducir evolución** cuando hay al menos dos fechas asignadas a ese portal. Al bloquear la ficha se cierra la vista personal.
+
+**Repetir este encuadre** parte de la última foto de la serie. También puedes abrir **Hacer foto con guía de encuadre** junto al envío y elegir otra referencia pública. Concede acceso solo al pulsar **Activar cámara**. Ajusta la opacidad, alinea el edificio y pulsa **Hacer foto**. Revisa la captura y elige **Repetir** o **Usar esta foto**. El vídeo se procesa localmente, sin audio, y se detiene al capturar, salir del asistente u ocultar la pestaña. La cuadrícula y la guía quedan fuera del JPEG. El permiso requiere un navegador compatible y HTTPS o localhost. Si no está disponible, utiliza el selector de archivos habitual.
+
+La captura se prepara en el formulario. Solo el botón de envío o publicación la sube. Se mantienen la compresión, la retirada de metadatos, la revisión de visitantes y los límites existentes. La referencia elegida no transmite una etiqueta ni datos de la ficha. Para incluir una foto nueva en la serie correspondiente, el administrador debe asignarle zona o perspectiva una vez publicada.
+
+**Activación**. Despliega la interfaz y la caché 4.5.0. No hay migraciones, cambios de permisos en Supabase ni servicios de imagen externos.
+
 ### Versión 4.4
 
 En portada, abre **Mi vivienda → Configurar**. El portal y la planta bastan para empezar. Puedes añadir puerta, dormitorios, superficie útil, garaje y trastero. La ficha muestra la fase y entrega estimadas del plan realista del edificio. Si cambia la entrega respecto a la publicación disponible al abrir la página, muestra también la anterior. Las fotos nuevas se cuentan por fecha de publicación desde la visita anterior registrada en el navegador. Los comentarios se seleccionan por menciones al portal, notas de fotos y entradas relacionadas del diario. Con dos fotos de la zona se activa **Evolución**.
@@ -239,7 +253,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V4.4, vuelve a desplegar la interfaz de la V4.3 (`8bacff9`). La versión anterior no lee las fichas cifradas y no las elimina. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.5, vuelve a desplegar la interfaz de la V4.4 (`e51bf71`). Se conservan las fotos y las fichas cifradas. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

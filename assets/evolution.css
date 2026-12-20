@@ -1,0 +1,382 @@
+#seriesPanel {
+  border-block: 1px solid var(--line);
+  margin: 0 0 22px;
+}
+#seriesPanel summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  min-height: 56px;
+  padding: 10px 0;
+  list-style: none;
+}
+#seriesPanel summary::-webkit-details-marker {
+  display: none;
+}
+#seriesPanel summary span {
+  font: normal clamp(22px, 2.4vw, 30px) / 1.2 var(--display);
+}
+#seriesPanel summary::after {
+  content: '+';
+  font-size: 23px;
+  margin-left: auto;
+}
+#seriesPanel[open] summary::after {
+  content: '−';
+}
+#seriesSummary,
+#seriesInfo {
+  color: var(--muted);
+}
+.seriesLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  background: var(--paper);
+  margin: 2px 0 20px;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+#seriesStage {
+  --split: 50%;
+  position: relative;
+  min-height: 280px;
+  background: #10251f;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  user-select: none;
+}
+#seriesStage img,
+.seriesLine,
+#seriesStage time,
+#seriesSplit,
+#seriesMessage {
+  position: absolute;
+  pointer-events: none;
+}
+#seriesStage img {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+}
+#seriesOld {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+.seriesLine {
+  left: var(--split);
+  top: 0;
+  bottom: 0;
+  background: #fff;
+  width: 2px;
+  box-shadow: 0 0 6px #0006;
+  transform: translateX(-1px);
+}
+.seriesLine b {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  color: #152f2b;
+  transform: translate(-50%, -50%);
+  font: 500 24px/1 system-ui;
+  box-shadow: 0 2px 12px #0005;
+}
+#seriesStage time {
+  bottom: 12px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: #081712db;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#seriesStart {
+  left: 12px;
+}
+#seriesEnd {
+  right: 12px;
+}
+#seriesStage #seriesSplit {
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+#seriesStage:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+#seriesStage:not(.ready) > :not(#seriesMessage) {
+  visibility: hidden;
+}
+#seriesMessage:not(:empty) {
+  display: grid;
+  place-items: center;
+  inset: 0;
+  text-align: center;
+  padding: 18px;
+}
+.seriesSide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px;
+  padding: clamp(16px, 2vw, 28px);
+  min-width: 0;
+}
+.seriesSide label {
+  color: var(--muted);
+  font-size: 13px;
+}
+#seriesSelect,
+#cameraRef {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  min-height: 44px;
+}
+#seriesSpan {
+  font: normal clamp(24px, 2.6vw, 36px) / 1.1 var(--display);
+  margin: 4px 0 0;
+}
+.seriesActions,
+.cameraActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.seriesSide button,
+#cameraDialog button,
+#openCamera {
+  min-height: 44px;
+  font-size: 14px;
+}
+#seriesPlay,
+#cameraDialog :is(#startCamera, #takePhoto, #usePhoto) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+#seriesCamera {
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 36px;
+}
+#openCamera {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  justify-self: start;
+  background: var(--paper);
+}
+#cameraDialog {
+  width: min(94vw, 680px);
+  overflow-y: auto;
+}
+#cameraDialog .dismiss {
+  font-size: 24px;
+}
+#cameraChoice {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  min-width: 0;
+}
+#cameraFrame {
+  --ratio: 1.5;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0b1413;
+  width: min(100%, calc(44dvh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  margin: 14px auto 0;
+  border-radius: 6px;
+}
+#cameraFrame :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  margin: 0;
+}
+#cameraFrame.live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 33.2%,
+      #fff5 33.3%,
+      transparent 33.6%,
+      transparent 66.4%,
+      #fff5 66.6%,
+      transparent 66.8%
+    ),
+    linear-gradient(
+      transparent 33.2%,
+      #fff5 33.3%,
+      transparent 33.6%,
+      transparent 66.4%,
+      #fff5 66.6%,
+      transparent 66.8%
+    );
+  pointer-events: none;
+}
+#cameraBlend {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+#cameraOpacity {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  height: 40px;
+}
+#cameraStatus {
+  margin: 8px 0;
+  font-size: 14px;
+}
+#cameraDialog small {
+  display: block;
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+.cameraActions button {
+  flex: 1;
+}
+#seriesContext {
+  font-size: 13px;
+  color: #d9ecb6;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.timeTrack {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+}
+#playback #scrub {
+  appearance: none;
+  display: block;
+  width: 100%;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  isolation: isolate;
+  cursor: pointer;
+}
+#timeTicks {
+  position: absolute;
+  height: 3px;
+  inset-inline: 8px;
+  background: linear-gradient(
+    to right,
+    #dcf6ae var(--played),
+    #71817a var(--played)
+  );
+  pointer-events: none;
+}
+#timeTicks i {
+  position: absolute;
+  height: 8px;
+  top: -2px;
+  border-left: 2px solid #d5e0dc;
+}
+#scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e2fda8;
+  box-shadow: 0 0 0 4px #dafa9d33;
+}
+#scrub::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #e2fda8;
+  border-radius: 50%;
+}
+#viewer[data-mode='pair'] #stage time {
+  max-width: 47%;
+  line-height: 1.3;
+}
+@media (max-width: 720px) {
+  .seriesLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #seriesStage {
+    min-height: 0;
+    aspect-ratio: 1.55;
+  }
+  #seriesPanel summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px;
+  }
+  #seriesPanel summary::after {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .seriesSide {
+    gap: 7px;
+  }
+  .seriesSide label {
+    display: none;
+  }
+  .seriesActions {
+    width: 100%;
+  }
+  .seriesActions button {
+    flex: 1;
+    padding: 6px 8px;
+  }
+  #seriesStage time {
+    font-size: 12px;
+  }
+  #seriesCamera {
+    align-self: center;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #cameraFrame {
+    width: min(100%, calc(60dvh * var(--ratio)));
+  }
+  #cameraDialog .cameraActions {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+    padding: 4px;
+  }
+}
+@media print {
+  #cameraDialog,
+  #seriesPanel {
+    display: none !important;
+  }
+}
