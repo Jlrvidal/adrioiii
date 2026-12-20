@@ -1,6 +1,6 @@
-import { cover } from './cover.js?v=3.6.0'
-import { element as el } from './chart.js?v=3.6.0'
-import { viewer, shareAlbum } from './viewer.js?v=3.6.0'
+import { cover } from './cover.js?v=3.7.0'
+import { element as el } from './chart.js?v=3.7.0'
+import { viewer, shareAlbum } from './viewer.js?v=3.7.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -11,7 +11,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=3.6.0'
+} from './photos.js?v=3.7.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -40,6 +40,7 @@ export async function pages(query) {
 export function album(db, changed, schedule, openPhase) {
   let mode = 'day',
     month = '',
+    year = '',
     phase = 0
   let rows = [],
     selected = '',
@@ -88,12 +89,17 @@ export function album(db, changed, schedule, openPhase) {
     const id = cacheKey(row)
     if (!manifest || row.legacy || sources.has(id)) return source(row)
     if (previews.has(id)) return previews.get(id)
-    const { data, error } = await db.rpc('adrio_photo_preview', target(row))
-    if (error || !data) throw Error()
-    const src = jpegSource(data)
-    previews.set(id, src)
+    const pending = (async () => {
+      const { data, error } = await db.rpc('adrio_photo_preview', target(row))
+      if (error || !data) throw Error()
+      return jpegSource(data)
+    })()
+    previews.set(id, pending)
     if (previews.size > 50) previews.delete(previews.keys().next().value)
-    return src
+    pending.catch(() => {
+      if (previews.get(id) === pending) previews.delete(id)
+    })
+    return pending
   }
   $('generatePreviews').onclick = async () => {
     if (!admin || !manifest) return
@@ -135,6 +141,8 @@ export function album(db, changed, schedule, openPhase) {
   }
   const archive = viewer({
     photos: () => rows,
+    schedule,
+    thumbnail,
     source,
     admin: () => admin,
     canMove: () => !!manifest,
@@ -234,6 +242,18 @@ export function album(db, changed, schedule, openPhase) {
       rows: () => rows.filter((r) => r.taken.startsWith(month)),
       step: 1,
     },
+    gallery: {
+      label: 'Año',
+      id: 'viewGallery',
+      older: 'Año anterior con fotos',
+      newer: 'Año siguiente con fotos',
+      options: () =>
+        [...new Set(rows.map((r) => r.taken.slice(0, 4)))].map((y) => [y, y]),
+      value: () => year,
+      set: (v) => (year = v),
+      rows: () => rows.filter((r) => r.taken.startsWith(year)),
+      step: 1,
+    },
     phase: {
       label: 'Fase',
       id: 'viewPhase',
@@ -257,9 +277,20 @@ export function album(db, changed, schedule, openPhase) {
     img.alt = alt
     button.type = 'button'
     button.title = 'Ampliar la foto'
-    button.onclick = () => archive.open('single', row)
+    button.onclick = () => archive.open('single', row, button)
     button.append(img)
     box.append(button)
+    if (!admin && list) {
+      const caption = el(
+        'figcaption',
+        new Intl.DateTimeFormat('es-ES', {
+          day: 'numeric',
+          month: 'short',
+          timeZone: 'UTC',
+        }).format(new Date(row.taken + 'T12:00Z')),
+      )
+      box.append(caption)
+    }
     if (admin) {
       const remove = el('button', 'Eliminar', 'removePhoto')
       remove.type = 'button'
@@ -393,12 +424,15 @@ export function album(db, changed, schedule, openPhase) {
     frame.replaceChildren()
     frame.dataset.count = mode === 'day' ? list.length : 'grid'
     $('photoTools').hidden = !rows.length
-    $('sharePeriod').hidden = mode === 'phase'
+    $('sharePeriod').hidden = mode === 'phase' || mode === 'gallery'
     $('sharePeriod').textContent =
       mode === 'day' ? 'Compartir día' : 'Compartir mes'
     $('shareResult').textContent = ''
     $('openCompare').hidden = $('openTimeline').hidden = rows.length < 2
     $('albumNote').textContent = ''
+    if (mode === 'gallery')
+      $('albumNote').textContent =
+        list.length + (list.length === 1 ? ' fotografía' : ' fotografías')
     if (mode === 'phase') {
       const [from, to] = phaseRange(phase)
       $('albumNote').textContent =
@@ -445,6 +479,7 @@ export function album(db, changed, schedule, openPhase) {
         heading.append(
           el('small', items.length + (items.length === 1 ? ' foto' : ' fotos')),
         )
+        grid.classList.toggle('mosaic', mode !== 'month')
         section.append(heading, grid)
         for (const row of items)
           grid.append(figure(row, 'Foto del ' + day(row.taken), true))
@@ -454,6 +489,11 @@ export function album(db, changed, schedule, openPhase) {
     if (scroll) $('album').scrollIntoView({ block: 'start' })
   }
   function setMode(next, value, scroll = false) {
+    if (next === 'gallery')
+      year = (mode === 'month' ? month : selected || dates()[0] || '').slice(
+        0,
+        4,
+      )
     if (next === 'month')
       month = value ?? (selected || dates()[0] || '').slice(0, 7)
     if (next === 'phase')
@@ -575,7 +615,8 @@ export function album(db, changed, schedule, openPhase) {
           ' MiB en JPEG'
         : 'Actualiza Supabase con la migración 008.'
       if (upgraded) shown = ''
-      rows = result
+      if (result !== rows && JSON.stringify(result) !== JSON.stringify(rows))
+        rows = result
       const valid = new Set(rows.map(cacheKey))
       for (const cache of [sources, previews])
         for (const id of cache.keys()) if (!valid.has(id)) cache.delete(id)
@@ -606,6 +647,7 @@ export function album(db, changed, schedule, openPhase) {
   }
   $('olderDay').onclick = () => move(1)
   $('newerDay').onclick = () => move(-1)
+  $('viewGallery').onclick = () => setMode('gallery')
   $('viewDay').onclick = () => setMode('day')
   $('viewMonth').onclick = () => setMode('month')
   $('viewPhase').onclick = () => setMode('phase')
@@ -740,6 +782,12 @@ export function album(db, changed, schedule, openPhase) {
       }
       drawBatch()
     }
+    if (last) {
+      selected = last
+      mode = 'day'
+    }
+    // La confirmación corresponde al día seleccionado y al índice ya actualizado.
+    await refresh()
     const all = ok === todo.length
     say(
       all
@@ -753,10 +801,6 @@ export function album(db, changed, schedule, openPhase) {
             '. Revisa las que quedan en la lista.',
       all ? 'ok' : 'error',
     )
-    if (last) {
-      selected = last
-      mode = 'day'
-    }
   }
   const zone = $('dropzone')
   zone.ondragenter = zone.ondragover = (e) => {
@@ -782,7 +826,6 @@ export function album(db, changed, schedule, openPhase) {
         await publishBatch()
       } finally {
         busy = false
-        await refresh()
         // Las publicadas salen de la lista; las que fallaron se quedan.
         for (const item of batch)
           if (item.status === 'done') URL.revokeObjectURL(item.url)
@@ -836,6 +879,9 @@ export function album(db, changed, schedule, openPhase) {
         load: () => thumbnail(photo),
       }
     },
+    thumbnail,
+    openPhoto: (row, button) => archive.open('single', row, button),
+    inPhase,
     openDay: choose,
     followLink,
     rows: () => rows,
@@ -913,7 +959,7 @@ export function comments(db, changed = () => {}) {
   }
   async function refresh() {
     try {
-      items = await pages(() =>
+      const next = await pages(() =>
         db
           .from('adrio_comments')
           .select('id,posted_on,body,created_at')
@@ -921,6 +967,8 @@ export function comments(db, changed = () => {}) {
           .order('created_at', { ascending: false })
           .order('id'),
       )
+      if (available && JSON.stringify(items) === JSON.stringify(next)) return
+      items = next
       available = true
     } catch {
       available = false

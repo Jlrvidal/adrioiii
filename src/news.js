@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=3.6.0'
+import { element as el } from './chart.js?v=3.7.0'
 import { day } from './phases.js'
 
 const $ = (id) => document.getElementById(id)
@@ -96,6 +96,8 @@ export function news() {
       $('filter').value = ''
       $('filter').dispatchEvent(new Event('change'))
       const target = $(e.id) ?? $('diario')
+      const chapter = target.closest('.chapter')
+      if (chapter) chapter.open = true
       target.scrollIntoView({ block: 'center' })
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
         target.animate(

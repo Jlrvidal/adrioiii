@@ -1,5 +1,7 @@
-import { optimize, base64, photoSource, dailyPath } from './photos.js?v=3.6.0'
-import { element as el } from './chart.js?v=3.6.0'
+import { optimize, base64, photoSource, dailyPath } from './photos.js?v=3.7.0'
+import { element as el } from './chart.js?v=3.7.0'
+import { chapters, journal } from './chronicle.js?v=3.7.0'
+import { pages } from './album.js?v=3.7.0'
 import { phases } from './schedule.js'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id),
@@ -11,6 +13,13 @@ async function result(query) {
   return data
 }
 export function diary(api, changed, notes) {
+  const showMonths = journal()
+  let album,
+    index = [],
+    revisions = [],
+    loadedRevision,
+    pendingRevision,
+    plan
   let entryId,
     rows = [],
     available = false,
@@ -115,11 +124,20 @@ export function diary(api, changed, notes) {
       (a, b) =>
         b.date.localeCompare(a.date) || String(b.at).localeCompare(a.at),
     )
-    for (const { row, item } of feed) {
-      if (item) {
-        box.append(notes.node(item))
-        continue
-      }
+    const filter = phases.findIndex(([id]) => id === $('filter').value)
+    const byPhoto = new Map(
+      index.map((row) => [
+        row.legacy || row.taken + '/' + row.slot + '.jpg',
+        row,
+      ]),
+    )
+    const data = chapters(
+      filter < 0 ? index : index.filter((r) => album.inPhase(r, filter)),
+      feed,
+      filter < 0 ? revisions : [],
+    )
+    showMonths(data, album, ({ row, item }) => {
+      if (item) return notes.node(item)
       const article = el('article', '', 'entry')
       article.id = 'observacion-' + row.id
       const meta = el('div', '', 'entryMeta')
@@ -133,14 +151,29 @@ export function diary(api, changed, notes) {
       )
       article.append(meta, el('h3', row.title), el('p', row.body))
       if (row.photo) {
-        const thumb = button('Ver fotografía', () => expand([row]))
+        const capture = byPhoto.get(row.photo)
+        const thumb = button('Ver fotografía', () =>
+          capture ? album.openPhoto(capture, thumb) : expand([row]),
+        )
+        if (capture && capture.taken !== row.observed)
+          article.append(el('small', 'Foto tomada el ' + day(capture.taken)))
         thumb.className = 'thumbnail'
         article.append(thumb)
         const observer = new IntersectionObserver(([e]) => {
           if (e.isIntersecting) {
             observer.disconnect()
             observers.delete(observer)
-            populateImage(thumb, row)
+            if (capture) {
+              album.thumbnail(capture).then(
+                (src) => {
+                  const img = el('img')
+                  img.alt = row.caption || row.title
+                  img.src = src
+                  thumb.replaceChildren(img)
+                },
+                () => {},
+              )
+            } else populateImage(thumb, row)
           }
         })
         observers.add(observer)
@@ -173,11 +206,11 @@ export function diary(api, changed, notes) {
           }
         }),
       )
-      box.append(article)
-    }
-    // El filtro por fase solo tiene sentido si hay observaciones.
-    $('filter').closest('label').hidden = !rows.length && !$('filter').value
-    if (!feed.length)
+      return article
+    })
+    $('filter').closest('label').hidden =
+      !rows.length && !index.length && !$('filter').value
+    if (!data.length)
       box.append(
         el(
           'p',
@@ -409,8 +442,48 @@ export function diary(api, changed, notes) {
       $('publishEntry').disabled = false
     }
   }
+  // El resumen público solo necesita las fechas de publicación. La edición y
+  // el historial completo del administrador no intervienen en el diario.
+  async function sync(gallery, store) {
+    album = gallery
+    if (index !== album.rows() || plan !== store?.published) {
+      index = album.rows()
+      plan = store?.published
+      draw()
+    }
+    const rev = store?.revision
+    if (
+      !db ||
+      store?.source !== 'remote' ||
+      rev == null ||
+      rev === pendingRevision ||
+      rev === loadedRevision
+    )
+      return
+    pendingRevision = rev
+    try {
+      const history = await pages(() =>
+        db
+          .rpc('adrio_forecasts')
+          .select('revision,published_at')
+          .order('revision'),
+      )
+      if (store.revision !== rev || pendingRevision !== rev) return
+      loadedRevision = rev
+      revisions = history
+      draw()
+    } catch {
+      // La consulta de calendario es opcional. Conservar los capítulos disponibles.
+      if (store.revision === rev)
+        revisions = [{ revision: rev, published_at: store.stamp }]
+      draw()
+    } finally {
+      if (pendingRevision === rev) pendingRevision = null
+    }
+  }
   window.addEventListener('adrio-photo-removed', refresh)
   return {
+    sync,
     refresh,
     photo,
     redraw: () => draw(),

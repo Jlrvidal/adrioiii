@@ -64,6 +64,7 @@ try {
     photoBytes = '',
     comments = [],
     dailyPhotos = [],
+    revisions = [],
     pendingPhotos = [],
     signedIn = false,
     diaryWrites = 0,
@@ -361,6 +362,7 @@ try {
     if (path === '/rest/v1/rpc/adrio_forecasts')
       return send([
         { revision: 0, published_at: stamp, optimista: 21, pesimista: 28 },
+        ...revisions,
       ])
     throw Error(path)
   })
@@ -514,7 +516,12 @@ try {
     Promise.all(
       document
         .getAnimations()
-        .filter((a) => Number.isFinite(a.effect.getTiming().iterations))
+        // Las animaciones de entrada vinculadas al scroll no terminan hasta llegar al diario.
+        .filter(
+          (a) =>
+            a.timeline === document.timeline &&
+            Number.isFinite(a.effect.getTiming().iterations),
+        )
         .map((a) => a.finished.catch(() => {})),
     ),
   )
@@ -797,6 +804,7 @@ try {
   assert.equal(await page.locator('#play').isDisabled(), true)
   await page.locator('#fromDate').fill('2020-05-04')
   await page.locator('#speed').selectOption('500')
+  await page.locator('#filmstrip button[aria-current] img[src]').waitFor()
   await shot('timeline-mobile')
   await page.locator('#play').click()
   await page.locator('#position').filter({ hasText: '2 / 2' }).waitFor()
@@ -840,8 +848,145 @@ try {
   assert.equal(await page.locator('#albumDate').inputValue(), '2026-12')
   await seek(1)
   assert.ok(await page.locator('#periodPhotos').isHidden())
+  // La galería, el diario y la película comparten el mismo índice público.
+  const snapshot = dailyPhotos[0]
+  dailyPhotos = [
+    ['20', 'rear'],
+    ['19', 'front'],
+    ['17', 'front'],
+    ['14', 'side'],
+    ['12', 'front'],
+    ['08', 'inside'],
+    ['05', 'general'],
+  ].map(([d, perspective]) => ({
+    ...snapshot,
+    taken: '2026-12-' + d,
+    photo_version: 'photo-' + d,
+    perspective,
+  }))
+  revisions = [{ revision: 1, published_at: '2026-11-30T23:01Z' }]
+  comments.push({
+    id: 'story',
+    posted_on: '2026-12-20',
+    created_at: '2026-12-20T08:00Z',
+    body: 'Trabajos en la planta baja.',
+  })
+  await page.goto(url)
+  const december = page.locator('.chapter[data-month="2026-12"]')
+  await december
+    .locator('summary')
+    .filter({
+      hasText: '7 fotos · 1 comentario · 1 actualización del calendario',
+    })
+    .waitFor()
+  await page.locator('#viewGallery').click()
+  assert.equal(await page.locator('#albumDate').inputValue(), '2026')
+  assert.equal(await page.locator('#dailyImages .mosaic figure').count(), 7)
+  const topOf = async (selector) =>
+    page
+      .locator(selector)
+      .evaluate((el) =>
+        el.scrollIntoView({ block: 'start', behavior: 'instant' }),
+      )
+  await topOf('#album')
+  await page.locator('.mosaic .photoOpen img[src]').first().waitFor()
+  await shot('gallery-mobile')
+  await page.locator('.mosaic .photoOpen').nth(2).click()
+  await page.locator('#filmstrip [aria-current] img[src]').waitFor()
+  assert.equal(await page.locator('#filmstrip button').count(), 7)
+  await page.locator('#planView').click()
+  await page
+    .locator('#plannedPhase')
+    .filter({ hasText: 'Cimentación' })
+    .waitFor()
+  assert.equal(
+    await page.locator('#plannedFrame [data-layer]:visible').count(),
+    1,
+  )
+  await page.locator('#filmstrip button').first().click()
+  await page.locator('#frameDate[datetime="2026-12-05"]').waitFor()
+  assert.equal(
+    await page
+      .locator('#filmstrip button')
+      .first()
+      .getAttribute('aria-current'),
+    'true',
+  )
+  await page.keyboard.press('ArrowRight')
+  await page.locator('#frameDate[datetime="2026-12-08"]').waitFor()
+  assert.equal(
+    await page.locator('#filmstrip button').nth(1).getAttribute('aria-current'),
+    'true',
+  )
+  assert.equal(await page.locator('#filmstrip button[tabindex="0"]').count(), 1)
+  await shot('plan-mobile')
+  await page.setViewportSize({ width: 320, height: 568 })
+  assert.ok(
+    await page
+      .locator('.viewerShell')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  )
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await shot('plan-desktop')
+  await page.locator('#dualView').click()
+  assert.equal(await page.locator('#angle').inputValue(), 'front')
+  assert.equal(await page.locator('#beforePhoto').inputValue(), '0')
+  assert.equal(await page.locator('#afterPhoto').inputValue(), '2')
+  await page.locator('#overlayPhoto[src]').waitFor()
+  assert.match(await page.locator('#frameDate').textContent(), /12 dic/)
+  assert.match(await page.locator('#otherDate').textContent(), /19 dic/)
+  await page.locator('#angle').selectOption('')
+  assert.equal(await page.locator('#afterPhoto').inputValue(), '6')
+  await page.locator('#closeView').click()
+  await topOf('#album')
+  await shot('gallery-desktop')
+  await topOf('#diario')
+  await december.locator('.dayMosaic img[src]').first().waitFor()
+  await shot('journal-desktop')
+  await page.locator('#foldChapters').click()
+  assert.equal(await page.locator('.chapter[open]').count(), 0)
+  await page.locator('#chapterMonth').selectOption('2026-12')
+  assert.equal(await page.locator('.chapter[open]').count(), 1)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await topOf('#diario')
+  await shot('journal-mobile')
+  await december.locator('.dayMosaic button').first().click()
+  await page
+    .locator('#viewer[open] #frameDate[datetime="2026-12-20"]')
+    .waitFor()
+  await page.locator('#closeView').click()
+  await page.locator('#filter').selectOption('delivery')
+  assert.equal(await page.locator('#entries .chapter').count(), 0)
+  await page.locator('#filter').selectOption('')
+  await page.locator('#moreNews').click()
+  await page
+    .locator('#newsList button')
+    .filter({ hasText: 'Trabajos en la fachada principal' })
+    .click()
+  await page
+    .locator('.chapter[data-month="2026-11"][open] .siteComment')
+    .waitFor()
+  // Una imagen histórica retirada del álbum sigue en su observación.
+  revisions = []
   dailyPhotos = []
   comments = []
+  diaryRows = [
+    {
+      id: owner,
+      observed: '2022-01-03',
+      published_at: stamp,
+      phase: 'foundation',
+      title: 'Archivo',
+      body: 'Prueba',
+      photo: owner + '.webp',
+      caption: 'Imagen antigua',
+    },
+  ]
+  await page.goto(url)
+  await page.locator('#entries .thumbnail').click()
+  await page.locator('#photoDialog[open] img').waitFor()
+  await page.locator('#photoDialog button').click()
+  diaryRows = []
   await page.goto(url)
   async function shot(name) {
     if (process.env.SHOTS) {
@@ -1353,8 +1498,10 @@ try {
   assert.equal(await page.locator('.entry').count(), 0)
   await page.locator('#filter').selectOption('')
   await page.locator('.thumbnail').first().click()
-  await page.locator('#photoDialog[open] img').waitFor()
-  await page.locator('#photoDialog button').click()
+  await page
+    .locator('#viewer[open] #frameDate[datetime="2024-06-11"]')
+    .waitFor()
+  await page.locator('#closeView').click()
   await page.locator('#diario').scrollIntoViewIfNeeded()
   await shot('diary-published-fixture')
   page.once('dialog', (dialog) => dialog.accept())

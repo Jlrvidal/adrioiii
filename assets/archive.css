@@ -1,0 +1,439 @@
+/* Archivo de obra · 3.7 */
+#dailyImages .photoGrid.mosaic {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: clamp(125px, 14vw, 200px);
+  gap: 6px;
+}
+#dailyImages .mosaic figure {
+  aspect-ratio: auto;
+}
+.mosaic figure:nth-child(5n + 1) {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.mosaic figure:nth-child(5n + 2):last-child,
+.mosaic figure:nth-child(5n + 4):last-child {
+  grid-column: span 2;
+}
+@media (min-width: 721px) {
+  .mosaic figure:nth-child(5n + 2):last-child {
+    grid-row: span 2;
+  }
+  .mosaic figure:nth-child(5n + 2):nth-last-child(2),
+  .mosaic figure:nth-child(5n + 3):last-child {
+    grid-column: span 2;
+  }
+}
+#dailyImages figcaption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  color: #fff;
+  pointer-events: none;
+  font: 500 13px/1.3 system-ui;
+  padding: 32px 12px 10px;
+  background: linear-gradient(transparent, #071914b8);
+}
+#dailyImages .photoGroup h3 {
+  margin-block: 18px 12px;
+  font-size: 21px;
+}
+#dailyImages .photoOpen,
+.dayMosaic button {
+  overflow: hidden;
+}
+#filmstrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  flex: none;
+  isolation: isolate;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #67877a transparent;
+  padding: 2px 0;
+}
+#viewer #filmstrip button {
+  position: relative;
+  flex: 0 0 106px;
+  padding: 0;
+  height: 68px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  overflow: hidden;
+  color: white;
+  background: #243731;
+  opacity: 0.75;
+}
+#filmstrip button:first-child {
+  margin-left: auto;
+}
+#filmstrip button:last-child {
+  margin-right: auto;
+}
+#viewer #filmstrip button:hover {
+  opacity: 1;
+}
+#viewer #filmstrip button:is([aria-current], :focus-visible) {
+  border-color: #def4b1;
+  opacity: 1;
+}
+#filmstrip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#filmstrip span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 14px 0 4px;
+  font-size: 11px;
+  font-weight: 550;
+  background: linear-gradient(transparent, #020705eb);
+}
+#viewer:not([data-mode='pair']) #frameDate {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: calc(100% - 24px);
+  padding: 7px 10px;
+  border-left: 2px solid #d5efad;
+}
+#frameDate span {
+  color: #d1e4dc;
+  font-size: 12px;
+}
+#viewer[data-mode='plan'] #framePhoto {
+  width: 50%;
+}
+#plannedFrame {
+  --crane: #ffda8f;
+  --lit: #a2d8d1;
+  --glass: #36706f;
+  --side-glass: #204b4d;
+  position: absolute;
+  inset: 0 0 0 50%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 6px;
+  background: radial-gradient(ellipse at 38% 30%, #285d52, #10362f 80%);
+  text-align: center;
+}
+#plannedFrame svg {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+#plannedFrame small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #d5efad;
+}
+#plannedFrame strong {
+  font: 500 clamp(16px, 2vw, 24px) / 1.15 var(--display);
+}
+#viewer[data-mode='plan'] #stage #frameDate {
+  max-width: calc(50% - 24px);
+}
+#viewer[data-mode='plan'] #stage {
+  min-height: 270px;
+}
+#chapterNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+#chapterNav label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+#chapterNav select,
+#chapterNav button {
+  font-size: 13px;
+  min-height: 40px;
+}
+#foldChapters {
+  margin-left: auto;
+}
+.chapter {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+  margin: 0;
+  background: none;
+  scroll-margin-top: 80px;
+}
+.chapter summary {
+  display: grid;
+  grid-template-columns: auto 1fr 32px;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  padding: 18px 0;
+  list-style: none;
+}
+.chapter summary::-webkit-details-marker {
+  display: none;
+}
+.chapter summary strong {
+  font: 500 clamp(23px, 2.4vw, 32px) / 1.2 var(--display);
+  letter-spacing: -0.03em;
+}
+.chapter summary strong::first-letter,
+.dayStory time span::first-letter {
+  text-transform: uppercase;
+}
+.chapter summary span {
+  color: var(--muted);
+  font: 500 13px/1.5 system-ui;
+}
+.chapter summary::after {
+  content: '+';
+  color: var(--accent);
+  font: 400 24px/1 system-ui;
+  text-align: center;
+  grid-column: 3;
+  grid-row: 1;
+}
+.chapter[open] summary::after {
+  content: '−';
+}
+.dayStory {
+  display: grid;
+  --rail: clamp(90px, 13vw, 162px);
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  margin: 0;
+  position: relative;
+}
+.dayStory > time {
+  padding-top: 10px;
+  align-self: start;
+  display: grid;
+  gap: 2px;
+}
+.dayStory > time b {
+  font: 500 32px/1 var(--display);
+  letter-spacing: -0.04em;
+}
+.dayStory > time span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.storyContent {
+  position: relative;
+  padding: 12px 0 28px clamp(22px, 3vw, 42px);
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.storyContent::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 21px;
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px var(--bg);
+  border-radius: 50%;
+}
+.dayMosaic {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 5px;
+  height: clamp(155px, 21vw, 290px);
+  max-width: 920px;
+}
+.dayMosaic:has(:only-child) {
+  max-width: 550px;
+}
+.dayMosaic button {
+  border-radius: 4px;
+  background: var(--tint);
+}
+.dayMosaic:has(:nth-child(3)) {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.dayMosaic:has(:nth-child(3)) button:first-child {
+  grid-row: span 2;
+}
+#entries .storyContent :is(.entry, .siteComment) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 0;
+  padding: 0;
+  scroll-margin-top: 84px;
+}
+.storyContent > * + * {
+  margin-top: 16px !important;
+}
+#entries .storyContent .entryMeta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.storyContent .entryMeta time {
+  display: none;
+}
+.siteComment .entryMeta::after,
+.storyContent .entryPhase {
+  color: var(--accent);
+  font: 650 11px/1.5 system-ui;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.siteComment .entryMeta::after {
+  content: 'Comentario del administrador';
+}
+#entries .storyContent .siteComment p {
+  font: 400 18px/1.5 var(--display);
+}
+#entries .storyContent .thumbnail {
+  width: 100%;
+  max-width: 550px;
+}
+#entries .storyContent .thumbnail img {
+  width: 100%;
+  max-height: 300px;
+  object-fit: cover;
+}
+.planNote {
+  display: block;
+  color: var(--accent);
+  font-size: 14px;
+  text-decoration: none;
+}
+.planNote:hover {
+  text-decoration: underline;
+}
+@media (max-width: 720px) {
+  #dailyImages .photoGrid.mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: clamp(110px, 32vw, 185px);
+  }
+  #viewer #filmstrip button {
+    flex-basis: 88px;
+    height: 58px;
+  }
+  #filmstrip span {
+    font-size: 10px;
+  }
+  #viewer .viewerTop {
+    gap: 4px;
+  }
+  #planView span {
+    display: none;
+  }
+  #viewer .viewTabs button {
+    padding-inline: 7px;
+  }
+  #viewer[data-mode='plan'] #stage {
+    min-height: 335px;
+  }
+  #viewer[data-mode='plan'] #stage #framePhoto {
+    height: 53%;
+    width: 100%;
+  }
+  #viewer[data-mode='plan'] #stage #frameDate {
+    bottom: calc(47% + 6px);
+    max-width: calc(100% - 12px);
+  }
+  #plannedFrame {
+    inset: 53% 0 0;
+    padding: 9px 5px;
+    gap: 3px;
+  }
+  #plannedFrame small {
+    font-size: 10px;
+  }
+  .chapter summary {
+    grid-template-columns: 1fr 32px;
+    gap: 4px;
+  }
+  .chapter summary::after {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .chapter summary span {
+    grid-row: 2;
+    font-size: 12px;
+  }
+  .dayStory {
+    --rail: 67px;
+  }
+  .dayStory > time b {
+    font-size: 26px;
+  }
+  .dayStory > time span {
+    font-size: 11px;
+  }
+  .storyContent {
+    padding: 10px 0 23px 15px;
+  }
+  #chapterNav label {
+    font-size: 0;
+    gap: 0;
+  }
+  #chapterNav select,
+  #chapterNav button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 365px) {
+  #viewer .viewTabs button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  #viewer .viewerTop {
+    gap: 3px;
+  }
+  #album .albumView button {
+    padding-inline: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #filmstrip button {
+    transition:
+      opacity 0.2s,
+      border-color 0.2s;
+  }
+  .chapter[open] .dayStory {
+    animation: chapterIn 0.26s ease-out;
+  }
+  @keyframes chapterIn {
+    from {
+      opacity: 0.55;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .dayMosaic,
+    .photoGroup .photoOpen {
+      animation: chapterIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
