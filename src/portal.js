@@ -14,13 +14,41 @@ import {
 } from './schedule.js'
 import { connect } from './backend.js'
 import { ScheduleStore } from './sync.js'
-import { renderChart, element } from './chart.js'
-import { diary } from './diary.js'
-import { album, comments } from './album.js'
+import { renderChart, element } from './chart.js?v=3.1.0'
+import { diary } from './diary.js?v=3.1.0'
+import { album, comments } from './album.js?v=3.1.0'
 import { moderation } from './moderation.js'
-import { overview } from './overview.js'
+import { overview } from './overview.js?v=3.1.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
+const phone = matchMedia('(max-width: 720px)')
+const scale = $('scale')
+scale.value = phone.matches ? '3' : '1'
+phone.onchange = () => {
+  scale.value = phone.matches ? '3' : '1'
+  extrasChanged()
+}
+scale.onchange = extrasChanged
+const sections = [...document.querySelectorAll('.navlinks a')].map((link) => [
+  link,
+  document.querySelector(link.hash),
+])
+function currentSection() {
+  const edge = window.innerHeight * 0.32
+  const active =
+    window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2
+      ? sections.at(-1)
+      : sections.findLast(
+          ([, section]) => section.getBoundingClientRect().top <= edge,
+        )
+  for (const [link] of sections) {
+    if (link === active?.[0]) link.setAttribute('aria-current', 'location')
+    else link.removeAttribute('aria-current')
+  }
+}
+window.addEventListener('scroll', currentSection, { passive: true })
+window.addEventListener('resize', currentSection)
+currentSection()
 const requestedScenario = new URL(location.href).searchParams.get('escenario')
 let mode = requestedScenario === 'optimista' ? 'optimista' : 'pesimista'
 let visitorPreview = false,
@@ -207,7 +235,15 @@ function render() {
       dateStyle: 'long',
       timeZone: 'Europe/Madrid',
     })
-  $('compareKey').hidden = !compare
+  $('compareKey').hidden = !compare || scale.value === 'list'
+  $('toolhint').textContent =
+    scale.value === 'list'
+      ? 'Pulsa una fase para ver los detalles.'
+      : enabled && !compare
+        ? scale.value === '1'
+          ? 'Arrastra las barras para editar o pulsa el nombre de la fase para ver los detalles.'
+          : 'Para editar las barras, cambia la vista a Meses.'
+        : 'Pulsa una fase o su barra para ver qué incluye.'
   if (
     lastState !== state ||
     lastMode !== mode ||
@@ -222,8 +258,11 @@ function render() {
       Boolean(store?.stamp),
       book?.rows ?? [],
       gallery,
+      compare,
     )
     renderChart($('chart'), state, mode, now, enabled && !compare, {
+      scale: scale.value,
+      center: centerToday,
       photoDays: gallery?.dates() ?? [],
       openMonth: gallery?.openMonth,
       compare,
@@ -234,6 +273,7 @@ function render() {
       commit: safe(commit),
       warn,
     })
+    gallery?.updateSchedule()
     manual(state, enabled && !compare)
     lastState = state
     lastMode = mode
@@ -248,6 +288,11 @@ for (const m of [...Object.keys(scenarioNames), 'comparar'])
     mode = compare ? 'pesimista' : m
     extraVersion++
     render()
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $(scale.value === 'list' ? 'compactList' : 'chart').animate(
+        [{ opacity: 0.6 }, { opacity: 1 }],
+        { duration: 180 },
+      )
   }
 $('viewAsVisitor').onclick = () => {
   visitorPreview = true
@@ -261,7 +306,8 @@ $('returnEdit').onclick = () => {
   render()
   $('admin').scrollIntoView()
 }
-$('goToday').onclick = () => {
+$('goToday').onclick = centerToday
+function centerToday() {
   const pane = document.querySelector('.scroll'),
     marker = document.querySelector('.todayline'),
     label = document.querySelector('.caption')
@@ -302,7 +348,7 @@ function lastUpdate() {
     )
   const days = [
     store?.stamp && madrid(store.stamp),
-    gallery?.dates()[0],
+    gallery?.latestPublication(madrid),
     ...(book?.rows ?? []).map((r) => madrid(r.published_at)),
     notes?.latest() && madrid(notes.latest()),
   ].filter(Boolean)
@@ -317,11 +363,7 @@ notes = comments(api?.db, () => {
   extrasChanged()
 })
 book = diary(api, extrasChanged, notes)
-gallery = album(
-  api?.db,
-  extrasChanged,
-  () => store?.published ?? fallback,
-)
+gallery = album(api?.db, extrasChanged, () => store?.published ?? fallback)
 moderator = moderation(api?.db, gallery.refresh)
 const review = new URLSearchParams(location.search).get('revisar')
 if (/^[0-9a-f-]{36}$/i.test(review || '')) moderator.focus(review)

@@ -122,6 +122,20 @@ try {
     if (path === '/rest/v1/rpc/adrio_history')
       return send([{ revision: 0, state: legacy, updated_at: stamp }])
     if (path === '/rest/v1/rpc/adrio_photo_index') return send(dailyPhotos)
+    if (path === '/rest/v1/rpc/adrio_set_photo_phase') {
+      if (!signedIn || uid !== owner) return send({ code: '42501' }, 403)
+      const { taken_on, position_in_day, expected_version, new_phase } =
+        req.postDataJSON()
+      const photo = dailyPhotos.find(
+        (row) =>
+          row.taken === taken_on &&
+          row.slot === position_in_day &&
+          row.photo_version === expected_version,
+      )
+      if (!photo) return send({ message: 'La foto ha cambiado.' }, 400)
+      photo.phase_id = new_phase
+      return send(null)
+    }
     if (path === '/rest/v1/rpc/adrio_photo') return send(photoBytes)
     const publishPhoto = (taken, bytes) => {
       const slot = [1, 2, 3].find(
@@ -135,6 +149,8 @@ try {
         slot,
         legacy: null,
         photo_version: crypto.randomUUID(),
+        phase_id: null,
+        published_at: new Date().toISOString(),
       })
       photoPath = taken + '/' + slot + '.jpg'
       return send(photoPath)
@@ -282,6 +298,22 @@ try {
     .locator('#status')
     .filter({ hasText: 'Publicación sincronizada' })
     .waitFor()
+  // Una publicación histórica cuenta por su fecha de alta en Madrid.
+  dailyPhotos.push({
+    taken: '2021-01-02',
+    slot: 1,
+    legacy: null,
+    photo_version: 'test',
+    phase_id: null,
+    published_at: '2026-11-29T23:30:00Z',
+  })
+  await page.reload()
+  await page
+    .locator('#stamp')
+    .filter({ hasText: '30 de noviembre de 2026' })
+    .waitFor()
+  assert.equal(await page.locator('.photoPhase').count(), 0)
+  dailyPhotos = []
   async function shot(name) {
     if (process.env.SHOTS) {
       await mkdir(process.env.SHOTS, { recursive: true })
@@ -314,10 +346,38 @@ try {
         'Overflow at ' + width,
       )
     }
+    if (width <= 390) {
+      assert.equal(await page.locator('#scale').inputValue(), '3')
+      assert.ok(await page.locator('.navlinks').isVisible())
+      assert.ok(
+        await page
+          .locator('.scroll')
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        'Trimestres en ' + width,
+      )
+    }
     if (width === 390) {
       assert.ok(await page.locator('#chart .bar').first().isVisible())
       await page.locator('#chart').scrollIntoViewIfNeeded()
       await shot('mobile-calendar')
+      await page.locator('#scale').selectOption('12')
+      assert.equal(await page.locator('.months').isVisible(), false)
+      await page.locator('#scale').selectOption('1')
+      assert.ok(
+        await page
+          .locator('.scroll')
+          .evaluate((el) => el.scrollWidth > el.clientWidth),
+      )
+      await page.locator('#scale').selectOption('list')
+      assert.equal(await page.locator('#compactList button').count(), 7)
+      await page.locator('#comparar').click()
+      await shot('mobile-list')
+      await page.locator('#compactList button').first().click()
+      await page.locator('#phaseDialog[open] .phaseWhen strong').waitFor()
+      await page.locator('#phaseDialog form button').click()
+      await page.locator('.navlinks [href="#album"]').click()
+      await page.locator('.navlinks [href="#album"][aria-current]').waitFor()
+      await page.locator('.navlinks [href="#calendario"]').click()
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -360,6 +420,12 @@ try {
   await shot('read-guide')
   await page.locator('#comparar').click()
   assert.equal(await page.locator('.secondBar').count(), 7)
+  await page.locator('.secondBar').first().click()
+  assert.match(
+    await page.locator('.phaseWhen').textContent(),
+    /Realista.*Optimista.*1 mes antes/,
+  )
+  await page.locator('#phaseDialog form button').click()
   assert.equal(
     await page
       .locator('.baseBar,#baseline,.brief,#milestones,#obState')
@@ -482,6 +548,21 @@ try {
     .getByRole('button', { name: 'Rechazar' })
     .click()
   await page.getByText('No hay fotos pendientes.').waitFor()
+  // El índice de 005 permite consultar el álbum aunque aún no esté aplicada 006.
+  const currentPhoto = dailyPhotos[0]
+  dailyPhotos = [
+    {
+      taken: currentPhoto.taken,
+      slot: currentPhoto.slot,
+      legacy: null,
+      photo_version: currentPhoto.photo_version,
+    },
+  ]
+  await page.reload()
+  await page.locator('.handle').first().waitFor()
+  await page.locator('#dailyImages .removePhoto').waitFor()
+  assert.equal(await page.locator('.photoPhase').count(), 0)
+  dailyPhotos = [currentPhoto]
   await page.locator('.albumMark').first().click()
   await page.locator('#dailyImages figure button').first().click()
   await page.locator('#photoDialog[open] img').waitFor()
@@ -538,6 +619,7 @@ try {
   await page.locator('.siteComment button').click()
   await page.locator('.siteComment').waitFor({ state: 'detached' })
   await page.locator('#newEntry').click()
+  await page.locator('#observed').fill('2024-06-11')
   await page.locator('#entryTitle').fill('Observación de prueba')
   await page
     .locator('#entryText')
@@ -563,7 +645,7 @@ try {
     .filter({ hasText: 'Observación de prueba' })
     .waitFor()
   assert.equal(diaryWrites, 1)
-  assert.ok(photoPath.endsWith('.jpg'))
+  assert.equal(photoPath, '2024-06-11/1.jpg')
   await page.reload()
   await page.locator('.entry h3').waitFor()
   await page
@@ -592,6 +674,15 @@ try {
   const today = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Madrid',
   }).format(new Date())
+  // Mantener dos fotos para hoy y aislar la prueba del cupo diario.
+  const dated = dailyPhotos.find((row) => row.taken === '2024-06-11')
+  assert.ok(dated)
+  dailyPhotos.push({
+    ...dated,
+    taken: today,
+    slot: 2,
+    photo_version: crypto.randomUUID(),
+  })
   const fixture = await readFile(new URL('fixtures/album.jpg', import.meta.url))
   await page.locator('#sharePhoto').setInputFiles({
     name: 'tercera.jpg',
@@ -636,8 +727,26 @@ try {
   assert.ok(dailyPhotos.some((r) => r.taken === '2021-07-15'))
   assert.ok(dailyPhotos.some((r) => r.taken === '2025-03-04'))
   assert.equal(await page.locator('#albumDate').inputValue(), '2025-03-04')
+  assert.equal(await page.locator('.years span[data-year="2021"]').count(), 0)
+  await page.locator('#priorPhotos').click()
+  await page.locator('#monthOptions button').filter({ hasText: '2025' }).click()
+  assert.equal(await page.locator('#albumDate').inputValue(), '2025-03')
+  await page.locator('.photoPhase').first().selectOption('structure')
+  await page.getByText('Fase de la foto guardada.').waitFor()
+  await page.locator('#viewPhase').click()
+  await page.locator('#albumDate').selectOption('2')
+  await page.locator('.photoPhase').first().waitFor()
+  assert.equal(
+    await page.locator('.photoPhase').first().inputValue(),
+    'structure',
+  )
+  await page.locator('.photoPhase').first().selectOption('')
+  await page.getByText('Clasificación automática restaurada.').waitFor()
   dailyPhotos = dailyPhotos.filter(
-    (r) => r.taken !== '2021-07-15' && r.taken !== '2025-03-04',
+    (r) =>
+      r.taken !== '2024-06-11' &&
+      r.taken !== '2021-07-15' &&
+      r.taken !== '2025-03-04',
   )
   await page.reload()
   page.once('dialog', (dialog) => dialog.accept())

@@ -1,4 +1,4 @@
-import { element as el } from './chart.js'
+import { element as el } from './chart.js?v=3.1.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -74,13 +74,14 @@ export function album(db, changed, schedule) {
   }
   const dates = () => [...new Set(rows.map((r) => r.taken))]
   const months = () => [...new Set(rows.map((r) => r.taken.slice(0, 7)))]
-  // Las fotos no guardan la fase: se asignan por fecha según el calendario
-  // realista publicado (o las fechas confirmadas, que coinciden en ambos).
+  // Una fase fijada prevalece sobre la sugerencia del calendario publicado.
+  let previousPlan = schedule()?.plans.pesimista
   function phaseRange(i) {
     const p = (schedule()?.plans ?? defaults().plans).pesimista[i]
     return [p.s, p.s + p.d]
   }
   function inPhase(row, i) {
+    if (row.phase_id) return row.phase_id === phases[i][0]
     const n = offsetOf(row.taken.slice(0, 7)),
       [from, to] = phaseRange(i)
     return n >= from && n < to
@@ -165,6 +166,55 @@ export function album(db, changed, schedule) {
         }
       }
       box.append(remove)
+      // Los índices anteriores a 006 aún no ofrecen clasificación manual.
+      if ('phase_id' in row && row.photo_version) {
+        const picker = el('select', '', 'photoPhase')
+        picker.setAttribute(
+          'aria-label',
+          'Fase de la foto del ' + day(row.taken) + ', plaza ' + row.slot,
+        )
+        const suggested = phases
+          .filter((_, i) => inPhase({ taken: row.taken }, i))
+          .map(([, name]) => name)
+        picker.add(
+          new Option(
+            'Automática · ' + (suggested.join(' / ') || 'Fuera del calendario'),
+            '',
+          ),
+        )
+        for (const [id, name] of phases) picker.add(new Option(name, id))
+        picker.value = row.phase_id || ''
+        picker.title = 'Fase de obra · ' + picker.selectedOptions[0].text
+        picker.onchange = async () => {
+          if (!admin) return
+          picker.disabled = true
+          try {
+            const { error } = await db.rpc('adrio_set_photo_phase', {
+              taken_on: row.taken,
+              position_in_day: row.slot,
+              expected_version: row.photo_version,
+              new_phase: picker.value || null,
+            })
+            if (error) throw error
+            say(
+              picker.value
+                ? 'Fase de la foto guardada.'
+                : 'Clasificación automática restaurada.',
+              'ok',
+            )
+            await refresh()
+          } catch {
+            picker.value = row.phase_id || ''
+            say(
+              'No se pudo guardar la fase. Actualiza el álbum y vuelve a intentarlo.',
+              'error',
+            )
+          } finally {
+            picker.disabled = false
+          }
+        }
+        box.append(picker)
+      }
     }
     const load = () =>
       source(row).then(
@@ -228,7 +278,7 @@ export function album(db, changed, schedule) {
     if (mode === 'phase') {
       const [from, to] = phaseRange(phase)
       $('albumNote').textContent =
-        'Fotos tomadas durante esta fase según el calendario realista (' +
+        'Fotos asignadas a esta fase o tomadas durante ella según el calendario realista (' +
         format(from) +
         ' – ' +
         format(to) +
@@ -288,7 +338,11 @@ export function album(db, changed, schedule) {
         Math.max(
           0,
           phases.findIndex((_, i) =>
-            inPhase({ taken: selected || dates()[0] || madridDay() }, i),
+            inPhase(
+              rows.find((r) => r.taken === selected) ??
+                rows[0] ?? { taken: madridDay() },
+              i,
+            ),
           ),
         )
     if (next === 'day' && value) selected = value
@@ -632,6 +686,22 @@ export function album(db, changed, schedule) {
     refresh,
     openMonth,
     dates,
+    latestPublication: (madrid) => {
+      const latest = rows.reduce((recent, row) => {
+        const date = row.published_at ? Date.parse(row.published_at) : 0
+        return Math.max(recent, date)
+      }, 0)
+      const legacy = rows.find((row) => !row.published_at)?.taken
+      return latest
+        ? [legacy, madrid(latest)].filter(Boolean).sort().at(-1)
+        : legacy
+    },
+    updateSchedule() {
+      const next = schedule()?.plans.pesimista
+      if (previousPlan === next) return
+      previousPlan = next
+      if (mode === 'phase' || admin) show()
+    },
     phaseCount: (i) => rows.filter((r) => inPhase(r, i)).length,
     showPhase: (i) => setMode('phase', i, true),
     setAdmin(value) {

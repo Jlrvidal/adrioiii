@@ -1,6 +1,6 @@
 import { delivery, format, phases, scenarioNames } from './schedule.js'
 import { descriptions, guides, icon, day } from './phases.js'
-import { element as el } from './chart.js'
+import { element as el, comparison } from './chart.js?v=3.1.0'
 const $ = (id) => document.getElementById(id)
 function list(title, items, cls) {
   const box = el('section', '', 'phaseGuide ' + cls),
@@ -9,7 +9,7 @@ function list(title, items, cls) {
   box.append(el('h3', title), ul)
   return box
 }
-export function overview(state, mode, now, known, entries, photos) {
+export function overview(state, mode, now, known, entries, photos, compare) {
   const plan = state.plans[mode],
     actual = state.completed.filter(Boolean).length
   $('count').textContent = known ? actual + ' de 7' : 'Sin datos'
@@ -63,6 +63,22 @@ export function overview(state, mode, now, known, entries, photos) {
         'phaseNote',
       ),
     )
+    if (compare) {
+      const c = comparison(state, i)
+      box
+        .querySelector('.phaseWhen')
+        .replaceChildren(
+          ...(state.completed[i] ? [el('strong', 'Periodo confirmado')] : []),
+          el('span', 'Realista · ' + c.real),
+          el('span', 'Optimista · ' + c.opt),
+          el(
+            'strong',
+            c.difference === 'Mismo fin'
+              ? 'Mismo fin en ambos escenarios'
+              : 'La previsión optimista termina ' + c.difference,
+          ),
+        )
+    }
     // Enlace al álbum filtrado por esta fase, si tiene fotos.
     const shots = photos?.phaseCount(i) ?? 0
     if (shots) {

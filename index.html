@@ -9,10 +9,10 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=avisos2" />
+    <link rel="stylesheet" href="./style.css?v=3.1.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <script defer src="./config.js?v=avisos2"></script>
-    <script type="module" src="./src/app.js?v=avisos2"></script>
+    <script defer src="./config.js?v=3.1.0"></script>
+    <script type="module" src="./src/app.js?v=3.1.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -38,7 +38,7 @@
     <header>
       <div class="wrap top">
         <a class="brand" href="#portada">Adrio <em>III</em></a>
-        <div class="navlinks">
+        <div class="navlinks" role="navigation" aria-label="Secciones">
           <a href="#calendario">Calendario</a><a href="#album">Fotos</a
           ><a href="#diario">Diario de obra</a>
         </div>
@@ -106,14 +106,25 @@
           </div>
         </div>
         <div class="toolbar">
-          <span class="toolhint"
+          <span id="toolhint" class="toolhint"
             >Pulsa una fase o su barra para ver qué incluye.</span
           >
+          <label class="scaleLabel"
+            >Vista
+            <select id="scale">
+              <option value="1">Meses</option>
+              <option value="3">Trimestres</option>
+              <option value="12">Años</option>
+              <option value="list">Lista</option>
+            </select>
+          </label>
           <button id="goToday">Ir a hoy</button>
         </div>
         <div class="scroll" tabindex="0" aria-label="Calendario desplazable">
           <div id="chart"></div>
         </div>
+        <div id="compactList" hidden></div>
+        <button id="priorPhotos" hidden></button>
         <p id="compareKey" hidden>
           R · Realista (arriba) &nbsp; O · Optimista (abajo)
         </p>
@@ -130,7 +141,9 @@
               <p>
                 <strong>Cada fila es una fase de la obra</strong>, en el orden
                 en que se hace. La barra va del mes en que empieza al mes en que
-                termina; el número son los meses que dura.
+                termina. En la vista por meses se indica la duración. En
+                trimestres, T1 abarca de enero a marzo, T2 de abril a junio, T3
+                de julio a septiembre y T4 de octubre a diciembre.
               </p>
             </li>
             <li>
@@ -202,8 +215,10 @@
                 ><i class="gPhoto">▣</i></span
               >
               <p>
-                <strong>Fila «Fotos de obra»:</strong> cada ▣ marca un mes con
-                fotos. Púlsalo para verlas.
+                <strong>Fila «Fotos de obra»:</strong> cada ▣ abre las fotos de
+                ese periodo. Si hay varios meses, elige cuál quieres ver. Las
+                fotos anteriores a la primera fase se consultan debajo del
+                gráfico.
               </p>
             </li>
           </ul>
@@ -403,6 +418,11 @@
       <div id="phaseBody"></div>
       <form method="dialog"><button>Cerrar</button></form>
     </dialog>
+    <dialog id="photoPeriods" aria-labelledby="periodTitle">
+      <h2 id="periodTitle">Fotos por mes</h2>
+      <div id="monthOptions"></div>
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
     <dialog id="photoDialog">
       <div id="photoBody"></div>
       <form method="dialog"><button>Cerrar</button></form>
@@ -424,7 +444,8 @@
             maxlength="1500"
           ></textarea></label
         ><label
-          >Fotografía opcional · cuenta para el álbum de hoy<input
+          >Fotografía opcional · se publica en el álbum con la fecha de
+          observación<input
             id="photoFile"
             type="file"
             accept="image/jpeg,image/png,image/webp" /></label
