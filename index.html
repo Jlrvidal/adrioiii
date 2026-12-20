@@ -9,11 +9,12 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.2.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.2.0" />
+    <link rel="stylesheet" href="./style.css?v=3.3.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.3.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <script defer src="./config.js?v=3.2.0"></script>
-    <script type="module" src="./src/app.js?v=3.2.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=3.3.0" />
+    <script defer src="./config.js?v=3.3.0"></script>
+    <script type="module" src="./src/app.js?v=3.3.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -53,6 +54,7 @@
             </select></label
           ><button id="login" aria-label="Acceso administrador">
             Administración</button
+          ><button id="manage" hidden>Panel</button
           ><button id="logout" hidden>Salir</button>
         </nav>
       </div>
@@ -118,6 +120,10 @@
             ><button id="optimista">Optimista</button
             ><button id="comparar">Comparar</button>
           </div>
+        </div>
+        <div id="draftBar" hidden>
+          <span id="draftStatus"></span
+          ><button id="quickReview">Previsualizar cambios</button>
         </div>
         <div class="toolbar">
           <span id="toolhint" class="toolhint"
@@ -280,6 +286,10 @@
               Cualquiera puede enviar fotos. El administrador las revisa antes
               de que aparezcan en el álbum.
             </p>
+            <p class="privacy">
+              Evita incluir personas identificables, matrículas o datos
+              personales.
+            </p>
             <ol id="shareSteps" class="shareSteps">
               <li>Eliges una foto</li>
               <li>El administrador la revisa</li>
@@ -351,38 +361,86 @@
         <div id="comparePhotos"></div>
       </section>
       <section id="admin" class="panel pad" hidden>
-        <h2>Administración</h2>
-        <section id="photoModeration" aria-labelledby="moderationTitle" hidden>
-          <h3 id="moderationTitle">Fotos pendientes</h3>
-          <p id="moderationStatus" role="status"></p>
-          <div id="pendingPhotos"></div>
-        </section>
-        <details>
-          <summary>Diagnóstico de conexión</summary>
-          <p id="diag"></p>
-        </details>
-        <button id="viewAsVisitor">Vista de visitante</button
-        ><button id="newEntry" hidden>Nueva observación</button>
-        <div id="manageEntries"></div>
-        <p id="draft"></p>
-        <p id="warning" role="alert"></p>
-        <details id="editor">
-          <summary>Editar fechas y confirmar hitos</summary>
-          <div id="manual"></div>
-        </details>
-        <div class="actions">
-          <button id="retry">Sincronizar</button
-          ><button id="discard">Descartar borrador</button
-          ><button id="history">Historial</button
-          ><button id="export">Exportar JSON</button
-          ><label class="button"
-            >Importar JSON
-            <input
-              id="import"
-              type="file"
-              accept=".json,application/json" /></label
-          ><button id="reset">Restablecer calendario</button>
+        <div class="sectionTitle">
+          <h2>Administración</h2>
+          <button id="viewAsVisitor">Vista de visitante</button>
         </div>
+        <div
+          class="adminNav"
+          role="group"
+          aria-label="Apartados de administración"
+        >
+          <button data-panel="planningPanel">Calendario</button>
+          <button data-panel="picturesPanel">
+            Fotografías <span id="pendingCount"></span>
+          </button>
+          <button data-panel="diaryPanel">Diario</button>
+          <button data-panel="historyPanel">Historial</button>
+        </div>
+        <p id="warning" role="alert"></p>
+        <div id="planningPanel" class="adminPane">
+          <p id="draft" role="status"></p>
+          <div class="actions">
+            <button id="goEdit">Editar en el calendario</button>
+            <button id="saveDraft">Guardar borrador</button>
+            <button id="reviewDraft">Previsualizar cambios</button>
+            <button id="discard">Descartar borrador</button>
+          </div>
+          <details id="editor">
+            <summary>Editar fechas y confirmar hitos</summary>
+            <div id="manual"></div>
+          </details>
+        </div>
+        <div id="picturesPanel" class="adminPane" hidden>
+          <div class="actions">
+            <button id="manageAlbum">Gestionar álbum y fechas</button
+            ><button id="generatePreviews" hidden>Generar miniaturas</button
+            ><span id="usage"></span
+            ><small id="previewStatus" role="status"></small>
+          </div>
+          <section
+            id="photoModeration"
+            aria-labelledby="moderationTitle"
+            hidden
+          >
+            <h3 id="moderationTitle">Fotos pendientes</h3>
+            <p id="moderationStatus" role="status"></p>
+            <div id="pendingPhotos"></div>
+          </section>
+          <details id="logDetails">
+            <summary>Registro de moderación</summary>
+            <div id="modLog"></div>
+          </details>
+        </div>
+        <div id="diaryPanel" class="adminPane" hidden>
+          <div class="actions">
+            <button id="newEntry" hidden>Nueva observación</button
+            ><button id="writeComment">Gestionar comentarios</button>
+          </div>
+          <div id="manageEntries"></div>
+        </div>
+        <div id="historyPanel" class="adminPane" hidden>
+          <div class="actions">
+            <button id="history">Historial de publicaciones</button>
+            <button id="export">Exportar calendario</button>
+            <button id="backup">Descargar copia del portal</button>
+            <label class="button"
+              >Importar JSON<input
+                id="import"
+                type="file"
+                accept=".json,application/json"
+            /></label>
+            <button id="reset">Restablecer calendario</button>
+          </div>
+          <p id="backupStatus" role="status"></p>
+        </div>
+        <details>
+          <summary>Conexión y seguridad</summary>
+          <p id="diag"></p>
+          <button id="retry">Sincronizar</button>
+          <button id="enroll" hidden>Activar doble factor</button
+          ><span id="mfaStatus"></span>
+        </details>
       </section>
       <footer>
         <p>
@@ -419,6 +477,42 @@
         ><button type="button" id="cancel">Cancelar</button>
       </form>
     </dialog>
+    <dialog id="reviewDialog" aria-labelledby="reviewTitle">
+      <h2 id="reviewTitle">Cambios antes de publicar</h2>
+      <p id="reviewInfo"></p>
+      <div id="changes"></div>
+      <div class="actions">
+        <button id="publishPlan">Publicar calendario</button
+        ><button id="continueEditing">Seguir editando</button>
+      </div>
+    </dialog>
+    <dialog id="pendingDialog">
+      <img id="pendingLarge" alt="Foto pendiente de revisión" />
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <dialog id="mfaDialog">
+      <form id="mfaForm">
+        <h2>Verificación en dos pasos</h2>
+        <p id="mfaHelp"></p>
+        <img
+          id="mfaQR"
+          alt="Código para la aplicación de autenticación"
+          hidden
+        />
+        <label
+          >Código de seis cifras<input
+            id="mfaCode"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            required
+        /></label>
+        <p id="mfaError" role="alert"></p>
+        <button id="verifyCode">Verificar</button
+        ><button type="button" id="cancelCode">Cancelar</button>
+      </form>
+    </dialog>
     <dialog id="versions">
       <h2>Historial de publicaciones</h2>
       <div id="list"></div>
@@ -427,8 +521,8 @@
     <dialog id="preview">
       <h2>Vista previa de restauración</h2>
       <p>
-        Al confirmar se publicará una nueva revisión, incluidos los hitos de
-        esta copia.
+        Se cargará como borrador local. Podrás revisar los cambios antes de
+        publicar.
       </p>
       <div id="comparison"></div>
       <button id="apply">Confirmar restauración</button
@@ -520,6 +614,12 @@
         </div>
         <div id="tagTools" hidden>
           <label>Perspectiva de la foto<select id="tagPhoto"></select></label>
+        </div>
+        <div id="dateTools" hidden>
+          <label
+            >Fecha de la foto
+            <input id="moveDate" type="date" min="2020-01-01" required /></label
+          ><button id="moveButton">Cambiar fecha</button>
         </div>
         <small id="viewerStatus" role="status"></small>
       </div>

@@ -1,5 +1,5 @@
-import { optimize, addPhotoOn, photoSource, dailyPath } from './photos.js'
-import { element as el } from './chart.js?v=3.2.0'
+import { optimize, base64, photoSource, dailyPath } from './photos.js?v=3.3.0'
+import { element as el } from './chart.js?v=3.3.0'
 import { phases } from './schedule.js'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id),
@@ -371,29 +371,40 @@ export function diary(api, changed, notes) {
     const { fields, blob } = draft
     $('publishEntry').disabled = true
     try {
-      if (blob && !draft.uploaded) {
-        const path = await addPhotoOn(db, blob, draft.uploadId, fields.observed)
-        if (!dailyPath.test(path))
-          throw Error('No se pudo publicar como administrador.')
-        draft.name = path
-        draft.uploaded = true
-      }
       const name = draft.name
-      const values = { ...fields, photo: name }
-      let q = db.from('adrio_diary')
-      q = editing
-        ? q.update(values).eq('id', editing.id).eq('version', editing.version)
-        : q.insert({ id: entryId, ...values })
-      await result(q.select('id').single())
-      if (filename.test(editing?.photo) && editing.photo !== name)
+      if (blob) {
+        const saved = await result(
+          db.rpc('adrio_save_entry', {
+            entry_id: entryId,
+            expected_version: editing?.version ?? null,
+            fields,
+            upload_id: draft.uploadId,
+            image_base64: await base64(blob),
+          }),
+        )
+        if (saved !== entryId) throw Error()
+      } else {
+        const values = { ...fields, photo: name }
+        let q = db.from('adrio_diary')
+        q = editing
+          ? q.update(values).eq('id', editing.id).eq('version', editing.version)
+          : q.insert({ id: entryId, ...values })
+        await result(q.select('id').single())
+      }
+      if (blob && filename.test(editing?.photo))
         await storage.remove([editing.photo])
       $('entryDialog').close()
       await refresh()
       window.dispatchEvent(new Event('adrio-photos-changed'))
     } catch (err) {
-      $('entryError').textContent = /3 fotos|La fecha debe/.test(err.message)
-        ? err.message
-        : 'No se ha confirmado la publicación. Comprueba el diario antes de reintentar.'
+      $('entryError').textContent =
+        err.code === 'PGRST202'
+          ? 'Para publicar con foto, aplica la migración 008 y vuelve a intentarlo.'
+          : err.code === '40001'
+            ? 'Ha cambiado la observación. Actualiza el diario.'
+            : /tres fotos|3 fotos|La fecha/.test(err.message)
+              ? err.message
+              : 'No se ha confirmado la publicación. Comprueba el diario antes de reintentar.'
     } finally {
       $('publishEntry').disabled = false
     }
@@ -401,6 +412,7 @@ export function diary(api, changed, notes) {
   window.addEventListener('adrio-photo-removed', refresh)
   return {
     refresh,
+    photo,
     redraw: () => draw(),
     get rows() {
       return rows

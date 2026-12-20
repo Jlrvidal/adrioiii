@@ -66,7 +66,20 @@ try {
     dailyPhotos = [],
     pendingPhotos = [],
     signedIn = false,
-    diaryWrites = 0
+    diaryWrites = 0,
+    indexReads = 0,
+    failEntry = true,
+    requireMfa = false,
+    assured = false,
+    lastToken,
+    hasManifest = false
+  const factor = {
+    id: '0aeaa6b5-31d3-4930-a804-62d791772fbd',
+    factor_type: 'totp',
+    status: 'verified',
+  }
+  const fixed = new Date('2026-12-20T12:00:00Z')
+  await page.clock.setFixedTime(fixed)
   await page.route('https://*.supabase.co/**', async (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname
@@ -90,6 +103,7 @@ try {
         aud: 'authenticated',
         role: 'authenticated',
         email: 'test@example.test',
+        factors: requireMfa ? [factor] : [],
       }
       const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
       const jwt =
@@ -98,22 +112,45 @@ try {
         enc({
           sub: uid,
           role: 'authenticated',
-          exp: Math.floor(Date.now() / 1000) + 3600,
+          exp: Math.floor(fixed.getTime() / 1000) + 3600,
         }) +
         '.c2ln'
-      return send({
-        access_token: jwt,
-        refresh_token: 'fixture-refresh',
-        expires_in: 3600,
-        token_type: 'bearer',
-        user,
-      })
+      return send(
+        (lastToken = {
+          access_token: jwt,
+          refresh_token: 'fixture-refresh',
+          expires_in: 3600,
+          token_type: 'bearer',
+          user,
+        }),
+      )
     }
     if (path === '/auth/v1/logout') {
       signedIn = false
+      assured = false
       return send({})
     }
-    if (path === '/rest/v1/rpc/adrio_is_admin') return send(uid === owner)
+    if (path === '/auth/v1/factors')
+      return send(
+        {
+          ...factor,
+          status: 'unverified',
+          totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' },
+        },
+        200,
+      )
+    if (path.endsWith('/challenge'))
+      return send({ id: owner, expires_at: fixed.getTime() / 1000 + 120 })
+    if (path.endsWith('/verify')) {
+      if (req.postDataJSON().code !== '654321')
+        return send({ message: 'Código no válido' }, 400)
+      assured = true
+      requireMfa = true
+      lastToken.user.factors = [factor]
+      return send(lastToken)
+    }
+    if (path === '/rest/v1/rpc/adrio_is_admin')
+      return send(uid === owner && (!requireMfa || assured))
     if (path === '/rest/v1/rpc/adrio_publish') {
       writes++
       published = req.postDataJSON().proposed
@@ -121,7 +158,74 @@ try {
     }
     if (path === '/rest/v1/rpc/adrio_history')
       return send([{ revision: 0, state: legacy, updated_at: stamp }])
-    if (path === '/rest/v1/rpc/adrio_photo_index') return send(dailyPhotos)
+    if (path === '/auth/v1/user')
+      return send({ id: uid, factors: requireMfa ? [factor] : [] })
+    if (path === '/rest/v1/rpc/adrio_album_manifest') {
+      if (!hasManifest) return send({ code: 'PGRST202' }, 404)
+      const months = {}
+      for (const row of dailyPhotos) {
+        const m = row.taken.slice(0, 7)
+        months[m] = (months[m] || '') + JSON.stringify(row)
+      }
+      return send({
+        version: 8,
+        count: dailyPhotos.length,
+        bytes: 1024,
+        months,
+      })
+    }
+    if (path === '/rest/v1/rpc/adrio_moderation_log')
+      return send([
+        { decided_at: stamp, decision: 'Aprobada', photo_day: '2026-12-01' },
+      ])
+    if (path === '/rest/v1/rpc/adrio_photo_index') {
+      indexReads++
+      const range = new URL(req.url()).searchParams.getAll('taken')
+      return send(
+        dailyPhotos.filter((r) =>
+          range.every((c) =>
+            c.startsWith('gte.') ? r.taken >= c.slice(4) : r.taken < c.slice(3),
+          ),
+        ),
+      )
+    }
+    if (path === '/rest/v1/rpc/adrio_move_photo') {
+      const { expected_version, new_date } = req.postDataJSON()
+      const photo = dailyPhotos.find(
+        (x) => x.photo_version === expected_version,
+      )
+      photo.taken = new_date
+      return send(new_date + '/1.jpg')
+    }
+    if (path === '/rest/v1/rpc/adrio_save_entry') {
+      if (failEntry) {
+        failEntry = false
+        return send({ message: 'No confirmado' }, 400)
+      }
+      const { entry_id, fields, image_base64 } = req.postDataJSON()
+      const taken = fields.observed
+      photoPath = taken + '/1.jpg'
+      photoBytes = image_base64
+      dailyPhotos.push({
+        taken,
+        slot: 1,
+        photo_version: crypto.randomUUID(),
+        perspective: null,
+        phase_id: null,
+        published_at: stamp,
+      })
+      diaryRows = [
+        {
+          id: entry_id,
+          ...fields,
+          photo: photoPath,
+          version: 1,
+          published_at: stamp,
+        },
+      ]
+      diaryWrites++
+      return send(entry_id)
+    }
     if (
       path === '/rest/v1/rpc/adrio_set_photo_phase' ||
       path === '/rest/v1/rpc/adrio_set_photo_perspective'
@@ -141,6 +245,8 @@ try {
       else photo.phase_id = new_phase
       return send(null)
     }
+    if (path === '/rest/v1/rpc/adrio_missing_previews') return send([])
+    if (path === '/rest/v1/rpc/adrio_photo_preview') return send(photoBytes)
     if (path === '/rest/v1/rpc/adrio_photo') return send(photoBytes)
     const publishPhoto = (taken, bytes) => {
       const slot = [1, 2, 3].find(
@@ -156,7 +262,7 @@ try {
         photo_version: crypto.randomUUID(),
         phase_id: null,
         perspective: null,
-        published_at: new Date().toISOString(),
+        published_at: fixed.toISOString(),
       })
       photoPath = taken + '/' + slot + '.jpg'
       return send(photoPath)
@@ -164,7 +270,7 @@ try {
     if (path === '/rest/v1/rpc/adrio_add_photo') {
       const taken = new Intl.DateTimeFormat('sv-SE', {
         timeZone: 'Europe/Madrid',
-      }).format(new Date())
+      }).format(fixed)
       const bytes = req.postDataJSON().image_base64
       if (signedIn && uid === owner) return publishPhoto(taken, bytes)
       pendingPhotos.push({
@@ -204,7 +310,7 @@ try {
         ? publishPhoto(row.submitted_on, row.bytes)
         : send(null)
     }
-    if (path === '/rest/v1/rpc/adrio_remove_photo') {
+    if (path === '/rest/v1/rpc/adrio_remove_photo_checked') {
       const { taken_on, position_in_day } = req.postDataJSON()
       dailyPhotos = dailyPhotos.filter(
         (row) => row.taken !== taken_on || row.slot !== position_in_day,
@@ -667,6 +773,7 @@ try {
     await page.locator('#enter').click()
   }
   // Enlace del aviso por correo: pide acceso y después señala la foto.
+  hasManifest = true
   const reviewTarget = pendingPhotos[1].id
   await page.goto(url + '?revisar=' + reviewTarget)
   await page.locator('#auth[open]').waitFor()
@@ -695,9 +802,30 @@ try {
   assert.ok(!page.url().includes('revisar'))
   await page.reload()
   await page.locator('.handle').first().waitFor()
-  await page.locator('#admin').scrollIntoViewIfNeeded()
+  const tab = async (id) =>
+    page.locator('[data-panel="' + id + 'Panel"]').click()
+  await page.locator('#manage').click()
+  await tab('pictures')
   await page.locator('#pendingPhotos img[src^="data:"]').first().waitFor()
   assert.equal(await page.locator('#pendingPhotos article').count(), 2)
+  await page.locator('.reviewPhoto').first().click()
+  await page.locator('#pendingDialog[open] img[src]').waitFor()
+  await page.locator('#pendingDialog button').click()
+  await page.locator('#logDetails summary').click()
+  await page.locator('#modLog p').first().waitFor()
+  await page.locator('#generatePreviews').click()
+  await page.locator('#previewStatus').filter({ hasText: 'al día' }).waitFor()
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.locator('#manage').click()
+  await shot('mobile-admin')
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    'Ancho del panel',
+  )
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await shot('admin-photos')
   await page
     .locator('#pendingPhotos')
     .getByRole('button', { name: 'Aprobar' })
@@ -736,6 +864,28 @@ try {
   await page.mouse.down()
   await page.mouse.move(handle.x + 46, handle.y + 9, { steps: 5 })
   await page.mouse.up()
+  async function publishDraft(count) {
+    await page.locator('#draftBar').waitFor()
+    assert.equal(writes, count)
+    await page.locator('#quickReview').click()
+    await page.locator('#reviewDialog[open] table').first().waitFor()
+    if (!count) await shot('review-draft')
+    assert.equal(writes, count)
+    await page.locator('#publishPlan').click()
+    await page.locator('#draftBar').waitFor({ state: 'hidden' })
+  }
+  await page.locator('#draftBar').waitFor()
+  await page.locator('#quickReview').click()
+  await page.locator('#continueEditing').click()
+  await page.locator('#viewAsVisitor').click()
+  assert.equal(await page.locator('#draftBar').isVisible(), false)
+  assert.equal(await page.locator('.handle').count(), 0)
+  assert.equal(writes, 0)
+  await page.locator('#returnEdit').click()
+  await page.reload()
+  await page.locator('#draftBar').waitFor()
+  await publishDraft(0)
+  await page.locator('#chart').scrollIntoViewIfNeeded()
   await page.waitForFunction(
     () =>
       document.querySelector('#status').textContent ===
@@ -755,6 +905,7 @@ try {
   ]) {
     await touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
   }
+  await publishDraft(1)
   await page.waitForFunction(
     () =>
       document.querySelector('#status').textContent ===
@@ -768,6 +919,7 @@ try {
   await end.focus()
   await end.fill('2027-08')
   await page.keyboard.press('Tab')
+  await publishDraft(2)
   await page.waitForFunction(
     () =>
       document.querySelector('#status').textContent ===
@@ -780,6 +932,7 @@ try {
   page.once('dialog', (d) => d.accept())
   await page.locator('.siteComment button').click()
   await page.locator('.siteComment').waitFor({ state: 'detached' })
+  await tab('diary')
   await page.locator('#newEntry').click()
   await page.locator('#observed').fill('2024-06-11')
   await page.locator('#entryTitle').fill('Observación de prueba')
@@ -803,6 +956,13 @@ try {
   assert.equal(diaryWrites, 0)
   await page.locator('#publishEntry').click()
   await page
+    .locator('#entryError')
+    .filter({ hasText: 'No se ha confirmado' })
+    .waitFor()
+  assert.equal(diaryWrites, 0)
+  assert.ok(!dailyPhotos.some((p) => p.taken === '2024-06-11'))
+  await page.locator('#publishEntry').click()
+  await page
     .locator('.entry h3')
     .filter({ hasText: 'Observación de prueba' })
     .waitFor()
@@ -810,6 +970,7 @@ try {
   assert.equal(photoPath, '2024-06-11/1.jpg')
   await page.reload()
   await page.locator('.entry h3').waitFor()
+  await tab('diary')
   await page
     .locator('#manageEntries button')
     .filter({ hasText: 'Editar' })
@@ -835,7 +996,7 @@ try {
   assert.equal(diaryWrites, 3)
   const today = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Madrid',
-  }).format(new Date())
+  }).format(fixed)
   // Mantener dos fotos para hoy y aislar la prueba del cupo diario.
   const dated = dailyPhotos.find((row) => row.taken === '2024-06-11')
   assert.ok(dated)
@@ -918,11 +1079,19 @@ try {
   )
   await page.locator('.photoPhase').first().selectOption('')
   await page.getByText('Clasificación automática restaurada.').waitFor()
+  await page.locator('#viewDay').click()
+  await page.locator('#albumDate').selectOption('2025-03-04')
+  await page.locator('#dailyImages .photoOpen').first().click()
+  await page.locator('#moveDate').fill('2025-03-05')
+  page.once('dialog', (d) => d.accept())
+  await page.locator('#moveButton').click()
+  await page.locator('#viewer').waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('#albumDate').inputValue(), '2025-03-05')
   dailyPhotos = dailyPhotos.filter(
     (r) =>
       r.taken !== '2024-06-11' &&
       r.taken !== '2021-07-15' &&
-      r.taken !== '2025-03-04',
+      r.taken !== '2025-03-05',
   )
   await page.reload()
   page.once('dialog', (dialog) => dialog.accept())
@@ -942,7 +1111,7 @@ try {
   await page.waitForFunction(
     () => document.querySelectorAll('#dailyImages figure').length === 3,
   )
-  const prior = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+  const prior = new Date(fixed.getTime() - 86400000).toISOString().slice(0, 10)
   dailyPhotos.push({ taken: prior, slot: 1, legacy: null })
   await page.reload()
   await page.locator('#albumDate').selectOption(prior)
@@ -997,15 +1166,58 @@ try {
     String(withPhotos),
   )
   await page.locator('#viewDay').click()
+  await tab('history')
+  const countBefore = indexReads
+  page.once('dialog', (d) => d.accept())
+  const download = page.waitForEvent('download')
+  await page.locator('#backup').click()
+  const file = await download
+  assert.ok(file.suggestedFilename().endsWith('.tar'))
+  assert.equal(
+    (await readFile(await file.path())).subarray(0, 11).toString(),
+    'portal.json',
+  )
+  assert.equal(indexReads, countBefore)
   await page.locator('#history').click()
   await page.locator('#list button').first().click()
   await page.locator('#apply').click()
+  await publishDraft(3)
   await page.waitForFunction(
     () =>
       document.querySelector('#status').textContent ===
       'Publicación sincronizada',
   )
   assert.equal(writes, 4)
+  await page
+    .locator('#admin details')
+    .filter({ hasText: 'Conexión y seguridad' })
+    .locator('summary')
+    .click()
+  await page.locator('#enroll').click()
+  await page.locator('#mfaQR').waitFor()
+  await page.locator('#mfaCode').fill('123456')
+  await page.locator('#verifyCode').click()
+  await page
+    .locator('#mfaError')
+    .filter({ hasText: 'No se pudo verificar' })
+    .waitFor()
+  await page.locator('#mfaCode').fill('654321')
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.locator('#verifyCode').click(),
+  ])
+  await page.locator('#manage').waitFor()
+  await page.locator('#logout').click()
+  await page.locator('#login').click()
+  await login('fixture')
+  await page.locator('#mfaDialog[open]').waitFor()
+  assert.equal(await page.locator('#manage').isVisible(), false)
+  await page.locator('#mfaCode').fill('654321')
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.locator('#verifyCode').click(),
+  ])
+  await page.locator('#manage').waitFor()
   await page.locator('#logout').click()
   await page.locator('#login').waitFor()
   assert.equal(await page.locator('.handle').count(), 0)

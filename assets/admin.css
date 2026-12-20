@@ -1,0 +1,165 @@
+#admin {
+  scroll-margin-top: 80px;
+}
+.adminNav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--tint);
+}
+.adminNav button {
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+  font-weight: 600;
+}
+.adminNav button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.adminPane {
+  padding: 18px 0;
+}
+#draftBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-left: 3px solid var(--marker);
+  background: var(--paper);
+  font-size: 14px;
+}
+#draft {
+  margin: 0 0 16px;
+}
+#publishPlan,
+#reviewDraft,
+#quickReview,
+#verifyCode {
+  background: var(--ink);
+  color: var(--paper);
+}
+#changes table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+#changes :is(td, th) {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 5px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#changes td:last-child {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--tint);
+}
+#changes th {
+  width: 33%;
+}
+#reviewDialog .actions {
+  margin-top: 20px;
+}
+#reviewDialog {
+  width: min(94vw, 740px);
+}
+.reviewPhoto {
+  cursor: zoom-in;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+#pendingDialog {
+  max-width: 95vw;
+  max-height: 92dvh;
+}
+#pendingDialog img {
+  display: block;
+  max-height: 76dvh;
+  margin-bottom: 8px;
+  object-fit: contain;
+}
+#mfaQR {
+  background: white;
+  width: 220px;
+  padding: 12px;
+  margin: auto;
+  display: block;
+}
+#mfaCode {
+  max-width: 100%;
+  letter-spacing: 0.25em;
+}
+#mfaStatus,
+#usage,
+.privacy {
+  font-size: 13px;
+  color: var(--muted);
+}
+#admin #enroll {
+  margin-right: 12px;
+}
+#dateTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#viewer #dateTools input {
+  max-width: 145px;
+}
+#historyPanel input {
+  max-width: 100%;
+}
+#admin details summary {
+  cursor: pointer;
+}
+#modLog {
+  max-height: 290px;
+  overflow: auto;
+}
+#modLog p {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  margin: 0;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .adminNav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adminNav button,
+  #admin .actions button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  #admin .button {
+    display: grid;
+    max-width: 100%;
+  }
+  #changes table {
+    font-size: 12px;
+    table-layout: fixed;
+  }
+  .top:has(#manage:not([hidden])) .brand {
+    display: none;
+  }
+  .top:has(#manage:not([hidden])) nav {
+    margin-left: auto;
+  }
+  #dateTools {
+    gap: 4px;
+    font-size: 11px;
+  }
+  #viewer #dateTools input {
+    max-width: 128px;
+  }
+}

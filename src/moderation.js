@@ -1,8 +1,8 @@
-import { element } from './chart.js'
+import { element } from './chart.js?v=3.3.0'
 import { day } from './phases.js'
-import { jpegSource } from './photos.js'
+import { jpegSource } from './photos.js?v=3.3.0'
 
-export function moderation(db, published) {
+export function moderation(db, published, reveal) {
   const panel = document.getElementById('photoModeration')
   const list = document.getElementById('pendingPhotos')
   const status = document.getElementById('moderationStatus')
@@ -10,6 +10,37 @@ export function moderation(db, published) {
   let generation = 0
   // Foto que llega desde el enlace del correo (?revisar=<id>).
   let target = null
+  let signature
+  const dialog = document.getElementById('pendingDialog')
+  const large = document.getElementById('pendingLarge')
+  dialog.onclose = () => large.removeAttribute('src')
+  const log = document.getElementById('modLog'),
+    details = document.getElementById('logDetails')
+  async function historyLog() {
+    if (!admin || !details.open) return
+    const { data, error } = await db.rpc('adrio_moderation_log')
+    if (!admin) return
+    log.replaceChildren()
+    if (error || !data?.length)
+      log.textContent = error
+        ? 'Registro no disponible. Comprueba la migración 008.'
+        : 'Sin decisiones registradas.'
+    else
+      for (const row of data)
+        log.append(
+          element(
+            'p',
+            new Date(row.decided_at).toLocaleString('es-ES', {
+              timeZone: 'Europe/Madrid',
+            }) +
+              ' · ' +
+              row.decision +
+              ' · Foto del ' +
+              day(row.photo_day),
+          ),
+        )
+  }
+  details.ontoggle = historyLog
 
   async function refresh() {
     if (!admin) return
@@ -17,9 +48,16 @@ export function moderation(db, published) {
     const { data, error } = await db.rpc('adrio_pending_photos')
     if (!admin || current !== generation) return
     if (error) {
+      signature = null
       list.replaceChildren('No se pudieron consultar las fotos pendientes.')
       return
     }
+    document.getElementById('pendingCount').textContent = data.length
+      ? '(' + data.length + ')'
+      : ''
+    const next = JSON.stringify(data)
+    if (signature === next && !target) return
+    signature = next
     list.replaceChildren()
     if (!data.length) list.textContent = 'No hay fotos pendientes.'
     for (const row of data) {
@@ -33,12 +71,27 @@ export function moderation(db, published) {
       date.dateTime = row.submitted_on
       const actions = element('div', '', 'actions')
       actions.append(approve, reject)
-      entry.append(image, date, actions)
+      const zoom = element('button', '', 'reviewPhoto')
+      zoom.title = 'Ampliar foto pendiente'
+      zoom.disabled = approve.disabled = true
+      zoom.append(image)
+      zoom.onclick = () => {
+        if (admin && image.src) {
+          large.src = image.src
+          dialog.showModal()
+        }
+      }
+      entry.append(zoom, date, actions)
       list.append(entry)
       db.rpc('adrio_pending_photo', { id: row.id }).then(({ data, error }) => {
-        if (error || !data)
-          image.replaceWith(element('p', 'Foto no disponible.'))
-        else image.src = jpegSource(data)
+        if (!admin || !entry.isConnected) return
+        if (error || !data) {
+          zoom.replaceWith(element('p', 'Foto no disponible.'))
+          signature = null
+        } else {
+          image.src = jpegSource(data)
+          zoom.disabled = approve.disabled = false
+        }
       })
 
       async function decide(action) {
@@ -56,12 +109,17 @@ export function moderation(db, published) {
         }
         status.textContent =
           action === 'approve' ? 'Foto aprobada.' : 'Foto rechazada.'
-        await Promise.all([refresh(), action === 'approve' && published()])
+        await Promise.all([
+          refresh(),
+          historyLog(),
+          action === 'approve' && published(),
+        ])
       }
       approve.onclick = () => decide('approve')
       reject.onclick = () => decide('reject')
     }
     if (target) {
+      reveal()
       const entry = [...list.children].find((e) => e.dataset.id === target)
       target = null
       const url = new URL(location.href)
@@ -93,6 +151,12 @@ export function moderation(db, published) {
       if (admin) refresh()
       else {
         generation++
+        signature = null
+        dialog.close()
+        large.removeAttribute('src')
+        log.replaceChildren()
+        details.open = false
+        document.getElementById('pendingCount').textContent = ''
         list.replaceChildren()
         status.textContent = ''
       }
