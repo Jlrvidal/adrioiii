@@ -1,0 +1,245 @@
+import { delivery, format, monthISO } from './schedule.js'
+import { descriptions } from './phases.js'
+import { building } from './building.js?v=3.5.0'
+
+const $ = (id) => document.getElementById(id)
+const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
+
+// El avance representa tiempo transcurrido, nunca certificaciones de la obra.
+export function constructionAt(state, time) {
+  const plan = state.plans.pesimista
+  const active = [],
+    progress = plan.map(({ s, d }, i) => {
+      if (s <= time && time < s + d) active.push(i)
+      return time < s ? null : clamp((time - s) / d, 0, 1)
+    })
+  const last = plan.findLastIndex((p) => p.s <= time)
+  const index = active.at(-1) ?? Math.max(0, last)
+  const label = active.length
+    ? 'Hoy · Previsión realista'
+    : last < 0
+      ? 'Próxima fase · Realista'
+      : last === plan.length - 1
+        ? 'Fin del plan realista'
+        : 'Entre fases · Realista'
+  return { index, label, progress, active }
+}
+
+export function simulation(openPhase, openMonth) {
+  const scene = building($('building')),
+    rail = $('buildTime'),
+    play = $('buildPlay')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let state,
+    now,
+    start,
+    end,
+    time,
+    selected,
+    following = true,
+    visible = true,
+    frame = 0,
+    lastText = '',
+    lastMonth,
+    counts = new Map()
+  const bounded = (t) => clamp(t, start, end)
+
+  function pause() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    play.dataset.playing = 'false'
+    play.title = 'Reproducir construcción'
+    play.setAttribute('aria-label', play.title)
+    $('coverInfo').setAttribute('aria-live', 'polite')
+  }
+  function inspect(i = selected) {
+    pause()
+    openPhase(i)
+  }
+  function monthPhotos() {
+    const count = counts.get(lastMonth) || 0
+    $('periodPhotos').hidden = !count
+    $('periodPhotos').textContent =
+      count + (count === 1 ? ' foto ↗' : ' fotos ↗')
+  }
+  $('periodPhotos').onclick = () => {
+    pause()
+    openMonth(lastMonth)
+  }
+  function show(t, focus, assemble = false) {
+    time = bounded(t)
+    const snapshot = constructionAt(state, following ? now : time)
+    selected = focus ?? snapshot.index
+    const others = snapshot.active.filter((i) => i !== selected)
+    const label = following ? snapshot.label : 'Simulación · Realista'
+    const text = [label, selected, ...others].join(':')
+    if (text !== lastText) {
+      lastText = text
+      $('coverLabel').textContent = label
+      const title = descriptions[selected][1]
+      $('coverCaption').textContent = others.length
+        ? title
+        : selected + 1 + ' / 7 · ' + title
+      $('coverCaption').setAttribute('aria-label', 'Ver fase · ' + title)
+      $('coverLink').setAttribute(
+        'aria-label',
+        title +
+          '. Pulsa una parte para ver su fase. Usa las flechas para girar.',
+      )
+      $('concurrent').replaceChildren(
+        ...others.map((i) => {
+          const button = document.createElement('button')
+          button.textContent = '+ ' + descriptions[i][1]
+          button.setAttribute(
+            'aria-label',
+            'Ver fase simultánea · ' + descriptions[i][1],
+          )
+          button.onclick = () => inspect(i)
+          return button
+        }),
+      )
+    }
+    const month = Math.floor(time)
+    if (lastMonth !== monthISO(month)) {
+      lastMonth = monthISO(month)
+      $('buildDate').textContent = format(month)
+      monthPhotos()
+    }
+    rail.value = time
+    rail.parentElement.style.setProperty(
+      '--pos',
+      ((time - start) / (end - start)) * 100 + '%',
+    )
+    rail.setAttribute(
+      'aria-valuetext',
+      $('buildDate').textContent +
+        ' · ' +
+        [selected, ...others].map((i) => descriptions[i][1]).join(' y '),
+    )
+    $('coverToday').disabled = following
+    scene.render(snapshot.progress, assemble, Boolean(frame))
+  }
+  function home() {
+    pause()
+    following = true
+    lastText = ''
+    show(now, undefined, true)
+  }
+  function seek(t, focus) {
+    pause()
+    following = false
+    show(t, focus)
+  }
+  function step(dir) {
+    const plan = state.plans.pesimista
+    const i = (selected + dir + plan.length) % plan.length
+    const p = plan[i]
+    seek(i === plan.length - 1 ? end : p.s + p.d * 0.5, i)
+  }
+  $('coverToday').onclick = () => {
+    home()
+    $('coverCaption').focus({ preventScroll: true })
+  }
+  rail.oninput = () => seek(rail.valueAsNumber)
+  rail.onkeydown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
+      return
+    e.preventDefault()
+    seek(
+      ['ArrowRight', 'ArrowUp'].includes(e.key)
+        ? Math.floor(time) + 1
+        : Math.ceil(time) - 1,
+    )
+  }
+  play.onclick = () => {
+    if (frame) return pause()
+    const from = following || time >= end ? start : time
+    following = false
+    const duration = clamp((end - start) * 780, 12000, 55000)
+    const begin = performance.now()
+    let last = 0
+    function tick(stamp) {
+      if (document.hidden || !visible || document.querySelector('dialog[open]'))
+        return pause()
+      const next = bounded(
+        from + (Math.max(0, stamp - begin) * (end - start)) / duration,
+      )
+      if (next >= end) {
+        show(end)
+        pause()
+        return
+      }
+      if (
+        stamp - last > 40 &&
+        (!reduced.matches || Math.floor(next) !== Math.floor(time))
+      ) {
+        show(reduced.matches ? Math.floor(next) : next)
+        last = stamp
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    play.title = 'Pausar construcción'
+    play.setAttribute('aria-label', play.title)
+    play.dataset.playing = 'true'
+    $('coverInfo').setAttribute('aria-live', 'off')
+    show(from)
+    frame = requestAnimationFrame(tick)
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause()
+  })
+  if ('IntersectionObserver' in window)
+    new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) pause()
+    }).observe($('portada'))
+
+  function updatePlan(next, date) {
+    const plan = next.plans.pesimista
+    const changed = state?.plans.pesimista !== plan
+    if (!changed && date === now) return
+    const initial = !state
+    state = next
+    now = date
+    if (changed) {
+      start = plan[0].s
+      end = delivery(plan)
+      rail.min = start
+      rail.max = end
+      $('buildStart').textContent = format(start)
+      $('buildEnd').textContent = format(end)
+      $('buildTicks').replaceChildren(
+        ...plan.slice(1).map((p) => {
+          const tick = document.createElement('i')
+          tick.style.left = ((p.s - start) / (end - start)) * 100 + '%'
+          return tick
+        }),
+      )
+      pause()
+    }
+    if (visible && (following || changed))
+      show(following ? now : time, undefined, initial)
+  }
+  return {
+    updatePlan,
+    step,
+    inspect,
+    pause,
+    updatePhotos(rows) {
+      counts = new Map()
+      for (const row of rows) {
+        const m = row.taken.slice(0, 7)
+        counts.set(m, (counts.get(m) || 0) + 1)
+      }
+      monthPhotos()
+    },
+    setVisible(value) {
+      visible = value
+      for (const id of ['simulation', 'turnBuilding', 'building'])
+        $(id).style.display = value ? '' : 'none'
+      if (value) home()
+      else pause()
+    },
+    rotate: scene.rotate,
+    angle: scene.angle,
+  }
+}

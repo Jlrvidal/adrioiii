@@ -1,5 +1,5 @@
-import { optimize, base64, photoSource, dailyPath } from './photos.js?v=3.4.1'
-import { element as el } from './chart.js?v=3.4.1'
+import { optimize, base64, photoSource, dailyPath } from './photos.js?v=3.5.0'
+import { element as el } from './chart.js?v=3.5.0'
 import { phases } from './schedule.js'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id),

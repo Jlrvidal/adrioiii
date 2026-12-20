@@ -1,6 +1,6 @@
-import { cover } from './cover.js?v=3.4.1'
-import { element as el } from './chart.js?v=3.4.1'
-import { viewer, shareAlbum } from './viewer.js?v=3.4.1'
+import { cover } from './cover.js?v=3.5.0'
+import { element as el } from './chart.js?v=3.5.0'
+import { viewer, shareAlbum } from './viewer.js?v=3.5.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -11,7 +11,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=3.4.1'
+} from './photos.js?v=3.5.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -164,7 +164,7 @@ export function album(db, changed, schedule, openPhase) {
       await refresh()
     },
   })
-  const front = cover(source, archive, cacheKey, choose, openPhase)
+  const front = cover(source, archive, cacheKey, choose, openPhase, openMonth)
   $('sharePeriod').onclick = () =>
     shareAlbum(
       mode === 'day' ? { dia: selected } : { mes: month },

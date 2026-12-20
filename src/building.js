@@ -1,3 +1,5 @@
+import { descriptions } from './phases.js'
+
 // Axonometría ilustrativa. Cada grupo añade una fase, sin consultar hitos reales.
 export function building(svg) {
   function node(parent, tag, attrs) {
@@ -6,21 +8,51 @@ export function building(svg) {
     parent.append(n)
     return n
   }
-  const point = ([x, y, z]) =>
-    [246 + (x - y) * 27, 194 + (x + y) * 8.5 - z * 38]
-      .map((n) => Math.round(n * 10) / 10)
+  // Cámara ortográfica. Girar conserva la altura y reproyecta cada vértice 3D.
+  let angle = 45,
+    cos = Math.SQRT1_2,
+    sin = Math.SQRT1_2,
+    rotation = 0
+  const project = []
+  function point([x, y, z]) {
+    x -= 5
+    y -= 3
+    return [
+      295 + (x * cos - y * sin) * 36,
+      225 + (x * sin + y * cos) * 11.8 - z * 37,
+    ]
+      .map((v) => Math.round(v * 10) / 10)
       .join(',')
+  }
+  function rotate(value) {
+    angle = Math.max(20, Math.min(70, value))
+    if (rotation) return
+    rotation = requestAnimationFrame(() => {
+      rotation = 0
+      cos = Math.cos((angle * Math.PI) / 180)
+      sin = Math.sin((angle * Math.PI) / 180)
+      svg.dataset.angle = String(Math.round(angle))
+      for (const draw of project) draw()
+    })
+  }
   const mint = '#c9eddb',
     gold = '#ffdb87',
     shade = '#164744'
   let group = node(svg, 'g', { opacity: 0.23 })
   function line(points, stroke = mint, width = 1, fill = 'none') {
-    node(group, 'path', {
-      d: 'M' + points.map(point).join('L') + (fill === 'none' ? '' : 'Z'),
+    const path = node(group, 'path', {
       stroke,
       'stroke-width': width,
       fill,
     })
+    const draw = () =>
+      path.setAttribute(
+        'd',
+        'M' + points.map(point).join('L') + (fill === 'none' ? '' : 'Z'),
+      )
+    project.push(draw)
+    draw()
+    return path
   }
   const rect = (x, y, z, w, d, fill, edge = mint) =>
     line(
@@ -84,15 +116,83 @@ export function building(svg) {
         [x, y, -3],
         [x, y, 6],
       ])
-  const layers = []
+  // La grúa es una referencia de escala durante la obra, no un hito.
+  const crane = node(svg, 'g', { 'pointer-events': 'none' })
+  group = crane
+  rect(-2, 0, 0, 2, 6, '#396954', '#96bd92')
+  block(-1.6, 3.55, 0, 1.2, 1.25, 0.12, '#9fb5a4', '#548478', '#3a7269')
+  const steel = 'var(--crane)'
+  const mast = (x, z) => [x, 4.2, z]
+  for (const x of [-1.25, -0.82]) line([mast(x, 0), mast(x, 3.2)], steel, 1.8)
+  for (let n = 0; n < 10; n++) {
+    line(
+      [
+        mast(-1.25, n * 0.32),
+        mast(-0.82, (n + 1) * 0.32),
+        mast(-1.25, (n + 1) * 0.32),
+      ],
+      steel,
+      0.9,
+    )
+  }
+  for (const z of [3.2, 3.46]) line([mast(-2.6, z), mast(6.6, z)], steel, 1.5)
+  for (let i = 0; i < 16; i++) {
+    const x = -2.6 + i * 0.575
+    line(
+      [mast(x, 3.2), mast(x + 0.28, 3.46), mast(x + 0.575, 3.2)],
+      steel,
+      0.86,
+    )
+  }
+  line([mast(-2.6, 3.46), mast(-1.1, 4.05), mast(5.8, 3.46)], steel, 1.2)
+  block(-2.6, 4.03, 2.88, 0.9, 0.35, 0.3, steel, shade, shade, steel)
+  block(-0.82, 4.05, 2.72, 0.6, 0.4, 0.45, '#fbebae', '#ceb482', shade, steel)
+  line(
+    [mast(5, 3.2), mast(5, 1.52), mast(5.12, 1.4), mast(5.23, 1.5)],
+    steel,
+    1.8,
+  )
+  block(4.91, 4.1, 1.53, 0.18, 0.2, 0.16, steel, steel, steel, steel)
+  // Baliza y focos nocturnos de la excavación.
+  group = node(crane, 'g', { class: 'workLights' })
+  for (const [x, y, z] of [
+    [-1.1, 4.2, 4.05],
+    [0, 5, 0.24],
+    [8, 0, 0.24],
+  ]) {
+    const bulb = node(group, 'circle', { r: 3, fill: '#fff6cb' })
+    const draw = () => {
+      const [cx, cy] = point([x, y, z]).split(',')
+      bulb.setAttribute('cx', cx)
+      bulb.setAttribute('cy', cy)
+    }
+    project.push(draw)
+    draw()
+    if (z < 1)
+      line(
+        [
+          [x, y, 0],
+          [x, y, z],
+        ],
+        gold,
+        2,
+      )
+  }
+  const layers = [],
+    parts = []
+  function part(at) {
+    group = node(layers.at(-1), 'g', {})
+    parts.push({ group, phase: layers.length - 1, at })
+  }
   function layer() {
     group = node(svg, 'g', { 'data-layer': layers.length })
+    node(group, 'title', {}).textContent = descriptions[layers.length][1]
     layers.push(group)
   }
   layer()
   // Vista en sección de la excavación. Los dos muros del fondo sitúan
   // la cimentación por debajo de la cota de calle.
-  const foundation = group
+  part(0)
   line(
     [
       [0, 6, 0],
@@ -136,16 +236,38 @@ export function building(svg) {
       mint,
       1.3,
     )
+  part(0.025)
   block(0, 0, -2.25, 10, 6, 0.11, '#194039', '#438072', '#2b655e')
+  for (let x = 1; x < 10; x++)
+    line(
+      [
+        [x, 0, -2.13],
+        [x, 6, -2.13],
+      ],
+      '#3f6a61',
+      0.8,
+    )
+  for (let y = 1; y < 6; y++)
+    line(
+      [
+        [0, y, -2.13],
+        [10, y, -2.13],
+      ],
+      '#3f6a61',
+      0.8,
+    )
   // Vigas de atado, zapatas y arranques de los pilares.
-  for (const y of [0, 3, 6])
+  for (const y of [0, 3, 6]) {
+    part(0.42 + y * 0.04)
     block(0, y - 0.1, -2.14, 10, 0.2, 0.16, '#a5cdb6', '#518d82', '#377263')
-  for (let x = 0; x <= 10; x += 2)
+  }
+  for (let x = 0; x <= 10; x += 2) {
+    part(0.68 + x * 0.024)
     block(x - 0.1, 0, -2.14, 0.2, 6, 0.16, '#a5cdb6', '#518d82', '#377263')
-  group = node(foundation, 'g', {})
-  const footings = group
+  }
   for (const y of [0, 3, 6])
     for (let x = 0; x <= 10; x += 2) {
+      part(0.045 + (x + y) * 0.021)
       block(
         x - 0.32,
         y - 0.32,
@@ -180,7 +302,10 @@ export function building(svg) {
   const slab = (z) =>
     block(0, 0, z - 0.12, 10, 6, 0.12, '#679689', '#b7d7bd', '#4d8279')
   const floor = (z) => {
-    for (const y of [0, 3, 6])
+    const n = z < 0 ? 2 : 4,
+      k = z < 0 ? z + 2 : z
+    for (const y of [0, 3, 6]) {
+      part((k + y * 0.09 + (k ? 0.08 : 0)) / n)
       for (let x = 0; x <= 10; x += 2)
         line(
           [
@@ -190,6 +315,9 @@ export function building(svg) {
           z < 0 ? '#84b5a7' : mint,
           2.4,
         )
+    }
+    part((k + 1) / n)
+    group.dataset.slab = z + 1
     slab(z + 1)
   }
   layer()
@@ -200,6 +328,7 @@ export function building(svg) {
   layer()
   for (let z = 0; z < 4; z++) {
     for (let i = 0; i < 16; i++) {
+      part((z * 16 + i) / 64)
       const p = (u, v) => (i < 10 ? [i + u, 6, z + v] : [10, 16 - i - u, z + v])
       const solid = i % 4 === 0 || i === 9
       line(
@@ -210,9 +339,11 @@ export function building(svg) {
           ? i < 10
             ? '#acd0bc'
             : '#598b7e'
-          : i < 10
-            ? '#194745'
-            : '#0b3436',
+          : (i + z * 3) % 5 === 1 || (i + z) % 7 === 2
+            ? 'var(--lit)'
+            : i < 10
+              ? 'var(--glass)'
+              : 'var(--side-glass)',
       )
       if (!solid) {
         line([p(0.5, 0.02), p(0.5, 0.86)], '#84b5a7', 0.8)
@@ -222,19 +353,20 @@ export function building(svg) {
     }
   }
   layer()
+  part(0.88)
   block(3, 1, 4, 2.4, 1.4, 0.48, '#eed89b', '#937e55', '#92764d', gold)
-  for (const x of [2.4, 2.6])
-    line(
-      [
-        [x, 6, -1.9],
-        [x, 6, 4.03],
-        [x, 1.7, 4.03],
-        [3, 1.7, 4.03],
-      ],
-      gold,
-      2,
-    )
-  for (let z = 0; z < 4; z++)
+  for (let z = 0; z < 4; z++) {
+    part(z * 0.21)
+    for (const x of [2.4, 2.6])
+      line(
+        [
+          [x, 6, z === 0 ? -1.9 : z],
+          [x, 6, z + 1],
+        ],
+        gold,
+        2.6,
+      )
+    part(z * 0.21 + 0.1)
     line(
       [
         [2.6, 6, z + 0.78],
@@ -243,9 +375,22 @@ export function building(svg) {
       gold,
       1.8,
     )
+  }
+  part(0.85)
+  for (const x of [2.4, 2.6])
+    line(
+      [
+        [x, 6, 4],
+        [x, 1.7, 4.03],
+        [3, 1.7, 4.03],
+      ],
+      gold,
+      2,
+    )
   layer()
   for (const x of [0, 5])
     for (let z = 1; z <= 3; z++) {
+      part((z - 1) * 0.24 + (x ? 0.12 : 0))
       block(x, 6, z - 0.09, 4, 1, 0.09, '#659584', mint, '#81ad9e')
       line(
         [
@@ -267,7 +412,23 @@ export function building(svg) {
           0.85,
         )
     }
-  for (let i = 0; i < 3; i++) rect(5.5, 1 + i, 4.04, 3, 0.8, shade)
+  for (let i = 0; i < 3; i++) {
+    part(0.72 + i * 0.075)
+    rect(5.5, 1 + i, 4.04, 3, 0.8, shade)
+  }
+  part(0.96)
+  for (let x = 0; x <= 10; x += 2)
+    for (const y of [0, 6])
+      line([
+        [x, y, 4],
+        [x, y, 4.23],
+      ])
+  for (let y = 2; y < 6; y += 2)
+    for (const x of [0, 10])
+      line([
+        [x, y, 4],
+        [x, y, 4.23],
+      ])
   line([
     [0, 0, 4.23],
     [10, 0, 4.23],
@@ -277,8 +438,11 @@ export function building(svg) {
   ])
   layer()
   // Jardineras sobre rasante, a ambos lados de la sección.
+  part(0)
   rect(10, 0, 0, 3.2, 6, '#396954', '#a3cc9d')
+  part(0.1)
   rect(-2.2, 6, 0, 2.2, 2, '#396954', '#a3cc9d')
+  let tree = 0
   for (const [x, y, h] of [
     [-1.6, 6.5, 1.65],
     [-0.6, 7.5, 1.28],
@@ -286,15 +450,20 @@ export function building(svg) {
     [11.3, 2.6, 1.1],
     [12, 4, 1.55],
   ]) {
-    const c = point([x, y, h]).split(',')
-    node(group, 'ellipse', {
-      cx: c[0],
-      cy: c[1],
+    part(0.17 + tree++ * 0.19)
+    const crown = node(group, 'ellipse', {
       rx: h * 10,
       ry: h * 21,
       fill: '#427962',
       stroke: '#c2e69f',
     })
+    const draw = () => {
+      const [cx, cy] = point([x, y, h]).split(',')
+      crown.setAttribute('cx', cx)
+      crown.setAttribute('cy', cy)
+    }
+    draw()
+    project.push(draw)
     line(
       [
         [x, y, 0],
@@ -312,33 +481,45 @@ export function building(svg) {
       '#d6e8ac',
     )
   }
-  return (phase, animate) => {
-    svg.style.transform = phase < 2 ? 'translateY(-19%)' : ''
-    const motion = matchMedia('(prefers-reduced-motion: no-preference)').matches
-    if (animate && phase === 0 && motion)
-      footings.animate(
-        [
-          { opacity: 0, transform: 'translateY(12px)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 480, delay: 260, fill: 'backwards', easing: 'ease-out' },
-      )
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+  function render(progress, assemble, playing) {
+    crane.style.display =
+      progress[0] !== null && (progress[2] ?? 0) < 0.72 ? '' : 'none'
+    svg.classList.toggle('wired', (progress[4] ?? 0) > 0.65)
     for (const [i, g] of layers.entries()) {
-      const visible = i <= phase
-      if (visible && (animate || g.style.display === 'none') && motion)
+      const present = progress[i] !== null || i === 0
+      g.style.display = present ? '' : 'none'
+      if (assemble && present && motion.matches)
         g.animate(
           [
-            { opacity: 0, transform: 'translateY(-18px)' },
-            { opacity: 1, transform: 'translateY(0)' },
+            { opacity: 0, transform: 'translateY(-14px)' },
+            { opacity: 1, transform: 'none' },
           ],
           {
-            duration: 420,
-            delay: animate ? i * 80 : 0,
+            duration: 380,
+            delay: i * 65,
             easing: 'ease-out',
             fill: 'backwards',
           },
         )
-      g.style.display = visible ? '' : 'none'
+    }
+    for (const part of parts) {
+      const on =
+        (part.phase === 0 && part.at === 0) ||
+        (progress[part.phase] !== null && progress[part.phase] >= part.at)
+      if (on === part.on) continue
+      part.on = on
+      part.group.style.display = on ? '' : 'none'
+      if (on && playing && motion.matches)
+        part.group.animate(
+          [
+            { opacity: 0, transform: 'translateY(-5px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 180, easing: 'ease-out' },
+        )
     }
   }
+  svg.dataset.angle = '45'
+  return { render, rotate, angle: () => angle }
 }

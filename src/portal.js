@@ -12,17 +12,17 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=3.4.1'
-import { security } from './security.js?v=3.4.1'
-import { backup } from './backup.js?v=3.4.1'
+import { administration, panel } from './admin.js?v=3.5.0'
+import { security } from './security.js?v=3.5.0'
+import { backup } from './backup.js?v=3.5.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=3.4.1'
-import { renderChart, element } from './chart.js?v=3.4.1'
-import { diary } from './diary.js?v=3.4.1'
-import { album, comments } from './album.js?v=3.4.1'
-import { moderation } from './moderation.js?v=3.4.1'
-import { overview, phaseDetail } from './overview.js?v=3.4.1'
-import { news } from './news.js?v=3.4.1'
+import { ScheduleStore } from './sync.js?v=3.5.0'
+import { renderChart, element } from './chart.js?v=3.5.0'
+import { diary } from './diary.js?v=3.5.0'
+import { album, comments } from './album.js?v=3.5.0'
+import { moderation } from './moderation.js?v=3.5.0'
+import { overview, phaseDetail } from './overview.js?v=3.5.0'
+import { news } from './news.js?v=3.5.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news()
