@@ -7,6 +7,20 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.2
+
+En **Edificio → Mapa** o desde el álbum, selecciona un marcador para ver las fotos de los tres portales, el patio, la cubierta con piscina, las tres fachadas o los garajes. Puedes consultar la entrada del diario vinculada a cada foto, cambiar el orden, reproducir la evolución y comparar dos fechas de la zona. La grúa azul queda en el centro del patio durante las fases de obra correspondientes.
+
+**Planos de la promoción** enlaza los dos PDF verificados en la [ficha de Aelca](https://www.aelca.es/es/proyectos/adrio-sevilla-iii/), el 2.º C del portal 1 y el ático B del portal 2. Sus croquis sitúan los tres portales. La vista es orientativa y el marcador de garajes agrupa los dos sótanos.
+
+**Activación desde 4.1**
+
+1. Guarda una copia de la base de datos, incluidos los esquemas `public` y `adrio_private`. Con 008 instalada, ejecuta [009_photo_zones.sql](migrations/009_photo_zones.sql) completo una sola vez en **SQL Editor → New query** como `postgres`. Conserva el UID actual.
+2. Comprueba que `select public.adrio_album_manifest()->>'zones' as zonas_activas;` devuelve `true`. La versión del contrato del álbum sigue en 8.
+3. Recarga la web con la caché 4.2.0 e inicia sesión como administrador. Abre una foto publicada, despliega **Zona y comentario público**, selecciona una zona y pulsa **Guardar en el mapa**. El comentario opcional admite hasta 280 caracteres y se muestra a todos los visitantes.
+
+El mapa también funciona con 008. Las perspectivas frontal, lateral, posterior y de garajes se agrupan automáticamente. Las demás fotos se muestran en **Sin ubicar**. Con 009 la zona asignada por el administrador tiene prioridad sobre la perspectiva. Las fotos pendientes siguen fuera del mapa.
+
 ### Versión 4.1
 
 La portada reúne la fase, el mes y la reproducción en una franja bajo el edificio. Al entrar sigue el calendario realista de hoy en Madrid. Pulsa **Ver terminado** para ver la fachada o **Hoy** para recuperar el seguimiento. La silueta de Sevilla es una ilustración decorativa. El tema claro y el oscuro cambian el paisaje y se respeta la preferencia del dispositivo de reducir el movimiento.
@@ -191,7 +205,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V4.1, vuelve a desplegar la interfaz de la V4.0.1 (`7f702ec`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.2, vuelve a desplegar la interfaz de la V4.1 (`50c6b8b`). Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

@@ -1,8 +1,9 @@
+import { zones } from './zones.js?v=4.2.0'
 import { day, descriptions } from './phases.js'
 import { phases, today, delivery } from './schedule.js'
-import { building } from './building.js?v=4.1.0'
-import { constructionAt } from './simulation.js?v=4.1.0'
-import { element as el } from './chart.js?v=4.1.0'
+import { building } from './building.js?v=4.2.0'
+import { constructionAt } from './simulation.js?v=4.2.0'
+import { element as el } from './chart.js?v=4.2.0'
 
 const $ = (id) => document.getElementById(id)
 export const angles = [
@@ -90,6 +91,7 @@ export function viewer({
   schedule,
   admin,
   saveTag,
+  saveZone,
   canMove,
   movePhoto,
 }) {
@@ -265,6 +267,32 @@ export function viewer({
     if (index === rows.length - 1) show(0)
     else tick()
   }
+  const zoneTag = $('zoneTag'),
+    zoneNote = $('zoneNote')
+  zoneTag.add(new Option('Usar la perspectiva si coincide', ''))
+  for (const [id, label] of zones) zoneTag.add(new Option(label, id))
+  $('saveZone').onclick = async () => {
+    const row = rows[index],
+      zone = zoneTag.value || null,
+      note = zoneNote.value.trim() || null
+    if (!admin() || !row || mode !== 'single') return
+    const button = $('saveZone')
+    button.disabled = zoneTag.disabled = zoneNote.disabled = true
+    try {
+      await saveZone(row, zone, note)
+      row.zone_id = zone
+      row.zone_note = note
+      if (dialog.open && rows[index] === row) {
+        status.textContent = 'Mapa actualizado.'
+        $('zoneEdit').open = false
+      }
+    } catch {
+      if (dialog.open && rows[index] === row)
+        status.textContent = 'No se pudo guardar la zona. Actualiza el álbum.'
+    } finally {
+      button.disabled = zoneTag.disabled = zoneNote.disabled = false
+    }
+  }
   function setTag() {
     const row = rows[index]
     $('tagTools').hidden = !(
@@ -275,6 +303,10 @@ export function viewer({
       row.photo_version
     )
     tag.value = row?.perspective || ''
+    $('zoneEdit').hidden = $('tagTools').hidden || !('zone_id' in row)
+    $('zoneEdit').open = false
+    zoneTag.value = row?.zone_id || ''
+    zoneNote.value = row?.zone_note || ''
     $('dateTools').hidden = !(
       admin() &&
       mode === 'single' &&
@@ -556,7 +588,7 @@ export function viewer({
     }
   }
   dialog.onkeydown = (e) => {
-    if (e.target.matches('input,select') || mode === 'pair') return
+    if (e.target.matches('input,select,textarea') || mode === 'pair') return
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault()
       step(e.key === 'ArrowRight' ? 1 : -1)

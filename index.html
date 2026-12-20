@@ -9,17 +9,17 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.1.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.1.0" />
+    <link rel="stylesheet" href="./style.css?v=4.2.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.2.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.1.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.1.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.1.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.1.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.1.0" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.1.0" />
-    <script defer src="./config.js?v=4.1.0"></script>
-    <script type="module" src="./src/app.js?v=4.1.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.2.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.2.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.2.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.2.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.2.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.2.0" />
+    <script defer src="./config.js?v=4.2.0"></script>
+    <script type="module" src="./src/app.js?v=4.2.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -710,6 +710,7 @@
           <small id="albumNote"></small>
         </div>
         <div class="photoTools" id="photoTools" hidden>
+          <button id="openMap" aria-haspopup="dialog">Mapa de fotos</button>
           <button id="openTimeline">▶ Ver evolución</button>
           <button id="openCompare">Comparar fotos</button>
           <button id="sharePeriod">Compartir día</button>
@@ -945,6 +946,7 @@
         <div class="explorerCanvas">
           <div id="explorerModes" role="group" aria-label="Vista del edificio">
             <button data-view="phase">Por fases</button>
+            <button data-view="map">Mapa</button>
             <button data-view="layers">Capas</button>
             <button data-view="exterior">Exterior</button>
             <button data-view="aerial">Aérea</button>
@@ -960,6 +962,30 @@
               viewBox="0 0 590 424"
               aria-hidden="true"
             ></svg>
+            <div
+              id="zonePins"
+              hidden
+              role="group"
+              aria-label="Zonas fotografiadas"
+            >
+              <svg
+                viewBox="0 0 590 424"
+                aria-hidden="true"
+                fill="none"
+                stroke="#f8f6df"
+                stroke-width="1.5"
+              >
+                <path
+                  d="M104 60H162L222 108M504 164L456 164L423 197M330 388V352M95 322H132L181 339"
+                />
+                <g fill="#e6efa9">
+                  <circle cx="222" cy="108" r="3" />
+                  <circle cx="423" cy="197" r="3" />
+                  <circle cx="330" cy="352" r="3" />
+                  <circle cx="181" cy="339" r="3" />
+                </g>
+              </svg>
+            </div>
           </div>
           <div class="modelCaption">
             <div id="modelState"></div>
@@ -1020,6 +1046,48 @@
           </div>
         </div>
         <div class="explorerPanel">
+          <section id="zonePanel" hidden aria-labelledby="zoneTitle">
+            <div class="explorerLine">
+              <h3 id="zoneTitle">Mapa de fotos</h3>
+              <button id="zoneOrder">Más recientes</button>
+            </div>
+            <label class="zoneFilter"
+              >Zona<select id="zoneSelect"></select
+            ></label>
+            <div class="zoneActions">
+              <button id="zoneMovie">▶ Evolución</button
+              ><button id="zoneCompare">Comparar</button>
+            </div>
+            <p id="zoneStatus" role="status"></p>
+            <details id="zonePlans">
+              <summary>Planos de la promoción</summary>
+              <p>
+                Los marcadores son orientativos. Los planos de Aelca sitúan los
+                tres portales. La posición de la piscina es aproximada. El
+                marcador de garajes representa ambos sótanos.
+              </p>
+              <a
+                href="https://aelca.file.force.com/sfc/dist/version/download/?oid=00D1t000000qlnU&amp;ids=0685J00000PRBtZ&amp;d=%2Fa%2F5J000002PiSb%2FC2XQ15qVEUoOI30UsOvCs.Yf5D_4pNHJ0F8k_nBBWbM&amp;asPdf=false.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Portal 1 · 2.º C · 4 dormitorios ↗</a
+              >
+              <a
+                href="https://aelca.file.force.com/sfc/dist/version/download/?oid=00D1t000000qlnU&amp;ids=0685J00000PRBm5&amp;d=%2Fa%2F5J000002PiNI%2Fmo9uT9_QJkN3v8e__Y1GQDbIuwQ0k8ylsj13qU2K7EQ&amp;asPdf=false.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Portal 2 · Ático B · 3 dormitorios ↗</a
+              >
+              <a
+                href="https://www.aelca.es/es/proyectos/adrio-sevilla-iii/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Ficha de Aelca ↗</a
+              >
+            </details>
+            <div id="zoneList"></div>
+            <button id="zoneMore">Mostrar más</button>
+          </section>
           <div class="explorerIndex">
             <div class="explorerLine">
               <h3 id="layerHeading">Fases de obra</h3>
@@ -1370,6 +1438,18 @@
         <div id="tagTools" hidden>
           <label>Perspectiva de la foto<select id="tagPhoto"></select></label>
         </div>
+        <details id="zoneEdit" hidden>
+          <summary>Zona y comentario público</summary>
+          <label>Zona de la obra<select id="zoneTag"></select></label>
+          <label
+            >Comentario público de esta foto<textarea
+              id="zoneNote"
+              maxlength="280"
+              rows="2"
+            ></textarea>
+          </label>
+          <button id="saveZone">Guardar en el mapa</button>
+        </details>
         <div id="dateTools" hidden>
           <label
             >Fecha de la foto

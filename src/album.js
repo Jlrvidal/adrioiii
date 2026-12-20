@@ -1,6 +1,6 @@
-import { cover } from './cover.js?v=4.1.0'
-import { element as el } from './chart.js?v=4.1.0'
-import { viewer, shareAlbum } from './viewer.js?v=4.1.0'
+import { cover } from './cover.js?v=4.2.0'
+import { element as el } from './chart.js?v=4.2.0'
+import { viewer, shareAlbum } from './viewer.js?v=4.2.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -11,7 +11,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=4.1.0'
+} from './photos.js?v=4.2.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -201,6 +201,16 @@ export function album(db, changed, schedule, openPhase) {
       choose(newDate, true)
       window.dispatchEvent(new Event('adrio-photo-removed'))
       say('Fecha de la foto actualizada.', 'ok')
+    },
+    async saveZone(row, zone, note) {
+      if (!admin || !('zone_id' in row)) throw Error()
+      const { error } = await db.rpc('adrio_set_photo_zone', {
+        ...target(row),
+        new_zone: zone,
+        new_note: note,
+      })
+      if (error) throw error
+      await refresh()
     },
     async saveTag(row, value) {
       if (!admin) throw Error()
@@ -951,8 +961,8 @@ export function album(db, changed, schedule, openPhase) {
     openMonth,
     setCoverTime: front.setTime,
     coverSnapshot: front.snapshot,
-    openPhasePhoto: (row, button, related) =>
-      archive.open('single', row, button, related),
+    openPhasePhoto: (row, button, related, mode = 'single') =>
+      archive.open(mode, row, button, related),
     monthSample(month) {
       const matches = rows.filter((r) => r.taken.startsWith(month + '-'))
       if (!matches.length) return null
