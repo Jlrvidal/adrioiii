@@ -1158,6 +1158,12 @@ try {
   assert.equal(await studio.locator('#zoneSelect').inputValue(), 'portal2')
   assert.equal(await mapped.count(), 1)
   await shot('planta-baja')
+  await studio.locator('#floorPins [data-zone=parking]').click()
+  assert.equal(await studio.locator('#zoneSelect').inputValue(), 'parking')
+  assert.match(
+    await studio.locator('#floorDescription').textContent(),
+    /puerta del garaje.*plaza/,
+  )
   await switchFloor('b1')
   assert.match(
     await studio.locator('#floorDescription').textContent(),
@@ -1257,7 +1263,67 @@ try {
   }
   await page.setViewportSize({ width: 1366, height: 850 })
   await studio.locator('[data-view=exterior]').click()
+  await studio.locator('#studioTools').waitFor()
+  const lite = studio.locator('#liteModel')
+  if ((await lite.textContent()) === 'Activar 3D') await lite.click()
+  const rendered = (n) =>
+    studio.locator('#orbitModel[data-rendered="' + n + '"]').waitFor()
+  await rendered(7)
+  const orbitStep = studio.locator('#orbitStep')
+  await studio.locator('[data-shot=square]').click()
+  assert.match(
+    await studio.locator('#orbitHint').textContent(),
+    /Plaza peatonal/,
+  )
+  await studio.locator('#orbitLight').press('End')
+  assert.equal(await studio.locator('#sunLabel').textContent(), 'Tarde')
+  await studio.locator('[data-shot=section]').click()
+  await orbitStep.press('Home')
+  await rendered(0)
+  assert.ok(await studio.locator('#cutLabels').isHidden())
+  await orbitStep.press('ArrowRight')
+  await rendered(1)
+  assert.deepEqual(
+    await studio.locator('#cutLabels span:visible').allTextContents(),
+    ['−2'],
+  )
+  await orbitStep.press('ArrowRight')
+  await rendered(2)
+  assert.deepEqual(
+    await studio.locator('#cutLabels span:visible').allTextContents(),
+    ['−1', '−2'],
+  )
+  await orbitStep.press('End')
+  await rendered(7)
+  await studio.locator('#cutInfo [data-depth="-2"]').click()
+  assert.match(
+    await studio.locator('#floorDescription').textContent(),
+    /Z00PS2/,
+  )
+  await studio.locator('[data-view=exterior]').click()
+  await rendered(7)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await studio.locator('#buildTour').click()
+  await page.waitForFunction(
+    () =>
+      Math.abs(Number(document.querySelector('#orbitModel').dataset.boom)) >
+      0.01,
+  )
+  await studio.locator('#buildTour').click()
+  assert.equal(
+    await studio.locator('#buildTour').getAttribute('aria-pressed'),
+    'false',
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await orbitStep.press('End')
+  await rendered(7)
+  await lite.click()
   await studio.locator('#explorerModel.exterior[data-angle="32"]').waitFor()
+  assert.equal(await model.locator('.frontStreet').count(), 1)
+  await model.locator('.garageDoor').first().waitFor()
+  await model.locator('.pedestrianSquare').waitFor()
+  await lite.click()
+  await rendered(7)
   assert.ok(await model.locator('.pool').isHidden())
   await shot('studio-exterior')
   await studio.locator('[data-view=aerial]').click()
@@ -1277,7 +1343,7 @@ try {
   )
   assert.equal(await studio.getAttribute('data-view'), 'aerial')
   await studio.locator('[data-view=exterior]').click()
-  await studio.locator('#explorerModel.exterior[data-angle="32"]').waitFor()
+  await rendered(7)
   await page.locator('#theme').evaluate((el) => {
     el.value = 'light'
     el.dispatchEvent(new Event('change'))
@@ -2847,6 +2913,20 @@ try {
         !path.includes('/rest/'),
     ),
   )
+  // El modo ligero permanece disponible sin WebGL y sin red.
+  await other.evaluate(() => {
+    document.getElementById('orbitModel').getContext = () => null
+  })
+  await other.click('#openExplorer')
+  await other.click('[data-view=exterior]')
+  if (
+    (await other.textContent('#liteModel')) === 'Activar 3D' &&
+    !(await other.textContent('#orbitStatus'))
+  )
+    await other.click('#liteModel')
+  await other.locator('#orbitStatus').filter({ hasText: 'WebGL 2' }).waitFor()
+  await other.locator('#explorerModel .garageDoor').first().waitFor()
+  assert.ok(await other.locator('#orbitModel').isHidden())
   const embed = await browser.newPage()
   await embed.route('https://*.supabase.co/**', (route) => route.abort())
   await embed.setContent('<iframe src="' + url + '"></iframe>')

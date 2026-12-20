@@ -2,7 +2,7 @@
 // uploaded photos, form data or a navigation URL containing user parameters.
 const scope = new URL(self.registration.scope)
 const prefix = 'adrio-shell:' + scope.pathname + ':'
-const version = prefix + '4.5.0'
+const version = prefix + '4.6.0'
 const paths = [
   'index.html',
   'style.css',
@@ -16,6 +16,7 @@ const paths = [
   'assets/explorer.css',
   'assets/home.css',
   'assets/evolution.css',
+  'assets/studio.css',
   'assets/planta-baja.svg',
   'assets/sotano-1.svg',
   'assets/sotano-2.svg',
@@ -50,6 +51,9 @@ const paths = [
     'album',
     'cover',
     'building',
+    'studio',
+    'mesh',
+    'orbit',
     'site',
     'zones',
     'simulation',

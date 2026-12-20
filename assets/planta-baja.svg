@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="130 30 750 750" fill="none">
-  <title>Planta baja de Adrio III. Los bajos B del portal 1 y A del portal 2 están destacados.</title>
+  <title>Planta baja de Adrio III. Los bajos B del portal 1 y A del portal 2 están destacados. Entrada de garaje en el extremo inferior derecho.</title>
   <defs>
     <pattern id="stripes" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="8" height="8" fill="#b9dbe5"/><path d="M0 0V8" stroke="#688f9b" stroke-width="2"/>
@@ -21,6 +21,12 @@
     <path d="M616 163 655 157 674 321 636 323ZM377 341 421 327 437 377 423 389 424 431 388 439ZM518 294 555 281 576 340 541 359ZM329 556 409 540H460V572H329ZM550 586 644 580 649 624 550 627ZM599 472 635 469 641 554 604 558Z" fill="url(#slats)" stroke-width="2"/>
     <path d="M383 647H569V748H383ZM654 111 776 71 791 239 667 251Z" fill="url(#stripes)"/>
     <path d="M658 152 667 251 635 253 628 156Z" fill="url(#stripes)" opacity=".8"/>
+    <g id="acceso-garaje">
+      <path d="M716 545 812 538 826 746H735Z" fill="#809995" stroke="#284f49"/>
+      <path d="M734 746H826" stroke="#ffe0a2" stroke-width="8"/>
+      <path d="M735 746 780 718 826 746" stroke="#284f49" stroke-width="3"/>
+      <path d="M778 707 769 599m-14 20 14-20 18 18" stroke="#fff9db" stroke-width="7" stroke-linecap="round"/>
+    </g>
   </g>
   <g text-anchor="middle" fill="#103a36" font-family="system-ui,sans-serif" font-size="32" font-weight="700">
     <text x="476" y="712">1 · B</text><text x="722" y="180" transform="rotate(-9 722 180)">2 · A</text>

@@ -9,19 +9,20 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.5.0" />
+    <link rel="stylesheet" href="./style.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.6.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/home.css?v=4.5.0" />
-    <link rel="stylesheet" href="./assets/evolution.css?v=4.5.0" />
-    <script defer src="./config.js?v=4.5.0"></script>
-    <script type="module" src="./src/app.js?v=4.5.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/home.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/evolution.css?v=4.6.0" />
+    <link rel="stylesheet" href="./assets/studio.css?v=4.6.0" />
+    <script defer src="./config.js?v=4.6.0"></script>
+    <script type="module" src="./src/app.js?v=4.6.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -1060,7 +1061,7 @@
             <button data-view="floors">Plantas</button>
             <button data-view="map">Mapa</button>
             <button data-view="layers">Capas</button>
-            <button data-view="exterior">Exterior</button>
+            <button data-view="exterior">Exterior 3D</button>
             <button data-view="aerial">Aérea</button>
           </div>
           <div
@@ -1069,6 +1070,10 @@
             role="group"
             aria-label="Modelo interactivo. Usa las flechas para girar y las teclas más y menos para ampliar o reducir."
           >
+            <canvas id="orbitModel" hidden aria-hidden="true"></canvas>
+            <div id="cutLabels" hidden aria-hidden="true">
+              <span>−1</span><span>−2</span>
+            </div>
             <svg
               id="explorerModel"
               viewBox="0 0 590 424"
@@ -1083,8 +1088,8 @@
             <div id="floorDrawing" hidden>
               <img
                 data-plan="ground"
-                src="./assets/planta-baja.svg"
-                alt="Planta baja. Patio entre los tres portales. En azul se destacan el bajo B del portal 1 y el bajo A del portal 2."
+                src="./assets/planta-baja.svg?v=4.6.0"
+                alt="Planta baja. Entrada de garaje a la derecha del frente. Patio entre los tres portales. En azul se destacan el bajo B del portal 1 y el bajo A del portal 2."
                 hidden
               />
               <img
@@ -1103,7 +1108,10 @@
                 <button data-zone="portal1">Portal 1</button>
                 <button data-zone="portal2">Portal 2</button>
                 <button data-zone="portal3">Portal 3</button>
-                <button data-zone="patio">Patio</button>
+                <button data-zone="patio">Patio</button
+                ><button data-zone="parking" aria-label="Entrada del garaje">
+                  Garaje
+                </button>
               </div>
             </div>
             <div
@@ -1190,6 +1198,57 @@
           </div>
         </div>
         <div class="explorerPanel">
+          <section id="studioTools" hidden aria-label="Maqueta 3D">
+            <div class="explorerLine">
+              <h3>Maqueta 3D</h3>
+              <button id="liteModel" aria-pressed="false">Vista ligera</button>
+            </div>
+            <div id="orbitTools" hidden>
+              <div id="orbitViews" role="group" aria-label="Punto de vista">
+                <button data-shot="corner">Esquina</button
+                ><button data-shot="square">Plaza</button
+                ><button data-shot="courtyard">Patio</button
+                ><button data-shot="section">Sección</button>
+              </div>
+              <button id="buildTour" aria-pressed="false">
+                Reproducir construcción
+              </button>
+              <div class="studioRange">
+                <label for="orbitStep">Construcción</label
+                ><output id="orbitFloor" for="orbitStep"></output>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="7"
+                step="1"
+                value="7"
+                id="orbitStep"
+              />
+              <div class="studioRange">
+                <label for="orbitLight">Luz simulada</label
+                ><output id="sunLabel" for="orbitLight"></output>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="22"
+                id="orbitLight"
+              />
+              <div id="cutInfo" hidden>
+                <button data-depth="-1">Sótano −1</button
+                ><button data-depth="-2">Sótano −2</button>
+              </div>
+              <p id="orbitHint">
+                Arrastra en horizontal para girar 360° y en vertical para
+                cambiar la altura. La luz y los detalles interiores son
+                orientativos.
+              </p>
+            </div>
+            <p id="orbitStatus" role="status"></p>
+          </section>
           <section id="storeyPanel" hidden aria-labelledby="storeyTitle">
             <div class="explorerLine">
               <h3 id="storeyTitle">Por plantas</h3>
@@ -1292,8 +1351,8 @@
               <button data-depth="-2">Ver sótano −2</button>
             </div>
             <small id="siteNote" hidden
-              >Modelo orientativo basado en los planos V4D.06 y V3D.16 de Aelca.
-              La ubicación de la piscina es aproximada.</small
+              >Modelo orientativo basado en los esquemas de situación de Aelca.
+              La piscina y los detalles interiores son aproximados.</small
             >
             <button id="isolateLayer">Aislar capa</button>
             <div class="explorerLine">

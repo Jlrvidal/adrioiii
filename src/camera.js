@@ -1,4 +1,4 @@
-import { seriesKey, seriesName } from './series.js?v=4.5.0'
+import { seriesKey, seriesName } from './series.js?v=4.6.0'
 import { day } from './phases.js'
 
 const $ = (id) => document.getElementById(id)

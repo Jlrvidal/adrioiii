@@ -1,6 +1,6 @@
-import { outline, sitePoint, elevations } from './site.js?v=4.5.0'
-import { element } from './chart.js?v=4.5.0'
-import { photoZone } from './zones.js?v=4.5.0'
+import { garageDoor, outline, sitePoint, elevations } from './site.js?v=4.6.0'
+import { element } from './chart.js?v=4.6.0'
+import { photoZone } from './zones.js?v=4.6.0'
 
 export const storeys = [
   [
@@ -114,7 +114,8 @@ function plan(g, i) {
       y,
       width: size,
       height: size,
-      href: i === 2 ? './assets/planta-baja.svg' : './assets/sotano-2.svg',
+      href:
+        i === 2 ? './assets/planta-baja.svg?v=4.6.0' : './assets/sotano-2.svg',
     })
   }
   if (i >= 3 && i <= 5) {
@@ -204,6 +205,13 @@ function elevation(g, i, side) {
     }
   }
   box(g, 0, 0.91, w, 0.09, 'var(--band)')
+  if (i === 2 && !side) {
+    const [l, r] = garageDoor
+    box(g, l, 0.15, r - l, 0.85, '#283637')
+    for (let n = 0; n < 24; n++)
+      box(g, l + (n * (r - l)) / 24, 0.16, 0.022, 0.81, '#aa9b90')
+    box(g, (l + r) / 2 - 0.025, 0.15, 0.05, 0.85, '#171c1c')
+  }
 }
 function makeStorey(svg, i) {
   const group = node(svg, 'g', { 'data-storey': i })
@@ -298,9 +306,11 @@ export function storeyExplorer(gallery, locate) {
   // otra planta. Los niveles inferiores quedan como referencia en el corte.
   const joinedRows = () =>
     storeys.map((_, i) => [201 + (3 - i) * 24 + (i === 6 ? 18 : 0), 1])
+  const focused = () => home && level === home.level && portal === home.portal
   const pose = () => ({
-    tilt: level === null ? (spread ? 5.4 : 10) : 19,
-    scale: level === null ? 24 : 28,
+    focus: focused() ? home.focus : [0, 0],
+    tilt: level === null ? (spread ? 5.4 : 10) : focused() ? 24 : 19,
+    scale: level === null ? 24 : focused() ? 34 : 28,
     rows:
       level === null && !spread
         ? joinedRows()
@@ -321,8 +331,9 @@ export function storeyExplorer(gallery, locate) {
       c = Math.cos(a),
       s = Math.sin(a)
     const { scale: w, tilt: h } = current
-    const px = ([x, y]) => 311 + (x * c - y * s) * w
-    const py = ([x, y]) => (x * s + y * c) * h
+    const [fx, fy] = current.focus
+    const px = ([x, y]) => 311 + ((x - fx) * c - (y - fy) * s) * w
+    const py = ([x, y]) => ((x - fx) * s + (y - fy) * c) * h
     const corner = lot.map(xy)
     const origin = xy([0, 0])
     for (const [i, { group, top, sides, badge }] of decks.entries()) {
@@ -402,9 +413,12 @@ export function storeyExplorer(gallery, locate) {
       to = pose(),
       start = performance.now()
     const step = (now) => {
-      const t = reduced.matches ? 1 : clamp((now - start) / 510, 0, 1)
+      const t = reduced.matches
+        ? 1
+        : clamp((now - start) / (focused() ? 940 : 510), 0, 1)
       const lerp = (a, b) => a + (b - a) * t * t * (3 - 2 * t)
       current = {
+        focus: from.focus.map((v, i) => lerp(v, to.focus[i])),
         scale: lerp(from.scale, to.scale),
         tilt: lerp(from.tilt, to.tilt),
         rows: from.rows.map((row, i) =>
@@ -512,7 +526,12 @@ export function storeyExplorer(gallery, locate) {
       update()
     },
     locate(index, id, shape) {
-      home = { level: index, portal: id, previous: portal }
+      const points = (shape || [cores[id - 1]]).map(xy)
+      const focus = [0, 1].map(
+        (k) =>
+          (points.reduce((sum, p) => sum + p[k], 0) / points.length) * 0.57,
+      )
+      home = { level: index, portal: id, previous: portal, focus }
       level = index
       portal = id
       spread = true

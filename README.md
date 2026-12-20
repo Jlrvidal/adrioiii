@@ -7,6 +7,18 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.6
+
+En **Explorador del edificio → Exterior 3D**, arrastra en horizontal para girar 360° y en vertical para cambiar la altura. Con el zoom ampliado, arrastra para desplazarte. **Esquina** muestra el único frente de calle y la puerta de dos hojas del garaje, a la derecha de la planta baja. **Plaza** muestra el lateral peatonal y **Patio** permite ver el interior del conjunto. La posición del acceso se ha cotejado con Z00P00. En **Mapa → Baja → Garaje** puedes consultar las fotos de los garajes.
+
+**Sección** corta el ala principal y permite saltar al mapa de cada sótano. El −1 es orientativo. El esquema del −2 se basa en Z00PS2. La maqueta simplifica los acabados, la vegetación, el mobiliario de la plaza, los pilares y la piscina. Los PDF privados no se publican.
+
+**Reproducir construcción** recorre ocho estados desde la cimentación hasta el edificio terminado. Puedes pausar y mover los controles de construcción y luz. Es una simulación independiente del calendario realista de portada. La luz no estima el soleamiento real de una vivienda. En **Mi vivienda**, localizar una planta acerca la vista a la zona seleccionada.
+
+La vista 3D se activa al abrir el exterior en dispositivos compatibles. Puedes elegir **Vista ligera** o probar **Activar 3D** en equipos con ahorro de datos o recursos limitados. Si falta WebGL 2 queda disponible la vista ligera. Las transiciones respetan la preferencia de movimiento reducido.
+
+La actualización de la interfaz y la caché 4.6.0 no requiere cambios en Supabase.
+
 ### Versión 4.5
 
 En **Fotos → Antes y después**, elige una zona y desliza la línea para comparar la primera fecha con la última. **Ampliar comparación** conserva la posición del separador y permite cambiar ambas fechas. **Reproducir serie** abre la secuencia en orden cronológico. Puedes acotar el intervalo, cambiar la velocidad de 0,5× a 8×, pausar, arrastrar la barra o elegir una miniatura. Cada imagen muestra la fase que el calendario realista publicado prevé para esa fecha. La previsión del edificio no certifica el estado de la obra.
@@ -79,7 +91,7 @@ La V4.1 se activa con el despliegue de los archivos estáticos y la caché 4.1.0
 
 ### Versión 4.0.1
 
-La geometría se basa en los esquemas de situación de las viviendas V4D.06 y V3D.16 y en la perspectiva de esquina de [Adrio Sevilla III de Aelca](https://www.aelca.es/es/proyectos/adrio-sevilla-iii/). **Explorar edificio → Aérea** identifica los tres portales y el patio. La vista **Exterior** reproduce los huecos, paños de terracota y terrazas de las dos fachadas visibles desde la calle.
+La geometría se basa en los esquemas de situación de las viviendas V4D.06 y V3D.16 y en la perspectiva de esquina de [Adrio Sevilla III de Aelca](https://www.aelca.es/es/proyectos/adrio-sevilla-iii/). **Explorar edificio → Aérea** identifica los tres portales y el patio. La vista **Exterior 3D** reproduce los huecos, paños de terracota y terrazas del frente de calle y el lateral que da a la plaza.
 
 El modelo es una aproximación visual. El contorno de viviendas se ha trazado en coordenadas relativas. Las alturas, la estructura, las fachadas interiores, los sótanos y la posición de la piscina son orientativos. No sirve para medir ni para determinar el avance real de la obra.
 
@@ -253,7 +265,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V4.5, vuelve a desplegar la interfaz de la V4.4 (`e51bf71`). Se conservan las fotos y las fichas cifradas. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.6, vuelve a desplegar la interfaz de la V4.5 (`cfc190a`). Se conservan las fotos y las fichas cifradas. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

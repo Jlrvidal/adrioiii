@@ -1,5 +1,13 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.6
+
+Deploy cache 4.6.0 with the studio stylesheet and the studio, orbit and mesh modules. The exterior loads the WebGL 2 renderer on demand, with an SVG fallback. Verify rotation, construction playback, simulated lighting, reduced motion, the basement cut and links to both parking maps. The construction sequence is independent of the realistic schedule on the cover.
+
+The street runs across the front only. The double garage gate is at the right end of the ground-floor frontage, as shown on Z00P00. The right side opens onto a pedestrian square. The basement −2 schematic follows Z00PS2. Basement −1, surface finishes, shadows, street furniture, landscaping, pool and interior supports are illustrative. Keep private plans and their renders outside the deployed assets.
+
+Run the unit tests, local PGlite suite and Playwright with mocked Supabase, including the offline WebGL fallback. Redeploy `cfc190a` to restore version 4.5. No Supabase migration, permission change or data rollback is required.
+
 ## Version 4.5
 
 Deploy the static site with cache 4.5.0, including the series and camera modules and evolution stylesheet. The album builds chronological series locally from published dates and locations. An explicit zone takes precedence over perspective. The lowest occupied slot represents each day. Two distinct dates are required. The mixed fallback is labelled separately. The residence viewer only includes the selected portal and closes on lock. The timeline shows the published realistic forecast for the capture date.
