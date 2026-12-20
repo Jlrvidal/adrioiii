@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 640">
+  <title>Sección orientativa. El sótano −1 es la primera planta de garaje, entre la planta baja y el sótano −2.</title>
+  <g stroke="#b3d3cc" fill="none" stroke-width="3">
+    <path d="M85 210V90H675V210M215 90V210M545 90V210M13 210H747"/>
+    <path d="M85 220H675V391H85Z" fill="#e6efa9" stroke="#e6efa9"/>
+    <path d="M85 401H675V560H85Z" fill="#163433"/>
+    <path d="M53 210V560M707 210V560" stroke-dasharray="6 9" opacity=".7"/>
+    <path d="M140 112H185V182H140ZM575 112H620V182H575Z"/>
+  </g>
+  <g font-family="system-ui,sans-serif" fill="#ecf7f0" font-weight="600" font-size="35" text-anchor="middle">
+    <text x="380" y="164">Planta baja</text>
+    <text x="380" y="320" fill="#133834" font-size="44">Sótano −1</text>
+    <text x="380" y="493">Sótano −2</text>
+  </g>
+</svg>

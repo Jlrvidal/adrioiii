@@ -9,17 +9,17 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.2.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.2.0" />
+    <link rel="stylesheet" href="./style.css?v=4.2.1" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.2.1" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.2.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.2.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.2.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.2.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.2.0" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.2.0" />
-    <script defer src="./config.js?v=4.2.0"></script>
-    <script type="module" src="./src/app.js?v=4.2.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.2.1" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.2.1" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.2.1" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.2.1" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.2.1" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.2.1" />
+    <script defer src="./config.js?v=4.2.1"></script>
+    <script type="module" src="./src/app.js?v=4.2.1"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -962,6 +962,32 @@
               viewBox="0 0 590 424"
               aria-hidden="true"
             ></svg>
+            <div id="floorDrawing" hidden>
+              <img
+                data-plan="ground"
+                src="./assets/planta-baja.svg"
+                alt="Planta baja. Patio entre los tres portales. En azul se destacan el bajo B del portal 1 y el bajo A del portal 2."
+                hidden
+              />
+              <img
+                data-plan="b1"
+                src="./assets/sotano-1.svg"
+                alt="Sección del edificio. El sótano −1 se encuentra entre la planta baja y el sótano −2."
+                hidden
+              />
+              <img
+                data-plan="b2"
+                src="./assets/sotano-2.svg"
+                alt="Plano esquemático del sótano −2. Cuatro hileras de plazas en azul y núcleos de los portales 1, 2 y 3 en verde claro."
+                hidden
+              />
+              <div id="floorPins" hidden>
+                <button data-zone="portal1">Portal 1</button>
+                <button data-zone="portal2">Portal 2</button>
+                <button data-zone="portal3">Portal 3</button>
+                <button data-zone="patio">Patio</button>
+              </div>
+            </div>
             <div
               id="zonePins"
               hidden
@@ -1051,6 +1077,16 @@
               <h3 id="zoneTitle">Mapa de fotos</h3>
               <button id="zoneOrder">Más recientes</button>
             </div>
+            <div id="floorSwitch" role="group" aria-label="Planta del edificio">
+              <button data-floor="site">Conjunto</button>
+              <button data-floor="ground">Baja</button>
+              <button data-floor="b1">Sótano −1</button>
+              <button data-floor="b2">Sótano −2</button>
+            </div>
+            <div id="floorInfo" aria-live="polite" hidden>
+              <strong id="floorTitle"></strong>
+              <p id="floorDescription"></p>
+            </div>
             <label class="zoneFilter"
               >Zona<select id="zoneSelect"></select
             ></label>
@@ -1063,8 +1099,8 @@
               <summary>Planos de la promoción</summary>
               <p>
                 Los marcadores son orientativos. Los planos de Aelca sitúan los
-                tres portales. La posición de la piscina es aproximada. El
-                marcador de garajes representa ambos sótanos.
+                tres portales. La posición de la piscina es aproximada. Las
+                fotos de garajes se agrupan para ambos sótanos.
               </p>
               <a
                 href="https://aelca.file.force.com/sfc/dist/version/download/?oid=00D1t000000qlnU&amp;ids=0685J00000PRBtZ&amp;d=%2Fa%2F5J000002PiSb%2FC2XQ15qVEUoOI30UsOvCs.Yf5D_4pNHJ0F8k_nBBWbM&amp;asPdf=false.pdf"

@@ -1,5 +1,9 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.2.1
+
+Deploy the three floor diagrams with the static site and cache 4.2.1. The ground floor follows Z00P00 and the two highlighted dwellings follow V2D.01 and V2D.03. Z00PS2 applies only to basement −2. Basement −1 has a section view only. Both levels share the existing parking photo filter. No database changes. To roll back, redeploy 4.2 at `fa1369f`.
+
 ## Version 4.2
 
 Deploy the static site with cache 4.2.0 and `src/zones.js`. The blue crane is centered in the courtyard. The aerial photo map connects nine selectable areas to published photos, diary entries, time playback and date comparison. The plans section links to Aelca’s verified Portal 1 second-floor C and Portal 2 penthouse B drawings. Map positions are indicative.
