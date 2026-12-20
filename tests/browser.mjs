@@ -1076,6 +1076,52 @@ try {
   const mapped = studio.locator('#zoneList article')
   await studio.locator('#zoneList img[src]').first().waitFor()
   assert.equal(await studio.locator('#zonePins button').count(), 9)
+  const switchFloor = async (level) => {
+    await studio.locator('#floorSwitch [data-floor="' + level + '"]').click()
+    const drawing = studio.locator('#floorDrawing')
+    if (level === 'site') {
+      assert.ok(await drawing.isHidden())
+      assert.ok(await pin('portal1').isVisible())
+      return
+    }
+    const plan = drawing.locator('img[data-plan="' + level + '"]')
+    await plan.evaluate((img) => img.decode())
+    assert.ok(await plan.isVisible())
+    assert.equal(await drawing.locator('img:visible').count(), 1)
+    assert.ok(await pin('portal1').isHidden())
+    assert.ok(
+      await plan.evaluate(
+        (img) =>
+          Math.abs(img.offsetHeight - img.parentElement.offsetHeight) <= 1,
+      ),
+    )
+    assert.ok(
+      await studio
+        .locator('.explorerPanel')
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    )
+  }
+  await switchFloor('ground')
+  await studio.locator('#floorPins [data-zone=portal2]').click()
+  assert.equal(await studio.locator('#zoneSelect').inputValue(), 'portal2')
+  assert.equal(await mapped.count(), 1)
+  await shot('planta-baja')
+  await switchFloor('b1')
+  assert.match(
+    await studio.locator('#floorDescription').textContent(),
+    /Aún no disponemos/,
+  )
+  assert.equal(await studio.locator('#zoneSelect').inputValue(), 'parking')
+  await switchFloor('b2')
+  assert.match(
+    await studio.locator('#floorDescription').textContent(),
+    /Z00PS2/,
+  )
+  assert.equal(await studio.locator('#zoneSelect').inputValue(), 'parking')
+  await shot('garaje-2')
+  await studio.locator('#zoneSelect').selectOption('all')
+  assert.ok(await studio.locator('#floorDrawing').isHidden())
+  await switchFloor('site')
   assert.equal(await mapped.count(), 6)
   await studio.locator('#zoneMore').click()
   assert.equal(await mapped.count(), 7)
@@ -1122,6 +1168,11 @@ try {
     [768, 1024],
   ]) {
     await page.setViewportSize({ width, height })
+    await switchFloor('ground')
+    await switchFloor('b1')
+    await switchFloor('b2')
+    await switchFloor('site')
+    await pin('portal2').click()
     await shot('map-' + width)
     assert.ok(
       await studio.evaluate((el) => {

@@ -7,6 +7,12 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.2.1
+
+**Explorar edificio → Mapa** permite cambiar entre el conjunto, la planta baja y los dos niveles de garaje. El esquema de planta baja (Z00P00) permite seleccionar los tres portales y el patio. Destaca el bajo B del portal 1 (V2D.01) y el bajo A del portal 2 (V2D.03).
+
+El plano Z00PS2 corresponde exclusivamente al segundo sótano (−2). Para el primero (−1) se muestra una sección orientativa hasta disponer de su planta. Ambos niveles comparten el filtro de fotos de garajes porque las fotografías carecen de nivel asignado. No se requiere SQL adicional. Los esquemas son orientativos.
+
 ### Versión 4.2
 
 En **Edificio → Mapa** o desde el álbum, selecciona un marcador para ver las fotos de los tres portales, el patio, la cubierta con piscina, las tres fachadas o los garajes. Puedes consultar la entrada del diario vinculada a cada foto, cambiar el orden, reproducir la evolución y comparar dos fechas de la zona. La grúa azul queda en el centro del patio durante las fases de obra correspondientes.

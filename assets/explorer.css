@@ -845,3 +845,97 @@
     font-size: 10px;
   }
 }
+
+/* V4.2.1 · Dibujos de planta independientes de la cámara del modelo. */
+#buildingExplorer:not([data-view='map']) #floorDrawing,
+#buildingExplorer[data-view='map']
+  #explorerStage:not([data-floor='site'])
+  :is(#explorerModel, #zonePins) {
+  display: none;
+}
+#floorDrawing {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(98%, 98cqh);
+  aspect-ratio: 1;
+}
+#floorDrawing img {
+  display: block;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#floorSwitch {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  background: var(--tint);
+  border-radius: 12px;
+  margin: 4px 0 10px;
+}
+#floorSwitch button {
+  flex: 1 0 auto;
+  font: 600 clamp(11px, 1vw, 13px) system-ui;
+  color: var(--muted);
+  padding: 2px 3px;
+  border: 0;
+  min-height: 40px;
+  background: transparent;
+  border-radius: 9px;
+}
+#floorSwitch button:hover {
+  color: var(--ink);
+}
+#floorSwitch [aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--ink);
+}
+#floorSwitch [aria-pressed='true']:hover {
+  color: var(--paper);
+}
+#floorInfo {
+  margin: 14px 0;
+  font-size: 15px;
+}
+#floorInfo p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 4px 0;
+}
+#floorPins button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px clamp(6px, 1.3cqw, 14px);
+  min-height: clamp(28px, 6cqh, 42px);
+  font-size: clamp(11px, 2.1cqh, 16px);
+  white-space: nowrap;
+  background: #113e38;
+  border: 1px solid #fff9;
+  box-shadow: 0 2px 8px #13221e38;
+}
+#floorPins button[aria-pressed='true'],
+#floorPins button:hover {
+  background: var(--lime);
+  color: var(--night);
+  border-color: #19352e;
+}
+#floorPins [data-zone='portal1'] {
+  left: 49%;
+  top: 79%;
+}
+#floorPins [data-zone='portal2'] {
+  left: 75%;
+  top: 46%;
+}
+#floorPins [data-zone='portal3'] {
+  left: 36%;
+  top: 35%;
+}
+#floorPins [data-zone='patio'] {
+  left: 51%;
+  top: 56%;
+}

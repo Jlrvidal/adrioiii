@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=4.2.0'
+import { element as el } from './chart.js?v=4.2.1'
 import { day } from './phases.js'
 
 // Posiciones en la proyección aérea fija a 45°, viewBox 590 × 424.
@@ -32,6 +32,56 @@ export function photoMap(gallery, book) {
     panel = $('zonePanel').parentElement
   const options = [['all', 'Todas las fotos'], ...zones, ['none', 'Sin ubicar']]
   for (const [id, title] of options) select.add(new Option(title, id))
+  const floors = {
+    ground: [
+      'Planta baja · Z00P00',
+      'En azul, el bajo B del portal 1 (V2D.01) y el bajo A del portal 2 (V2D.03). Toca un portal o el patio para ver sus fotos.',
+    ],
+    b1: [
+      'Sótano −1 · Primer garaje',
+      'Sección orientativa. Aún no disponemos del plano de esta planta. Las fotos corresponden al conjunto de los dos garajes.',
+    ],
+    b2: [
+      'Sótano −2 · 1.552,60 m²',
+      'Esquema del plano Z00PS2. En azul, las plazas de aparcamiento. En verde claro, los tres núcleos de comunicación. Las fotos agrupan ambos sótanos.',
+    ],
+  }
+  let floor = 'site'
+  const floorButtons = [...$('floorSwitch').children]
+  const groundPins = [...$('floorPins').children]
+  function setFloor(value) {
+    floor = value
+    const site = floor === 'site'
+    $('explorerStage').dataset.floor = floor
+    $('floorDrawing').hidden = $('floorInfo').hidden = site
+    $('floorPins').hidden = floor !== 'ground'
+    for (const img of $('floorDrawing').querySelectorAll('img'))
+      img.hidden = img.dataset.plan !== floor
+    for (const button of floorButtons)
+      button.setAttribute(
+        'aria-pressed',
+        String(button.dataset.floor === floor),
+      )
+    $('floorTitle').textContent = floors[floor]?.[0] || ''
+    $('floorDescription').textContent = floors[floor]?.[1] || ''
+  }
+  for (const button of floorButtons)
+    button.onclick = () => {
+      const target = button.dataset.floor
+      setFloor(target)
+      choose(
+        target === 'b1' || target === 'b2'
+          ? 'parking'
+          : target === 'ground' &&
+              !groundPins.some((b) => b.dataset.zone === select.value)
+            ? 'all'
+            : select.value,
+      )
+    }
+  for (const pin of groundPins)
+    pin.onclick = () =>
+      choose(select.value === pin.dataset.zone ? 'all' : pin.dataset.zone)
+  setFloor('site')
   let oldest = false,
     rows = [],
     drawn = 0,
@@ -50,6 +100,13 @@ export function photoMap(gallery, book) {
     return { button, count, id, title }
   })
   function choose(id) {
+    if (
+      (floor === 'ground' &&
+        id !== 'all' &&
+        !groundPins.some((b) => b.dataset.zone === id)) ||
+      ((floor === 'b1' || floor === 'b2') && id !== 'parking')
+    )
+      setFloor('site')
     select.value = id
     draw()
     panel.scrollTop = 0
@@ -127,6 +184,8 @@ export function photoMap(gallery, book) {
     for (const [i, [key, title]] of options.entries())
       select.options[i].textContent =
         title + ' (' + (counts.get(key) || 0) + ')'
+    for (const pin of groundPins)
+      pin.setAttribute('aria-pressed', String(pin.dataset.zone === id))
     for (const pin of pins) {
       const n = counts.get(pin.id) || 0
       pin.count.textContent = n
@@ -180,6 +239,7 @@ export function photoMap(gallery, book) {
       list.replaceChildren()
       select.value = 'all'
       oldest = false
+      setFloor('site')
       $('zonePlans').open = false
     },
   }

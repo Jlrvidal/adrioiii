@@ -1,7 +1,7 @@
-import { optimize, base64, photoSource, dailyPath } from './photos.js?v=4.2.0'
-import { element as el } from './chart.js?v=4.2.0'
-import { chapters, journal } from './chronicle.js?v=4.2.0'
-import { pages } from './album.js?v=4.2.0'
+import { optimize, base64, photoSource, dailyPath } from './photos.js?v=4.2.1'
+import { element as el } from './chart.js?v=4.2.1'
+import { chapters, journal } from './chronicle.js?v=4.2.1'
+import { pages } from './album.js?v=4.2.1'
 import { phases } from './schedule.js'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id),

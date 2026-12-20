@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 45 750 750" fill="none">
+  <title>Adrio III. Esquema del segundo sótano con cuatro hileras de aparcamiento y tres núcleos de comunicación.</title>
+  <defs>
+    <pattern id="storage" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#709791"/><path d="M0 0V9" stroke="#a0c1b6" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <g stroke="#20463f" stroke-linejoin="round" stroke-width="3">
+    <path d="M140 283 735 89 793 758H232Z" fill="#dbe7db" stroke="#f5f4dd" stroke-width="6"/>
+    <path d="M288 243 364 230 392 296 437 281 447 307 481 293 486 314 454 326 508 674 376 680Z
+      M548 226 648 214 695 717 592 724Z" fill="url(#storage)"/>
+    <path d="M147 284 219 260 231 314 154 330ZM172 416 247 402 254 435 179 451ZM224 731 307 716 314 752H231ZM362 218 397 206 410 293 376 302Z" fill="url(#storage)"/>
+    <path d="M668 407 756 397 789 750H667L662 725 694 718Z" fill="#a2bab4"/>
+    <path d="M259 251 341 671Q347 716 386 716H526Q558 714 554 662L513 244Q512 208 549 196L659 161Q690 151 695 194L718 399" stroke-width="2.5" stroke-dasharray="14 12" opacity=".8"/>
+    <g fill="#89c3db">
+      <path d="M152 308 226 295 247 406 175 419ZM181 450 252 437 306 716 232 731Z"/>
+      <path d="M288 243 362 230 375 305 303 319ZM304 319 368 307 375 341 313 356ZM312 356 385 342 445 650 371 664Z"/>
+      <path d="M394 208 467 194 481 268 407 282ZM391 373 463 358 499 550 426 564Z"/>
+      <path d="M549 228 623 221 639 416 567 422ZM571 457 643 451 666 718 592 724Z"/>
+      <path d="M439 300 478 289 485 312 449 323ZM451 323 473 318 482 351 461 356ZM384 661 417 654 424 674 387 680Z"/>
+    </g>
+    <path d="M159 345 233 332M167 383 241 369M188 488 259 474M196 525 267 512M203 563 274 550M210 601 281 588M217 645 290 632M225 683 297 670
+      M296 281 369 267M320 394 393 380M327 432 400 417M334 470 407 455M341 508 414 493M349 546 422 531M356 586 430 571M364 626 437 611
+      M401 245 474 231M398 410 470 396M405 449 477 435M412 487 484 473M420 525 492 510
+      M552 266 626 260M556 305 630 298M559 345 633 337M563 384 636 376M574 494 646 488M577 532 650 525M580 570 653 563M583 608 656 601M587 646 660 639M590 685 663 678" stroke-width="2"/>
+    <path d="M373 304 437 282 460 352 391 371ZM566 422 639 416 643 451 571 457ZM427 564 499 550 508 666H445Z" fill="#e6efa9"/>
+  </g>
+  <g text-anchor="middle" fill="#103a36" font-family="system-ui,sans-serif" font-size="26" font-weight="700">
+    <text x="468" y="622">P1</text><text x="605" y="446">P2</text><text x="414" y="337">P3</text>
+  </g>
+</svg>
