@@ -1277,7 +1277,25 @@ try {
   )
   await studio.locator('#orbitLight').press('End')
   assert.equal(await studio.locator('#sunLabel').textContent(), 'Tarde')
-  await studio.locator('[data-shot=section]').click()
+  for (const [shotName, yaw] of [
+    ['rear', 178],
+    ['side', -114],
+    ['courtyard', -56],
+    ['section', 5],
+  ]) {
+    const button = studio.locator('[data-shot=' + shotName + ']')
+    await button.click()
+    await studio.locator('#orbitModel[data-yaw="' + yaw + '"]').waitFor()
+    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+    if (shotName === 'section')
+      assert.match(
+        await studio.locator('#orbitHint').textContent(),
+        /orientativa/,
+      )
+    else
+      assert.match(await studio.locator('#orbitHint').textContent(), /terrazas/)
+    await shot('studio-' + shotName)
+  }
   await orbitStep.press('Home')
   await rendered(0)
   assert.ok(await studio.locator('#cutLabels').isHidden())

@@ -1,5 +1,9 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.6.1
+
+Deploy static cache 4.6.1. Rear and side presets show estimated bays and terraces adapted from the existing elevations. The section includes slab caps, illustrative rooms, a stair and two garage levels. Only the section renders the interior furnishings. The street and square remain visible in the exterior. Check all six presets plus both garage map links. To roll back, redeploy version 4.6 at `ada3ae9`. No database changes.
+
 ## Version 4.6
 
 Deploy cache 4.6.0 with the studio stylesheet and the studio, orbit and mesh modules. The exterior loads the WebGL 2 renderer on demand, with an SVG fallback. Verify rotation, construction playback, simulated lighting, reduced motion, the basement cut and links to both parking maps. The construction sequence is independent of the realistic schedule on the cover.

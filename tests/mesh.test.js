@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   architectureMesh,
+  elevationFor,
   perimeter,
   triangles,
   plazaRing,
@@ -73,4 +74,43 @@ test('El encuadre conserva la puerta y la sección ordena ambos garajes en móvi
     )
     assert.ok(first > second && first < 1 && second > -1)
   }
+})
+
+test('Los alzados posteriores combinan ladrillo, vidrio y terrazas sin solapar huecos', () => {
+  for (const edge of [2, 3, 4, 5, 10, 13, 14, 16, 17]) {
+    for (let floor = 0; floor <= 3; floor++) {
+      const { span, windows, clay, bays } = elevationFor(edge, floor)
+      if (floor)
+        assert.ok(
+          bays.length > 0,
+          'Terraza en tramo ' + edge + ' piso ' + floor,
+        )
+      else assert.equal(bays.length, 0)
+      let last = 0
+      for (const [a, b] of [...windows, ...bays].sort((a, b) => a[0] - b[0])) {
+        assert.ok(a >= last && a < b && b <= span)
+        last = b
+      }
+      if (edge === 2) assert.ok(clay.length >= 3 && windows.length >= 5)
+    }
+  }
+})
+
+test('El corte tiene cantos en cada forjado y separa el mobiliario del exterior', () => {
+  const { vertices, environment, crane, sectionStart, opaque, count } =
+    architectureMesh()
+  assert.ok(
+    environment < crane &&
+      crane < sectionStart &&
+      sectionStart < opaque &&
+      opaque < count,
+  )
+  const levels = new Set()
+  for (let i = 0; i < opaque * 12; i += 12) {
+    const kind = vertices[i + 9]
+    if (kind === 10 || kind === 11) assert.ok(i >= sectionStart * 12)
+    if (kind === 10) assert.equal(vertices[i + 10], 7)
+    if (kind === 11) levels.add(vertices[i + 10])
+  }
+  assert.deepEqual([...levels].sort(), [0, 1, 2, 3, 4, 5, 6, 7])
 })

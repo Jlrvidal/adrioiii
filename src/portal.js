@@ -1,4 +1,4 @@
-import { residence } from './home.js?v=4.6.0'
+import { residence } from './home.js?v=4.6.1'
 import {
   defaults,
   scenarioNames,
@@ -13,21 +13,21 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=4.6.0'
-import { security } from './security.js?v=4.6.0'
-import { backup } from './backup.js?v=4.6.0'
+import { administration, panel } from './admin.js?v=4.6.1'
+import { security } from './security.js?v=4.6.1'
+import { backup } from './backup.js?v=4.6.1'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=4.6.0'
-import { renderChart, element } from './chart.js?v=4.6.0'
-import { diary } from './diary.js?v=4.6.0'
-import { album, comments } from './album.js?v=4.6.0'
-import { moderation } from './moderation.js?v=4.6.0'
-import { overview, phaseDetail } from './overview.js?v=4.6.0'
-import { alerts } from './alerts.js?v=4.6.0'
-import { buildingExplorer } from './explorer.js?v=4.6.0'
-import { portalTools } from './tools.js?v=4.6.0'
-import { news } from './news.js?v=4.6.0'
-import { planning } from './planning.js?v=4.6.0'
+import { ScheduleStore } from './sync.js?v=4.6.1'
+import { renderChart, element } from './chart.js?v=4.6.1'
+import { diary } from './diary.js?v=4.6.1'
+import { album, comments } from './album.js?v=4.6.1'
+import { moderation } from './moderation.js?v=4.6.1'
+import { overview, phaseDetail } from './overview.js?v=4.6.1'
+import { alerts } from './alerts.js?v=4.6.1'
+import { buildingExplorer } from './explorer.js?v=4.6.1'
+import { portalTools } from './tools.js?v=4.6.1'
+import { news } from './news.js?v=4.6.1'
+import { planning } from './planning.js?v=4.6.1'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news(alerts())
