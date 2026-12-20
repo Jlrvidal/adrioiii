@@ -1,9 +1,9 @@
-import { studio } from './studio.js?v=4.6.1'
-import { storeyExplorer } from './floors.js?v=4.6.1'
-import { photoMap } from './zones.js?v=4.6.1'
-import { building } from './building.js?v=4.6.1'
-import { constructionAt } from './simulation.js?v=4.6.1'
-import { element as el } from './chart.js?v=4.6.1'
+import { studio } from './studio.js?v=4.7.0'
+import { storeyExplorer } from './floors.js?v=4.7.0'
+import { photoMap } from './zones.js?v=4.7.0'
+import { building } from './building.js?v=4.7.0'
+import { constructionAt } from './simulation.js?v=4.7.0'
+import { element as el } from './chart.js?v=4.7.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -116,7 +116,14 @@ export function buildingExplorer(gallery, schedule, store, book) {
     }
   }
 
-  const orbital = studio(reset, openGarage)
+  function openZoneMap(id) {
+    view = 'map'
+    snapshot = null
+    $('zoneSelect').value = id
+    render()
+    map.locate(id)
+  }
+  const orbital = studio(reset, openGarage, gallery, openZoneMap)
   const cameraAngle = () =>
     orbital.enabled()
       ? orbital.angle()
@@ -165,7 +172,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
     }
     render()
   }
-  function render() {
+  function render(photoZone) {
     const mapping = view === 'map',
       layers = view === 'layers',
       outside = mapping || view === 'exterior' || view === 'aerial'
@@ -176,6 +183,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
     const changedView = dialog.dataset.view !== view
     dialog.dataset.view = view
     orbital.show(view === 'exterior')
+    if (view === 'exterior' && photoZone) orbital.enterPhotos(photoZone)
     const byFloor = view === 'floors'
     for (const tab of tabs)
       tab.setAttribute('aria-pressed', String(tab.dataset.view === view))
@@ -282,7 +290,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
 
     $('siteNote').hidden = !outside
     if (mapping) map.refresh(changedView)
-    else photos()
+    else if (!orbital.inPhotos()) photos()
   }
   function goToday() {
     const time = today()
@@ -362,7 +370,13 @@ export function buildingExplorer(gallery, schedule, store, book) {
     return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))
   }
   stage.onpointerdown = (e) => {
-    if (view === 'map' || e.button !== 0 || pointers.size >= 2) return
+    if (
+      view === 'map' ||
+      e.target.closest('#photoPins button') ||
+      e.button !== 0 ||
+      pointers.size >= 2
+    )
+      return
     stage.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId, e)
     if (pointers.size === 2) {
@@ -421,10 +435,19 @@ export function buildingExplorer(gallery, schedule, store, book) {
   window.addEventListener('resize', () => {
     if (dialog.open) camera()
   })
+  $('zoneModel').onclick = () => {
+    const zone = $('zoneSelect').value
+    view = 'exterior'
+    snapshot = null
+    selected = phases.length - 1
+    render(zone)
+    $('spotZone').focus({ preventScroll: true })
+  }
+  $('openPhotoModel').onclick = () => open(false, false, true)
   $('openMap').onclick = () => open(true)
   $('navExplorer').onclick = $('openExplorer').onclick = () => open(false)
   let personal = false
-  function open(mapping, fromHome = false) {
+  function open(mapping, fromHome = false, photoMode = false) {
     personal = fromHome
     const start = gallery.coverSnapshot()
     scene ??= building(svg)
@@ -434,18 +457,19 @@ export function buildingExplorer(gallery, schedule, store, book) {
       ? 'map'
       : fromHome
         ? 'floors'
-        : start.exterior
+        : photoMode || start.exterior
           ? 'exterior'
           : 'phase'
     snapshot =
-      mapping || fromHome || start.exterior
+      mapping || fromHome || photoMode || start.exterior
         ? null
         : { time: start.time, ...constructionAt(schedule(), start.time) }
-    initialAngle = fromHome ? null : mapping ? 45 : start.angle
+    if (photoMode) selected = phases.length - 1
+    initialAngle = fromHome || photoMode ? null : mapping ? 45 : start.angle
     delete dialog.dataset.view
     dialog.showModal()
     panel.scrollTop = 0
-    render()
+    render(photoMode ? 'all' : null)
   }
   dialog.onclose = () => {
     if (dialog.open) return
@@ -479,6 +503,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
       if (!dialog.open) return
       if (view === 'map') map.refresh()
       else if (view === 'floors') floors.photos()
+      else if (orbital.inPhotos()) orbital.refresh()
       else photos()
     },
   }

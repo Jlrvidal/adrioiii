@@ -1,4 +1,4 @@
-import { zoneRows } from './zones.js?v=4.6.1'
+import { zoneRows } from './zones.js?v=4.7.0'
 
 // Los contornos están en el sistema de coordenadas del solar. Son referencias
 // de ubicación, no límites registrales ni asociaciones con propietarios.

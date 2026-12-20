@@ -113,9 +113,6 @@
   #buildingExplorer.orbitActive .explorerBody {
     grid-template-rows: minmax(230px, 51%) minmax(0, 1fr);
   }
-  #studioTools h3 {
-    font-size: 22px;
-  }
   #studioTools {
     padding-bottom: 10px;
     margin-bottom: 12px;
@@ -158,4 +155,318 @@
 /* El recorrido por niveles no representa una fase fechada del calendario. */
 .orbitActive .explorerDetails > :not(#siteNote) {
   display: none;
+}
+
+/* Vistas de la maqueta y álbum por zonas */
+#studioModes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--tint);
+  border-radius: 24px;
+}
+#studioModes button {
+  padding: 0 12px;
+  min-height: 36px;
+  white-space: nowrap;
+  border-radius: 22px;
+  text-decoration: none;
+  color: var(--muted);
+}
+#studioModes button[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--ink);
+}
+#studioTools #liteModel {
+  font-size: 12px;
+  white-space: nowrap;
+}
+#photoPins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+#photoPins button {
+  pointer-events: auto;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  background: #102f2eeb;
+  border: 1.5px solid #fff;
+  height: 36px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 46px;
+  padding: 0 5px;
+  font: 700 12px/1 system-ui;
+  box-shadow:
+    0 2px 8px #0005,
+    0 0 0 5px #142b3026;
+  cursor: pointer;
+}
+#photoPins button::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+#photoPins button:hover,
+#photoPins button[aria-pressed='true'] {
+  background: var(--lime);
+  color: #153632;
+  border-color: #173d35;
+  box-shadow:
+    0 2px 10px #0005,
+    0 0 0 5px #e6efa953;
+}
+#buildingExplorer.spotActive :is(.explorerIndex, .explorerDetails) {
+  display: none;
+}
+#buildingExplorer.spotActive #studioTools {
+  border: 0;
+  margin-bottom: 0;
+}
+.spotPick,
+#spotActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+#spotZone {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  min-height: 42px;
+  font: 600 14px/1.3 system-ui;
+  padding: 0 9px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+#spotMap {
+  padding: 0 10px;
+}
+#studioTools #spotPhoto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(170px, 29vh, 330px);
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+  color: #fff;
+  background: #102825;
+  cursor: zoom-in;
+}
+#spotImage {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.spotZoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  border: 1px solid #ffffff3d;
+  border-radius: 20px;
+  font-size: 12px;
+  background: #0b211fce;
+  padding: 5px 10px;
+}
+#spotNav {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  text-align: center;
+}
+#spotNav button {
+  font-size: 19px;
+  padding: 0;
+  border-radius: 50%;
+}
+#spotDate {
+  display: block;
+  font: 600 14px/1.4 system-ui;
+}
+#spotPosition,
+#spotHelp,
+#spotMessage,
+#spotNote {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#spotMessage:empty,
+#spotNote:empty {
+  display: none;
+}
+#spotHelp {
+  margin-top: 12px;
+}
+#spotNote {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+#spotActions {
+  margin-top: 4px;
+}
+#spotActions button {
+  flex: 1;
+  padding: 4px;
+}
+#spotMovie {
+  background: var(--ink);
+  color: var(--paper);
+}
+.zoneActions {
+  flex-wrap: wrap;
+}
+.zoneActions button {
+  padding-inline: 7px;
+  white-space: nowrap;
+}
+@media (max-width: 820px) and (orientation: portrait), (max-width: 680px) {
+  #buildingExplorer.spotActive .explorerBody {
+    grid-template-rows: minmax(246px, 43%) minmax(0, 1fr);
+  }
+  #studioTools #spotPhoto {
+    height: clamp(120px, 20dvh, 240px);
+  }
+  .spotPick {
+    margin: 7px 0;
+  }
+  #spotNav {
+    margin-top: 5px;
+  }
+  #studioModes button {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 360px) {
+  #studioModes button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  #studioTools #liteModel {
+    font-size: 11px;
+  }
+}
+
+.pinCamera {
+  position: relative;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  width: 14px;
+  height: 10px;
+}
+.pinCamera::after,
+.pinCamera::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pinCamera::after {
+  width: 5px;
+  height: 5px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  top: 1px;
+}
+.pinCamera::before {
+  width: 6px;
+  height: 2px;
+  top: -3px;
+  background: currentColor;
+  border-radius: 2px 2px 0 0;
+}
+#spotOthers h4 {
+  font: 500 21px/1.2 var(--display);
+  margin: 20px 0 6px;
+}
+#spotLinks button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  padding: 9px 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+}
+#spotLinks img {
+  width: 48px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+#spotLinks button:hover strong {
+  text-decoration: underline;
+}
+#spotLinks small {
+  margin-top: 3px;
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+#spotLinks b {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #buildingExplorer:is(.spotActive, .orbitActive) .explorerBody {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #buildingExplorer[data-view='exterior'] .explorerPanel {
+    padding: 8px 12px 20px;
+  }
+  #spotZone {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  #studioTools .explorerLine {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #studioModes button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  #studioTools #liteModel {
+    font-size: 11px;
+  }
+  .spotPick {
+    margin: 6px 0;
+  }
+  #studioTools #spotPhoto {
+    height: clamp(100px, 36vh, 160px);
+  }
+  #spotLinks button {
+    gap: 5px;
+  }
+  #spotLinks small {
+    font-size: 11px;
+  }
+  #spotLinks img {
+    width: 34px;
+    height: 34px;
+  }
 }

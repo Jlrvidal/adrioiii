@@ -6,7 +6,7 @@ import {
   elevations,
   sitePoint,
   withinFloor,
-} from './site.js?v=4.6.1'
+} from './site.js?v=4.7.0'
 
 // Sistema común al plano y a la vista orbital, en unidades relativas al frente.
 const local = ([a, b]) => [(a - 557) / 75.8, (636 - b) / 75.8]

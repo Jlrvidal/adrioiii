@@ -7,6 +7,18 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.7
+
+Abre **Fotos → Fotos en 3D** para ir a la zona con la captura más reciente entre las fotos ubicadas. Desde **Explorar edificio → Exterior 3D → Fotos de obra**, la vista inicial parte de la fachada, patio o sección que estés viendo. También puedes ir de **Mapa → Ver en 3D** y volver con **Mapa** conservando la zona.
+
+Toca una cámara en la maqueta o abre el selector para cambiar de zona. Las cifras cuentan las fotos publicadas de cada zona. Los marcadores se mueven con el giro y el zoom. Los que quedan fuera de vista o se superponen siguen disponibles en la lista. La vista ligera permite recorrer las mismas fotos con el selector. Las referencias a los portales se sitúan en los núcleos de cubierta. Los dos sótanos comparten las fotos de garajes. Los puntos son orientativos y no indican la posición exacta del fotógrafo.
+
+Las flechas y el deslizador recorren las capturas de la zona. Pulsa la imagen para ampliarla. Con al menos dos días de captura en esa zona, **Antes y después** y **Evolución** usan una foto por día en orden cronológico, con prioridad para la primera plaza ocupada. La simulación 3D y la fecha real de las fotos son independientes.
+
+El álbum da prioridad a la zona asignada por el administrador. A falta de esta, se utilizan las perspectivas de fachada principal, posterior, lateral o garajes. **Sin ubicar** reúne el resto sin inventar marcadores. Para clasificar una foto publicada, el administrador puede editar **Zona y comentario público** en el visor. No hace falta volver a subirla.
+
+La versión 4.7.0 reutiliza el índice público y las miniaturas del álbum. No requiere SQL, servicios nuevos ni permisos adicionales. La caché estática incluye el módulo de la maqueta y excluye las fotos y respuestas de Supabase.
+
 ### Versión 4.6.1
 
 En **Exterior 3D → Trasera** y **Lateral** puedes ver cómo continúan las terrazas, las barandillas de vidrio y el ladrillo alrededor del patio. Los huecos posteriores se han estimado adaptando los módulos de las fachadas de calle y plaza a cada tramo del perímetro.
@@ -273,7 +285,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V4.6, vuelve a desplegar la interfaz de la V4.5 (`cfc190a`). Se conservan las fotos y las fichas cifradas. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.7, vuelve a desplegar la interfaz de la V4.6.1 (`22969c0`). Se conservan las fotos y las fichas cifradas. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

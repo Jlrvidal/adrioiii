@@ -1,8 +1,8 @@
-import { evolution } from './series.js?v=4.6.1'
-import { framingCamera } from './camera.js?v=4.6.1'
-import { cover } from './cover.js?v=4.6.1'
-import { element as el } from './chart.js?v=4.6.1'
-import { viewer, shareAlbum } from './viewer.js?v=4.6.1'
+import { evolution } from './series.js?v=4.7.0'
+import { framingCamera } from './camera.js?v=4.7.0'
+import { cover } from './cover.js?v=4.7.0'
+import { element as el } from './chart.js?v=4.7.0'
+import { viewer, shareAlbum } from './viewer.js?v=4.7.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -13,7 +13,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=4.6.1'
+} from './photos.js?v=4.7.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -1002,8 +1002,8 @@ export function album(db, changed, schedule, openPhase) {
         play: mode === 'time',
       }),
     closeHomeSeries: archive.closeHomeSeries,
-    openPhasePhoto: (row, button, related, mode = 'single') =>
-      archive.open(mode, row, button, related),
+    openPhasePhoto: (row, button, related, mode = 'single', options) =>
+      archive.open(mode, row, button, related, options),
     monthSample(month) {
       const matches = rows.filter((r) => r.taken.startsWith(month + '-'))
       if (!matches.length) return null

@@ -3,7 +3,7 @@ import {
   perimeter,
   plazaRing,
   streetRing,
-} from './mesh.js?v=4.6.1'
+} from './mesh.js?v=4.7.0'
 
 // Dos pasadas. La primera proyecta la profundidad desde el sol, la segunda
 // usa esa proyección para sombrear los vuelos, los huecos y el patio.
