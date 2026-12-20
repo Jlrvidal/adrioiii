@@ -12,17 +12,17 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=3.4.0'
-import { security } from './security.js?v=3.4.0'
-import { backup } from './backup.js?v=3.4.0'
+import { administration, panel } from './admin.js?v=3.4.1'
+import { security } from './security.js?v=3.4.1'
+import { backup } from './backup.js?v=3.4.1'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=3.4.0'
-import { renderChart, element } from './chart.js?v=3.4.0'
-import { diary } from './diary.js?v=3.4.0'
-import { album, comments } from './album.js?v=3.4.0'
-import { moderation } from './moderation.js?v=3.4.0'
-import { overview } from './overview.js?v=3.4.0'
-import { news } from './news.js?v=3.4.0'
+import { ScheduleStore } from './sync.js?v=3.4.1'
+import { renderChart, element } from './chart.js?v=3.4.1'
+import { diary } from './diary.js?v=3.4.1'
+import { album, comments } from './album.js?v=3.4.1'
+import { moderation } from './moderation.js?v=3.4.1'
+import { overview, phaseDetail } from './overview.js?v=3.4.1'
+import { news } from './news.js?v=3.4.1'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news()
@@ -217,6 +217,7 @@ function render() {
     $('status').textContent === 'Publicación sincronizada',
   )
   if (gallery) showNews(gallery, book, notes, store)
+  gallery?.updateSchedule(now)
   const updated = lastUpdate()
   $('stamp').textContent = updated
     ? 'Última actualización: ' + day(updated)
@@ -284,7 +285,6 @@ function render() {
       commit: safe(commit),
       warn,
     })
-    gallery?.updateSchedule()
     manual(state, enabled && !compare)
     lastState = state
     lastMode = mode
@@ -408,7 +408,10 @@ notes = comments(api?.db, () => {
   extrasChanged()
 })
 book = diary(api, extrasChanged, notes)
-gallery = album(api?.db, extrasChanged, () => store?.published ?? fallback)
+const publishedSchedule = () => store?.published ?? fallback
+gallery = album(api?.db, extrasChanged, publishedSchedule, (i) =>
+  phaseDetail(i, publishedSchedule(), 'pesimista', book.rows, gallery),
+)
 moderator = moderation(api?.db, gallery.refresh, () => panel('picturesPanel'))
 $('backup').onclick = () => backup(api, store, gallery, book, notes)
 const review = new URLSearchParams(location.search).get('revisar')
@@ -485,8 +488,12 @@ if (api) {
     if (checkedUser && !store.admin) verifyOwner(identity)
     else refresh()
   })
-  document.addEventListener('visibilitychange', refresh)
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return
+  if (lastDay !== today()) render()
+  refresh()
+})
 render()
 extras().then(() => {
   if (!$('auth').open && !review) gallery.followLink()

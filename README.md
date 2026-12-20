@@ -7,11 +7,13 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
-### Versión 3.4
+### Versión 3.4.1
 
-La portada abre con la foto más reciente. Desliza, pulsa las flechas o usa ← y → con el foco en el visor. Toca la imagen para ampliarla o su fecha para ir a ese día del álbum. «Evolución» abre la secuencia del álbum cuando hay dos fotos o más.
+La portada abre con el edificio en la fase prevista para hoy según el calendario realista publicado. La fecha se calcula en horario de Madrid. La página revisa el calendario cada minuto mientras está visible y al volver a la pestaña. Cambiar al escenario optimista, comparar previsiones o editar un borrador no cambia la referencia de la portada.
 
-«Explorar fases» muestra un esquema orientativo con siete etapas. Si todavía no hay fotos, se abre directamente. Pulsa el dibujo o el nombre de una fase para consultar su ficha. El dibujo ilustra la construcción y es independiente de los hitos confirmados. Cada previsión abre su escenario en el calendario. La interfaz respeta la preferencia del dispositivo de reducir el movimiento.
+Si coinciden varias fases, se muestra la más avanzada entre las activas. Antes del inicio se identifica la primera como próxima. En una pausa se conserva la última fase iniciada y al terminar el calendario se indica el fin del plan. La ilustración es orientativa. Solo el administrador confirma los hitos.
+
+Usa las flechas, el teclado o un gesto horizontal para explorar las fases. «Volver a hoy» recupera la previsión actual. Al pulsar el dibujo o el nombre se abre la ficha realista. «Ver fotos» abre las imágenes del álbum. Pulsa una foto para ampliarla o su fecha para consultar ese día. «Ver edificio» recupera la fase de hoy. «Evolución» permite reproducir la secuencia si hay al menos dos fotos.
 
 Esta versión solo actualiza la web. No hay que ejecutar SQL adicional.
 

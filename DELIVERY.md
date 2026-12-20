@@ -1,5 +1,9 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.4.1
+
+The illustrated cover follows the published Realista schedule using the Madrid date. During overlaps it shows the latest active stage. It updates with the existing refresh cycle and on tab return. The photo carousel remains available on demand. No Supabase changes are required. Redeploy 34969eb to revert the interface.
+
 ## Version 3.4
 
 The cover opens on the latest public photo, with a manual carousel, the album timeline and an interactive seven-stage architectural sketch. The sketch is illustrative and independent of confirmed progress. The two delivery forecasts open their respective calendar scenarios. News and the per-browser visit summary are available from the diary. Motion respects the device setting.

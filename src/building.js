@@ -90,18 +90,92 @@ export function building(svg) {
     layers.push(group)
   }
   layer()
-  rect(0, 0, -2.14, 10, 6, '#123b37')
+  // Vista en sección de la excavación. Los dos muros del fondo sitúan
+  // la cimentación por debajo de la cota de calle.
+  const foundation = group
+  line(
+    [
+      [0, 6, 0],
+      [0, 0, 0],
+      [0, 0, -2.14],
+      [0, 6, -2.14],
+    ],
+    '#87b9a7',
+    1,
+    '#265b52',
+  )
+  line(
+    [
+      [0, 0, 0],
+      [10, 0, 0],
+      [10, 0, -2.14],
+      [0, 0, -2.14],
+    ],
+    '#87b9a7',
+    1,
+    '#31695b',
+  )
+  for (let i = 0; i <= 16; i++) {
+    const [x, y] = i < 6 ? [0, 6 - i] : [i - 6, 0]
+    line(
+      [
+        [x, y, 0],
+        [x, y, -2.14],
+      ],
+      '#7dafa0',
+      0.85,
+    )
+  }
+  for (const z of [-1, -0.18, 0])
+    line(
+      [
+        [0, 6, z],
+        [0, 0, z],
+        [10, 0, z],
+      ],
+      mint,
+      1.3,
+    )
+  block(0, 0, -2.25, 10, 6, 0.11, '#194039', '#438072', '#2b655e')
+  // Vigas de atado, zapatas y arranques de los pilares.
+  for (const y of [0, 3, 6])
+    block(0, y - 0.1, -2.14, 10, 0.2, 0.16, '#a5cdb6', '#518d82', '#377263')
   for (let x = 0; x <= 10; x += 2)
-    for (const y of [0, 3, 6]) {
-      line(
-        [
-          [x, y, -2.4],
-          [x, y, -1.89],
-        ],
-        gold,
-        3,
+    block(x - 0.1, 0, -2.14, 0.2, 6, 0.16, '#a5cdb6', '#518d82', '#377263')
+  group = node(foundation, 'g', {})
+  const footings = group
+  for (const y of [0, 3, 6])
+    for (let x = 0; x <= 10; x += 2) {
+      block(
+        x - 0.32,
+        y - 0.32,
+        -2.16,
+        0.64,
+        0.64,
+        0.29,
+        '#d6dabc',
+        '#87b1a1',
+        '#588c85',
       )
-      block(x - 0.2, y - 0.2, -2.08, 0.4, 0.4, 0.18, gold, shade, shade, gold)
+      for (const dx of [-0.11, 0.11]) {
+        line(
+          [
+            [x + dx, y, -1.87],
+            [x + dx, y, -1.32],
+          ],
+          gold,
+          1.6,
+        )
+      }
+      for (const z of [-1.72, -1.5])
+        line(
+          [
+            [x - 0.16, y, z],
+            [x + 0.16, y, z],
+          ],
+          gold,
+          1.3,
+        )
     }
   const slab = (z) =>
     block(0, 0, z - 0.12, 10, 6, 0.12, '#679689', '#b7d7bd', '#4d8279')
@@ -239,14 +313,19 @@ export function building(svg) {
     )
   }
   return (phase, animate) => {
-    svg.style.transform = phase < 2 ? 'translateY(-21%)' : ''
+    svg.style.transform = phase < 2 ? 'translateY(-19%)' : ''
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)').matches
+    if (animate && phase === 0 && motion)
+      footings.animate(
+        [
+          { opacity: 0, transform: 'translateY(12px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 480, delay: 260, fill: 'backwards', easing: 'ease-out' },
+      )
     for (const [i, g] of layers.entries()) {
       const visible = i <= phase
-      if (
-        visible &&
-        (animate || g.style.display === 'none') &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
-      )
+      if (visible && (animate || g.style.display === 'none') && motion)
         g.animate(
           [
             { opacity: 0, transform: 'translateY(-18px)' },

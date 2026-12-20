@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { readFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
-import { defaults, phases } from '../src/schedule.js'
+import { defaults, phases, edit } from '../src/schedule.js'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const root = new URL('../', import.meta.url)
 const server = createServer(async (req, res) => {
@@ -410,6 +410,44 @@ try {
     .locator('#status')
     .filter({ hasText: 'Publicación sincronizada' })
     .waitFor()
+  // Cambio de mes con la página abierta, aun consultando la previsión optimista.
+  const phaseAtCover = async (name, layers) => {
+    await page.locator('#coverCaption').filter({ hasText: name }).waitFor()
+    assert.equal(
+      await page.locator('#building [data-layer]:visible').count(),
+      layers,
+    )
+  }
+  async function resumeAt(date) {
+    await page.clock.setFixedTime(new Date(date))
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange')),
+    )
+  }
+  await page.locator('#optimista').click()
+  await resumeAt('2027-02-28T22:59:59Z')
+  await phaseAtCover('Cimentación', 1)
+  await page.locator('#coverCaption').click()
+  assert.match(
+    await page.locator('#phaseBody .phaseWhen').textContent(),
+    /Previsión realista/,
+  )
+  await page.locator('#phaseDialog form button').click()
+  await resumeAt('2027-02-28T23:00:00Z')
+  await phaseAtCover('Garajes', 2)
+  assert.equal(
+    await page.locator('#optimista').getAttribute('aria-pressed'),
+    'true',
+  )
+  // Una publicación cambia la fase sin recargar la página.
+  published = edit(defaults(), 'pesimista', 0, 0, 6)
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await phaseAtCover('Cimentación', 1)
+  published = legacy
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await phaseAtCover('Garajes', 2)
+  await resumeAt(fixed)
+  await phaseAtCover('Cimentación', 1)
   // Una publicación histórica cuenta por su fecha de alta en Madrid.
   dailyPhotos.push({
     taken: '2021-01-02',
@@ -455,6 +493,10 @@ try {
       .querySelector('#visitNews')
       .textContent.includes('1 foto · 1 comentario'),
   )
+  await page.locator('#switchCover').waitFor()
+  await phaseAtCover('Cimentación', 1)
+  assert.equal(await page.locator('#coverFig.withPhoto').count(), 0)
+  await page.locator('#switchCover').click()
   await page.locator('#coverFig.withPhoto').waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   assert.equal(
@@ -509,12 +551,10 @@ try {
     })
   }
   await swipe.detach()
-  await page
-    .locator('#coverCaption')
-    .filter({ hasText: 'Cimentación' })
-    .waitFor()
-  assert.match(await page.locator('#coverCaption').textContent(), /Cimentación/)
-  assert.equal(await page.locator('#building [data-layer]:visible').count(), 1)
+  await phaseAtCover('Garajes', 2)
+  await page.locator('#coverToday').click()
+  await phaseAtCover('Cimentación', 1)
+  assert.equal(await page.locator('#coverToday').isVisible(), false)
   await page.locator('#coverCaption').click()
   await page.locator('#phaseDialog[open] form button').click()
   await page.locator('#switchCover').click()
@@ -527,6 +567,10 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
+  await page.locator('#switchCover').waitFor()
+  await phaseAtCover('Cimentación', 1)
+  await shot('building-wide')
+  await page.locator('#switchCover').click()
   await page.locator('#coverFig.withPhoto').waitFor()
   await shot('photo-wide')
   await page.locator('#switchCover').click()
@@ -699,7 +743,7 @@ try {
       .locator('#status')
       .filter({ hasText: 'Publicación sincronizada' })
       .waitFor()
-    await page.locator('#building [data-layer="6"]:visible').waitFor()
+    await phaseAtCover('Cimentación', 1)
     for (const theme of ['light', 'dark']) {
       await page.locator('#theme').selectOption(theme)
       await page.evaluate(() => window.scrollTo(0, 0))

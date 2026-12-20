@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=3.4.0'
+import { element as el } from './chart.js?v=3.4.1'
 import { phases, scenarioNames, format, delivery } from './schedule.js'
 const $ = (id) => document.getElementById(id)
 export function panel(id) {

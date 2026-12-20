@@ -60,6 +60,7 @@
   max-width: 50%;
 }
 .cover .kicker,
+#coverToday,
 #coverLabel {
   font:
     600 11px/1.45 system-ui,
@@ -212,6 +213,13 @@
   justify-items: end;
   margin-right: 12px;
 }
+#coverToday {
+  min-height: 24px;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #coverLabel {
   font-size: 10px;
   letter-spacing: 0.13em;
@@ -347,9 +355,9 @@
     right: 0;
   }
   #coverFig:has(#switchCover:not([hidden])):not(.withPhoto) #building {
-    top: 32px;
+    top: 22px;
     right: 5%;
-    height: clamp(146px, 38vw, 204px);
+    height: clamp(156px, 41vw, 211px);
   }
   .withPhoto #coverLink::after {
     background: linear-gradient(

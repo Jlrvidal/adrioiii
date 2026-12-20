@@ -1,6 +1,6 @@
-import { cover } from './cover.js?v=3.4.0'
-import { element as el } from './chart.js?v=3.4.0'
-import { viewer, shareAlbum } from './viewer.js?v=3.4.0'
+import { cover } from './cover.js?v=3.4.1'
+import { element as el } from './chart.js?v=3.4.1'
+import { viewer, shareAlbum } from './viewer.js?v=3.4.1'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -11,7 +11,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=3.4.0'
+} from './photos.js?v=3.4.1'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -37,7 +37,7 @@ export async function pages(query) {
     if (data.length < 100) return items
   }
 }
-export function album(db, changed, schedule) {
+export function album(db, changed, schedule, openPhase) {
   let mode = 'day',
     month = '',
     phase = 0
@@ -164,7 +164,7 @@ export function album(db, changed, schedule) {
       await refresh()
     },
   })
-  const updateCover = cover(source, archive, cacheKey, choose)
+  const front = cover(source, archive, cacheKey, choose, openPhase)
   $('sharePeriod').onclick = () =>
     shareAlbum(
       mode === 'day' ? { dia: selected } : { mes: month },
@@ -519,7 +519,7 @@ export function album(db, changed, schedule) {
     shown = signature
     if (!days.includes(selected)) selected = days[0] || ''
     show()
-    updateCover(rows)
+    front.updatePhotos(rows)
     changed()
   }
   async function refresh() {
@@ -842,8 +842,10 @@ export function album(db, changed, schedule) {
         ? [legacy, madrid(latest)].filter(Boolean).sort().at(-1)
         : legacy
     },
-    updateSchedule() {
-      const next = schedule()?.plans.pesimista
+    updateSchedule(now) {
+      const state = schedule()
+      front.updatePlan(state, now)
+      const next = state.plans.pesimista
       if (previousPlan === next) return
       previousPlan = next
       if (mode === 'phase' || admin) show()
