@@ -54,7 +54,7 @@ export class ScheduleStore {
     return this.draft?.state ?? this.published
   }
   get key() {
-    return 'adrio:v2:' + this.api.scope + ':' + this.api.owner
+    return 'adrio:v33:' + this.api.scope + ':' + this.api.owner
   }
   inform(message) {
     this.message = message
@@ -70,7 +70,9 @@ export class ScheduleStore {
     this.busy = false
     if (admin)
       try {
-        const raw = this.storage.getItem(this.key)
+        const legacyKey = this.key.replace('adrio:v33:', 'adrio:v2:')
+        const raw =
+          this.storage.getItem(this.key) ?? this.storage.getItem(legacyKey)
         if (raw) {
           const d = JSON.parse(raw)
           validate(d.state)
@@ -81,6 +83,11 @@ export class ScheduleStore {
           )
             throw Error()
           this.draft = d
+          this.saved = true
+          if (this.storage.getItem(legacyKey) === raw) {
+            this.storage.setItem(this.key, raw)
+            this.storage.removeItem(legacyKey)
+          }
         }
       } catch {
         this.inform('No se pudo recuperar el borrador local.')
@@ -126,7 +133,6 @@ export class ScheduleStore {
       this.inform(
         this.draft ? 'Borrador pendiente' : 'Publicación sincronizada',
       )
-      if (this.draft) await this.flush()
     } catch (e) {
       if (read === this.read && epoch === this.epoch) {
         this.source = this.stamp ? 'cached' : 'initial'
@@ -151,7 +157,7 @@ export class ScheduleStore {
     }
   }
   stage(state, restore = false) {
-    if (!this.admin || this.conflict || this.revision === null)
+    if (!this.admin || this.busy || this.conflict || this.revision === null)
       throw Error('Se necesita una publicación verificada para editar.')
     this.change++
     this.draft = {
@@ -159,33 +165,42 @@ export class ScheduleStore {
       state: validate(state),
       restore: restore || Boolean(this.draft?.restore),
     }
-    const durable = this.persist()
-    this.notify()
-    if (durable) this.flush()
+    this.saveDraft()
+  }
+  saveDraft() {
+    if (!this.admin || !this.draft || this.busy || this.conflict) return
+    this.saved = this.persist()
+    if (this.saved) this.inform('Borrador guardado en este dispositivo.')
+    else this.notify()
   }
   discard() {
     if (!this.admin || this.busy) return
-    this.storage.removeItem(this.key)
+    try {
+      this.storage.removeItem(this.key)
+    } catch {
+      this.inform('No se pudo borrar el borrador local.')
+      return
+    }
     this.draft = null
     this.change++
     this.conflict = false
     this.notify()
     this.refresh()
   }
-  async flush() {
+  async publish(snapshot) {
     if (
       !this.admin ||
       this.busy ||
       this.conflict ||
       !this.draft ||
+      snapshot !== this.draft ||
       this.revision !== this.draft.base
     )
       return
-    const snapshot = this.draft,
-      epoch = this.epoch
+    const epoch = this.epoch
     this.busy = true
     this.read++
-    this.inform('Guardando…')
+    this.inform('Publicando…')
     try {
       const ack = await this.api.save(
         snapshot.base,
@@ -204,13 +219,10 @@ export class ScheduleStore {
       this.loadFailed = false
       this.stamp = ack.updated_at
       this.cachePublication()
-      if (snapshot === this.draft) {
-        this.draft = null
+      this.draft = null
+      try {
         this.storage.removeItem(this.key)
-      } else {
-        this.draft = { ...this.draft, base: ack.revision }
-        this.persist()
-      }
+      } catch {}
       this.inform('Publicación sincronizada')
     } catch (e) {
       if (epoch !== this.epoch) return
@@ -218,7 +230,7 @@ export class ScheduleStore {
       this.inform(
         this.conflict
           ? 'Conflicto de versiones. Revisa la publicación y conserva tu copia.'
-          : 'Guardado pendiente · ' + e.message,
+          : 'Publicación sin confirmar. Sincroniza antes de volver a publicar.',
       )
       return
     } finally {
@@ -227,6 +239,5 @@ export class ScheduleStore {
         this.notify()
       }
     }
-    if (this.draft) await this.flush()
   }
 }

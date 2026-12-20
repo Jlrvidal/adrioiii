@@ -32,7 +32,9 @@ test('Failed writes recover on reload; competing revisions preserve draft; visit
   a.authorize(true)
   const next = edit(a.state, 'optimista', 0, 0, 4)
   a.stage(next)
-  await new Promise(setImmediate)
+  await a.refresh()
+  assert.equal(calls, 0)
+  await a.publish(a.draft)
   const b = make()
   b.authorize(true)
   assert.deepEqual(b.state, next)
@@ -44,7 +46,7 @@ test('Failed writes recover on reload; competing revisions preserve draft; visit
   assert.deepEqual(b.state, row.state)
   assert.ok(cache.has(b.key))
 })
-test('Queued changes serialize and stale reads cannot replace a draft', async () => {
+test('Solo se puede publicar el borrador revisado y una sola vez', async () => {
   const cache = new Map(),
     row = {
       revision: 0,
@@ -83,17 +85,20 @@ test('Queued changes serialize and stale reads cannot replace a draft', async ()
   api.load = () => new Promise((r) => (resolve = r))
   const stale = a.refresh()
   a.stage(edit(a.state, 'optimista', 0, 0, 4))
+  const first = a.draft
   a.stage(edit(a.state, 'optimista', 0, 0, 5))
-  assert.equal(calls, 1)
+  await a.publish(first)
+  assert.equal(calls, 0)
   resolve({ ...row })
   await stale
   assert.equal(a.state.plans.optimista[0].d, 5)
+  const publish = a.publish(a.draft)
+  await a.publish(a.draft)
+  assert.throws(() => a.stage(defaults()))
+  assert.equal(calls, 1)
   finish()
-  await new Promise(setImmediate)
-  assert.equal(calls, 2)
-  finish()
-  await new Promise(setImmediate)
-  assert.equal(row.revision, 2)
+  await publish
+  assert.equal(row.revision, 1)
   assert.equal(a.draft, null)
   assert.ok(!cache.has(a.key))
 })

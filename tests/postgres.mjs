@@ -558,7 +558,173 @@ assert.equal((await index()).length, priorCount + 1)
 await admin()
 await perspective(originalVersion, null)
 assert.equal((await tagged()).perspective, null)
+{
+  // Supabase Auth y Resend simulados, sin servicios externos.
+  await db.exec(`reset role;
+insert into adrio_private.daily_photos(taken,slot,request_id,legacy)
+values ('2021-01-05',1,gen_random_uuid(),'12345678-1234-4123-8123-123456789abc.webp');
+create table auth.mfa_factors(user_id uuid,status text);
+create function auth.jwt() returns jsonb language sql stable as $$
+ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $$;
+create or replace function net.http_post(url text,body jsonb default '{}',params jsonb default '{}',
+ headers jsonb default '{}', timeout_milliseconds int default 1000) returns bigint language sql
+ as $$insert into net.sent values (url,headers,body);select 1::bigint$$;`)
+  await db.exec(
+    await readFile(
+      new URL('../migrations/008_admin_and_reliability.sql', import.meta.url),
+      'utf8',
+    ),
+  )
+  const manifest = async () =>
+    (await db.query('select public.adrio_album_manifest() as data')).rows[0]
+      .data
+  const entry = crypto.randomUUID(),
+    upload = crypto.randomUUID()
+  const record = {
+    title: 'Prueba',
+    body: 'Una prueba de publicación.',
+    phase: 'parking',
+    observed: '2022-05-04',
+  }
+  const post = (fields, version = null, id = upload) =>
+    db.query('select public.adrio_save_entry($1,$2,$3,$4,$5)', [
+      entry,
+      version,
+      JSON.stringify(fields),
+      id,
+      id ? jpeg.toString('base64') : null,
+    ])
+  const movePhoto = (version, day) =>
+    db.query("select public.adrio_move_photo('2022-05-04',1::smallint,$1,$2)", [
+      version,
+      day,
+    ])
+  await anon()
+  assert.equal((await manifest()).version, 8)
+  for (const fn of [
+    () => post(record),
+    () => movePhoto('x', '2022-05-06'),
+    () => db.exec('select * from public.adrio_moderation_log()'),
+    () => db.exec('select * from adrio_private.recent_submissions'),
+  ])
+    await assert.rejects(fn(), { code: '42501' })
+  await db.exec(
+    "reset role;set role authenticated;set request.jwt.claim.sub='00000000-0000-4000-a000-000000000001'",
+  )
+  await assert.rejects(post(record), { code: '42501' })
+  await admin()
+  assert.ok((await index()).some((r) => r.legacy === photo))
+  await addOn(crypto.randomUUID(), '2020-03-09')
+  await addOn(crypto.randomUUID(), '2020-03-09')
+  const attempts = await Promise.allSettled([
+    addOn(crypto.randomUUID(), '2020-03-09'),
+    addOn(crypto.randomUUID(), '2020-03-09'),
+  ])
+  assert.equal(attempts.filter((r) => r.status === 'fulfilled').length, 1)
+  assert.match(
+    attempts.find((r) => r.status === 'rejected').reason.message,
+    /tres fotos/,
+  )
+  const initial = await manifest()
+  await assert.rejects(post({ ...record, title: '' }), { code: '23514' })
+  assert.deepEqual(await manifest(), initial)
+  await post(record)
+  await post(record)
+  assert.equal((await manifest()).count, initial.count + 1)
+  await assert.rejects(
+    post({ ...record, title: 'Otro' }, 42, crypto.randomUUID()),
+    { code: '40001' },
+  )
+  assert.equal((await manifest()).count, initial.count + 1)
+  const version = (
+    await db.query(
+      "select photo_version from public.adrio_photo_index() where taken='2022-05-04'",
+    )
+  ).rows[0].photo_version
+  await assert.rejects(movePhoto('vieja', '2022-05-06'), /ha cambiado/)
+  await assert.rejects(movePhoto(version, '2025-03-04'), /tres fotos/)
+  await movePhoto(version, '2022-05-06')
+  assert.equal(
+    (
+      await db.query('select photo from public.adrio_diary where id=$1', [
+        entry,
+      ])
+    ).rows[0].photo,
+    '2022-05-06/1.jpg',
+  )
+  await db.exec(
+    `reset role;insert into auth.mfa_factors values ('${owner}','verified');`,
+  )
+  await admin()
+  await assert.rejects(post(record), { code: '42501' })
+  await db.exec("set request.jwt.claim.aal='aal2'")
+  await post({ ...record, title: 'Editada' }, 2, null)
+  for (const row of await pending()) await rpc('reject_photo', row.id)
+  await db.exec(
+    `reset role;truncate net.sent;set request.headers='{"x-real-ip":"192.0.2.1"}'`,
+  )
+  await anon()
+  const variant = (n) => {
+    const bytes = Buffer.from(jpeg)
+    bytes[bytes.length - 4] = n
+    return bytes
+  }
+  await assert.rejects(newUpload(), /ya se ha enviado/)
+  const rid = crypto.randomUUID()
+  await add(rid, variant(12))
+  await add(rid, variant(12))
+  await assert.rejects(
+    add(crypto.randomUUID(), variant(12)),
+    /ya se ha enviado/,
+  )
+  await assert.rejects(add(crypto.randomUUID(), variant(13)), /Demasiados/)
+  await db.exec('reset role')
+  assert.equal((await sent()).length, 1)
+  assert.ok(!(await sent())[0].body.attachments)
+  assert.match((await sent())[0].body.text, /revisar=/)
+  await admin()
+  await rpc('approve_photo', (await pending())[0].id)
+  const previewSql = "('2022-05-06',1::smallint,$1"
+  const previewWrite = (v) =>
+    db.query('select public.adrio_save_preview' + previewSql + ',$2)', [
+      v,
+      jpeg.toString('base64'),
+    ])
+  const previewRead = async (v) =>
+    (
+      await db.query(
+        'select public.adrio_photo_preview' + previewSql + ') as b',
+        [v],
+      )
+    ).rows[0].b
+  await anon()
+  await assert.rejects(previewWrite(version), { code: '42501' })
+  await assert.rejects(
+    db.exec('select * from public.adrio_missing_previews()'),
+    { code: '42501' },
+  )
+  await admin()
+  await assert.rejects(previewWrite('stale'), /ha cambiado/)
+  await previewWrite(version)
+  await anon()
+  assert.equal(await previewRead('stale'), null)
+  assert.ok(await previewRead(version))
+  await admin()
+  const checked = (v) =>
+    db.query(
+      "select public.adrio_remove_photo_checked('2022-05-06',1::smallint,$1)",
+      [v],
+    )
+  await assert.rejects(checked('stale'), /ha cambiado/)
+  await checked(version)
+  assert.equal(await previewRead(version), null)
+  const log = (await db.query('select * from public.adrio_moderation_log()'))
+    .rows
+  assert.ok(log.some((r) => r.decision === 'Eliminada'))
+  assert.ok(log.some((r) => r.decision === 'Aprobada'))
+  assert.ok(log.some((r) => r.decision === 'Rechazada'))
+}
 await db.close()
 console.log(
-  'Seven migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
+  'Eight migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
 )

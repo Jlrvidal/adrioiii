@@ -39,7 +39,7 @@ export async function shareAlbum(params, status) {
   }
 }
 
-export function viewer({ source, photos, admin, saveTag }) {
+export function viewer({ source, photos, admin, saveTag, canMove, movePhoto }) {
   const dialog = $('viewer'),
     stage = $('stage'),
     main = $('framePhoto'),
@@ -114,6 +114,16 @@ export function viewer({ source, photos, admin, saveTag }) {
       row.photo_version
     )
     tag.value = row?.perspective || ''
+    $('dateTools').hidden = !(
+      admin() &&
+      mode === 'single' &&
+      row?.photo_version &&
+      canMove()
+    )
+    $('moveDate').value = row?.taken || ''
+    $('moveDate').max = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Europe/Madrid',
+    }).format(new Date())
   }
   async function show(next) {
     const token = ++seq
@@ -307,6 +317,37 @@ export function viewer({ source, photos, admin, saveTag }) {
     pause()
     const row = rows[index]
     shareAlbum({ dia: row.taken, foto: row.photo_version }, status)
+  }
+  $('moveButton').onclick = async () => {
+    const row = rows[index],
+      date = $('moveDate').value
+    if (
+      !admin() ||
+      !row ||
+      !date ||
+      date === row.taken ||
+      !$('moveDate').reportValidity()
+    )
+      return
+    if (
+      !confirm(
+        '¿Mover esta foto al ' +
+          day(date) +
+          '? Se actualizará también el enlace del diario.',
+      )
+    )
+      return
+    $('moveButton').disabled = true
+    try {
+      await movePhoto(row, date)
+      dialog.close()
+    } catch (e) {
+      status.textContent = /tres fotos/.test(e.message)
+        ? 'Ese día ya tiene tres fotos.'
+        : 'No se pudo mover la foto. Actualiza el álbum.'
+    } finally {
+      $('moveButton').disabled = false
+    }
   }
   tag.onchange = async () => {
     const row = rows[index],

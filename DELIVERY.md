@@ -1,5 +1,13 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.3
+
+The admin panel separates schedule editing, photography, diary and history. Edits and restores persist locally. Publication requires a reviewed snapshot and an explicit confirmation. The server still enforces the base revision. A single transaction now stores a diary entry and its new photograph. Previewing a pending photo does not expose it to visitors. Email notifications carry only a review link. The three pending slots and three published slots per day remain separate.
+
+After a database and legacy object backup, run migration 008 once after 007. Verify that `select public.adrio_album_manifest()->>'version';` returns 8. The TOTP setup is opt-in. Verified factors require aal2 on the server. Keep the 3.3 login flow available after enrollment. The 3.2 UI at a554c4f can serve as a temporary public reader, but is unsuitable for MFA and controlled publishing.
+
+The monthly summaries, optional small JPEG previews, storage report and TAR export keep the current database and Storage layout. The TAR contains published content and schedule history. Operational database backups must still include private moderation tables, Auth and the historical bucket. The PR validation workflow runs Node tests, the eight migrations locally and mocked Chromium. No production SQL or authentication was used for testing.
+
 ## Version 3.2
 
 The cover lists public updates and keeps the visit timestamp in browser storage. The album viewer includes touch zoom, swipe, keyboard navigation, sharing, a comparison slider and chronological playback with date, speed and perspective filters. The viewer loads only the selected photograph or pair from the published album. Pending uploads stay private.

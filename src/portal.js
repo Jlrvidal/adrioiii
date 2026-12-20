@@ -12,14 +12,17 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
+import { administration, panel } from './admin.js?v=3.3.0'
+import { security } from './security.js?v=3.3.0'
+import { backup } from './backup.js?v=3.3.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js'
-import { renderChart, element } from './chart.js?v=3.2.0'
-import { diary } from './diary.js?v=3.2.0'
-import { album, comments } from './album.js?v=3.2.0'
-import { moderation } from './moderation.js'
-import { overview } from './overview.js?v=3.2.0'
-import { news } from './news.js?v=3.2.0'
+import { ScheduleStore } from './sync.js?v=3.3.0'
+import { renderChart, element } from './chart.js?v=3.3.0'
+import { diary } from './diary.js?v=3.3.0'
+import { album, comments } from './album.js?v=3.3.0'
+import { moderation } from './moderation.js?v=3.3.0'
+import { overview } from './overview.js?v=3.3.0'
+import { news } from './news.js?v=3.3.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news()
@@ -38,11 +41,14 @@ const sections = [...document.querySelectorAll('.navlinks a')].map((link) => [
 function currentSection() {
   const edge = window.innerHeight * 0.32
   const active =
-    window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2
-      ? sections.at(-1)
-      : sections.findLast(
-          ([, section]) => section.getBoundingClientRect().top <= edge,
-        )
+    !$('admin').hidden && $('admin').getBoundingClientRect().top <= edge
+      ? null
+      : window.scrollY + innerHeight >=
+          document.documentElement.scrollHeight - 2
+        ? sections.at(-1)
+        : sections.findLast(
+            ([, section]) => section.getBoundingClientRect().top <= edge,
+          )
   for (const [link] of sections) {
     if (link === active?.[0]) link.setAttribute('aria-current', 'location')
     else link.removeAttribute('aria-current')
@@ -173,6 +179,8 @@ function manual(state, enabled) {
     $('manual').append(row)
   })
 }
+const updateAdmin = administration(() => store)
+let mfa
 let lastState, lastMode, lastEnabled, lastDay
 function render() {
   if (store?.editing) return
@@ -182,7 +190,8 @@ function render() {
       !visitorPreview &&
         store?.admin &&
         store.revision !== null &&
-        !store.conflict,
+        !store.conflict &&
+        !store.busy,
     )
   $('status').textContent =
     store?.draft && !visitorPreview
@@ -224,9 +233,8 @@ function render() {
     $('import').disabled =
     $('history').disabled =
       !enabled || store.busy || Boolean(store.draft)
-  $('draft').textContent = store?.draft
-    ? 'Vista del borrador local pendiente de publicación.'
-    : 'Vista de la última publicación.'
+  updateAdmin(store, canModerate)
+  mfa?.update()
   for (const m of [...Object.keys(scenarioNames), 'comparar'])
     $(scenarioNames[m] ?? m).setAttribute(
       'aria-pressed',
@@ -297,6 +305,12 @@ for (const m of [...Object.keys(scenarioNames), 'comparar'])
         { duration: 180 },
       )
   }
+$('goEdit').onclick = () => {
+  if (compare) $('realista').click()
+  scale.value = '1'
+  extrasChanged()
+  $('calendario').scrollIntoView()
+}
 $('viewAsVisitor').onclick = () => {
   visitorPreview = true
   extraVersion++
@@ -322,6 +336,10 @@ function centerToday() {
 }
 try {
   api = connect(window.ADRIO, window.supabase)
+  mfa = security(
+    api,
+    () => store?.admin && !visitorPreview && gallery?.modern(),
+  )
   const storage = {
     getItem: (k) => localStorage.getItem(k),
     setItem: (k, v) => localStorage.setItem(k, v),
@@ -367,7 +385,8 @@ notes = comments(api?.db, () => {
 })
 book = diary(api, extrasChanged, notes)
 gallery = album(api?.db, extrasChanged, () => store?.published ?? fallback)
-moderator = moderation(api?.db, gallery.refresh)
+moderator = moderation(api?.db, gallery.refresh, () => panel('picturesPanel'))
+$('backup').onclick = () => backup(api, store, gallery, book, notes)
 const review = new URLSearchParams(location.search).get('revisar')
 if (/^[0-9a-f-]{36}$/i.test(review || '')) moderator.focus(review)
 async function extras() {
@@ -401,6 +420,7 @@ async function verifyOwner(seq) {
     store.authorize(ok === true)
     $('notice').textContent =
       ok === true ? '' : 'Sesión con acceso de solo lectura.'
+    if (!ok) await mfa.prompt().catch(() => {})
     await store.refresh()
   } catch {
     if (seq === identity) {
@@ -416,11 +436,13 @@ if (api) {
     const uid = session?.user?.id,
       seq = ++identity
     signedIn = Boolean(uid)
+    mfa.session(session)
     if (uid !== checkedUser || !uid) {
       store.authorize(false)
       api.owner = null
       $('notice').textContent = ''
-      for (const id of ['versions', 'preview']) $(id).close()
+      for (const id of ['versions', 'preview', 'reviewDialog', 'pendingDialog'])
+        $(id).close()
     }
     if (!uid) visitorPreview = false
     checkedUser = uid
@@ -584,6 +606,7 @@ $('apply').onclick = safe(() => {
   if (store.revision !== previewBase || store.draft)
     throw Error('La publicación ha cambiado. Abre de nuevo la vista previa.')
   store.stage(preview, true)
+  panel('planningPanel')
   $('preview').close()
   $('versions').close()
 })

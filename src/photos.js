@@ -1,4 +1,4 @@
-export async function optimize(file) {
+export async function optimize(file, small = false) {
   if (
     !file ||
     !['image/webp', 'image/jpeg', 'image/png'].includes(file.type) ||
@@ -24,7 +24,9 @@ export async function optimize(file) {
     throw Error('El formato de la fotografía no coincide con el archivo.')
   const bitmap = await createImageBitmap(file)
   try {
-    for (const width of [1440, 1200, 1024, 800, 640]) {
+    for (const width of small
+      ? [360, 280, 210, 160, 120]
+      : [1440, 1200, 1024, 800, 640]) {
       const scale = Math.min(1, width / Math.max(bitmap.width, bitmap.height)),
         canvas = document.createElement('canvas')
       canvas.width = Math.max(1, Math.round(bitmap.width * scale))
@@ -34,9 +36,9 @@ export async function optimize(file) {
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
       const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.76),
+        canvas.toBlob(resolve, 'image/jpeg', small ? 0.65 : 0.76),
       )
-      if (blob?.type === 'image/jpeg' && blob.size <= 163840)
+      if (blob?.type === 'image/jpeg' && blob.size <= (small ? 12288 : 163840))
         return stripMetadata(blob)
     }
     throw Error('No se ha podido comprimir la fotografía.')
@@ -76,11 +78,13 @@ export async function addPhoto(db, blob, uploadId) {
   })
   if (error)
     throw Error(
-      /tres fotos/.test(error.message)
-        ? 'El álbum de hoy ya tiene sus 3 fotos. Podrás enviar otra mañana.'
-        : /cola de fotos pendientes/.test(error.message)
-          ? 'Ahora mismo hay varias fotos esperando revisión. Vuelve a intentarlo más tarde.'
-          : 'No se ha podido enviar la foto. Comprueba la conexión y vuelve a intentarlo.',
+      /ya se ha enviado|Demasiados envíos/.test(error.message)
+        ? error.message
+        : /tres fotos/.test(error.message)
+          ? 'El álbum de hoy ya tiene sus 3 fotos. Podrás enviar otra mañana.'
+          : /cola de fotos pendientes/.test(error.message)
+            ? 'Ahora mismo hay varias fotos esperando revisión. Vuelve a intentarlo más tarde.'
+            : 'No se ha podido enviar la foto. Comprueba la conexión y vuelve a intentarlo.',
     )
   if (data !== 'pendiente' && !dailyPath.test(data))
     throw Error('No se ha confirmado la subida.')
@@ -162,7 +166,7 @@ function tiffDate(view, start) {
     exif = main[0x8769] ? tags(u32(main[0x8769].at), [0x9003, 0x9004]) : {}
   return text(exif[0x9003]) || text(exif[0x9004]) || text(main[0x0132])
 }
-async function base64(blob) {
+export async function base64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result.split(',')[1])

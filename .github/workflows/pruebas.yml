@@ -1,0 +1,30 @@
+name: Validar portal
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Pruebas unitarias
+        run: node --test tests/*.test.js
+      - name: Herramientas de ensayo
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false @electric-sql/pglite@0.3.14 playwright@1.62.1
+      - name: Permisos y transacciones en PGlite
+        run: node tests/postgres.mjs
+      - name: Instalar Chromium
+        run: ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - name: Portal con Supabase simulado
+        run: node tests/browser.mjs

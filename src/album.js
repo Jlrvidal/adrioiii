@@ -1,14 +1,16 @@
-import { element as el } from './chart.js?v=3.2.0'
-import { viewer, shareAlbum } from './viewer.js?v=3.2.0'
+import { element as el } from './chart.js?v=3.3.0'
+import { viewer, shareAlbum } from './viewer.js?v=3.3.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
   optimize,
+  base64,
+  jpegSource,
   addPhoto,
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js'
+} from './photos.js?v=3.3.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -49,6 +51,7 @@ export function album(db, changed, schedule) {
   let retry,
     coverKey = '',
     shown = ''
+  let manifest = null
   const sources = new Map()
   async function source(row) {
     const id = cacheKey(row)
@@ -73,10 +76,82 @@ export function album(db, changed, schedule) {
     }
     return sources.get(id)
   }
+  const previews = new Map()
+  function target(row) {
+    return {
+      taken_on: row.taken,
+      position_in_day: row.slot,
+      expected_version: row.photo_version,
+    }
+  }
+  async function thumbnail(row) {
+    const id = cacheKey(row)
+    if (!manifest || row.legacy || sources.has(id)) return source(row)
+    if (previews.has(id)) return previews.get(id)
+    const { data, error } = await db.rpc('adrio_photo_preview', target(row))
+    if (error || !data) throw Error()
+    const src = jpegSource(data)
+    previews.set(id, src)
+    if (previews.size > 50) previews.delete(previews.keys().next().value)
+    return src
+  }
+  $('generatePreviews').onclick = async () => {
+    if (!admin || !manifest) return
+    const status = $('previewStatus')
+    $('generatePreviews').disabled = true
+    try {
+      const { data, error } = await db.rpc('adrio_missing_previews')
+      if (error) throw error
+      for (const [i, row] of data.entries()) {
+        if (!admin) return
+        status.textContent = 'Generando ' + (i + 1) + ' de ' + data.length + '…'
+        const raw = await source(row)
+        const bytes = Uint8Array.from(atob(raw.split(',')[1]), (c) =>
+          c.charCodeAt(0),
+        )
+        const image = await optimize(
+          new Blob([bytes], { type: 'image/jpeg' }),
+          true,
+        )
+        if (!admin) return
+        const saved = await db.rpc('adrio_save_preview', {
+          ...target(row),
+          image_base64: await base64(image),
+        })
+        if (saved.error) throw saved.error
+      }
+      previews.clear()
+      status.textContent = data.length
+        ? 'Miniaturas guardadas: ' +
+          data.length +
+          (data.length === 50 ? '. Pulsa de nuevo para continuar.' : '.')
+        : 'Todas las miniaturas están al día.'
+      await refresh()
+    } catch {
+      status.textContent = 'No se completó el lote. Puedes reanudarlo.'
+    } finally {
+      $('generatePreviews').disabled = false
+    }
+  }
   const archive = viewer({
     photos: () => rows,
     source,
     admin: () => admin,
+    canMove: () => !!manifest,
+    async movePhoto(row, newDate) {
+      if (!admin || !manifest) throw Error()
+      const { error } = await db.rpc('adrio_move_photo', {
+        taken_on: row.taken,
+        position_in_day: row.slot,
+        expected_version: row.photo_version,
+        new_date: newDate,
+      })
+      if (error) throw error
+      await refresh()
+      choose(newDate, true)
+      window.dispatchEvent(new Event('adrio-photo-removed'))
+      say('Fecha de la foto actualizada.', 'ok')
+    },
     async saveTag(row, value) {
       if (!admin) throw Error()
       const { error } = await db.rpc('adrio_set_photo_perspective', {
@@ -99,17 +174,17 @@ export function album(db, changed, schedule) {
     const date = params.get('dia'),
       month = params.get('mes'),
       version = params.get('foto')
+    const moved = version && rows.find((r) => r.photo_version === version)
+    if (moved) {
+      choose(moved.taken, true)
+      archive.open('single', moved)
+      return
+    }
     if (date && dates().includes(date)) {
       choose(date, true)
-      if (version) {
-        const row = rows.find(
-          (r) => r.taken === date && r.photo_version === version,
-        )
-        if (row) archive.open('single', row)
-        else
-          $('shareResult').textContent =
-            'La foto compartida ya no está disponible.'
-      }
+      if (version)
+        $('shareResult').textContent =
+          'La foto compartida ya no está disponible.'
     } else if (month && months().includes(month)) openMonth(month)
     else if (date || month)
       say('No hay fotos disponibles para la fecha compartida.', 'error')
@@ -191,10 +266,14 @@ export function album(db, changed, schedule) {
       remove.onclick = async () => {
         if (!admin || !confirm('¿Eliminar esta foto del álbum?')) return
         remove.disabled = true
-        const { error } = await db.rpc('adrio_remove_photo', {
-          taken_on: row.taken,
-          position_in_day: row.slot,
-        })
+        const { error } = await db.rpc(
+          manifest ? 'adrio_remove_photo_checked' : 'adrio_remove_photo',
+          {
+            ...(manifest ? { expected_version: row.photo_version } : {}),
+            taken_on: row.taken,
+            position_in_day: row.slot,
+          },
+        )
         say(error ? error.message : 'Foto eliminada.', error ? 'error' : 'ok')
         if (error) remove.disabled = false
         else {
@@ -255,7 +334,7 @@ export function album(db, changed, schedule) {
       }
     }
     const load = () =>
-      source(row).then(
+      (list ? thumbnail(row) : source(row)).then(
         (src) => {
           img.src = src
         },
@@ -475,14 +554,59 @@ export function album(db, changed, schedule) {
     const seq = ++version
     try {
       if (!db) throw Error()
-      const next = await pages(() =>
-        db
-          .rpc('adrio_photo_index')
-          .order('taken', { ascending: false })
-          .order('slot'),
-      )
+      const { data, error } = await db.rpc('adrio_album_manifest')
+      if (error && error.code !== 'PGRST202') throw error
+      const next = data?.version === 8 ? data : null
+      const index = (month) =>
+        pages(() => {
+          let q = db
+            .rpc('adrio_photo_index')
+            .order('taken', { ascending: false })
+            .order('slot')
+          if (month) {
+            const end = new Date(month + '-01T00:00:00Z')
+            end.setUTCMonth(end.getUTCMonth() + 1)
+            q = q
+              .gte('taken', month + '-01')
+              .lt('taken', end.toISOString().slice(0, 10))
+          }
+          return q
+        })
+      let result
+      if (!manifest || !next) result = await index()
+      else {
+        const changed = Object.keys(next.months).filter(
+          (m) => manifest.months[m] !== next.months[m],
+        )
+        const retained = rows.filter((r) => {
+          const m = r.taken.slice(0, 7)
+          return next.months[m] && next.months[m] === manifest.months[m]
+        })
+        if (changed.length > 3) result = await index()
+        else if (changed.length || retained.length !== rows.length) {
+          const fresh = await Promise.all(changed.map(index))
+          result = retained
+            .concat(...fresh)
+            .sort((a, b) => b.taken.localeCompare(a.taken) || a.slot - b.slot)
+        } else result = rows
+      }
       if (seq !== version) return
-      rows = next
+      if (next && result.length !== next.count)
+        throw Error('Álbum en actualización')
+      const upgraded = !!next !== !!manifest
+      manifest = next
+      $('generatePreviews').hidden = !next
+      $('usage').textContent = next
+        ? next.count +
+          ' fotos · ' +
+          (next.bytes / 1048576).toFixed(1) +
+          ' MiB en JPEG'
+        : 'Actualiza Supabase con la migración 008.'
+      if (upgraded) shown = ''
+      rows = result
+      const valid = new Set(rows.map(cacheKey))
+      for (const cache of [sources, previews])
+        for (const id of cache.keys()) if (!valid.has(id)) cache.delete(id)
       available = true
     } catch {
       if (seq !== version) return
@@ -733,6 +857,8 @@ export function album(db, changed, schedule) {
     followLink,
     rows: () => rows,
     ready: () => available,
+    modern: () => !!manifest,
+    source,
     dates,
     latestPublication: (madrid) => {
       const latest = rows.reduce((recent, row) => {
