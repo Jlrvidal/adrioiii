@@ -1,14 +1,8 @@
-import { element as el } from './chart.js?v=3.3.0'
+import { element as el } from './chart.js?v=3.4.0'
 import { day } from './phases.js'
 
 const $ = (id) => document.getElementById(id)
 const madrid = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' })
-const short = new Intl.DateTimeFormat('es-ES', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'Europe/Madrid',
-})
-
 // Solo los instantes reales de publicación generan novedades. Agrupar por día
 // de alta y de captura permite abrir también una serie histórica recién subida.
 export function newsItems(photos, entries, comments, stamp) {
@@ -89,12 +83,9 @@ export function news() {
     since = Number(localStorage.getItem(key)) || 0
   } catch {}
   const dialog = $('newsDialog')
-  function item(e, long = false) {
+  function item(e) {
     const link = el('button', '', 'newsItem')
-    const date = el(
-      'time',
-      long ? day(madrid.format(e.at)) : short.format(e.at),
-    )
+    const date = el('time', day(madrid.format(e.at)))
     date.dateTime = new Date(e.at).toISOString()
     link.append(date, el('span', e.label), el('b', '↗'))
     link.classList.toggle('fresh', Boolean(since && e.at > since))
@@ -116,9 +107,7 @@ export function news() {
   }
   let gallery
   $('moreNews').onclick = () => {
-    $('newsList').replaceChildren(
-      ...events.slice(0, 50).map((e) => item(e, true)),
-    )
+    $('newsList').replaceChildren(...events.slice(0, 50).map(item))
     dialog.showModal()
     dialog.scrollTop = 0
   }
@@ -128,11 +117,7 @@ export function news() {
     if (inputs.some((value, i) => value !== previous[i])) {
       previous = inputs
       events = newsItems(...inputs)
-      $('news').hidden = !events.length
-      $('moreNews').hidden = events.length === 1 && events[0].type === 'plan'
-      $('newsPreview').replaceChildren(
-        ...events.slice(0, 3).map((e) => item(e)),
-      )
+      $('moreNews').hidden = !events.length
       const changes = summary(events, since)
       $('visitNews').hidden = !changes
       $('visitNews').textContent = changes

@@ -1,5 +1,6 @@
-import { element as el } from './chart.js?v=3.3.0'
-import { viewer, shareAlbum } from './viewer.js?v=3.3.0'
+import { cover } from './cover.js?v=3.4.0'
+import { element as el } from './chart.js?v=3.4.0'
+import { viewer, shareAlbum } from './viewer.js?v=3.4.0'
 import { day } from './phases.js'
 import { defaults, format, offsetOf, phases } from './schedule.js'
 import {
@@ -10,7 +11,7 @@ import {
   addPhotoOn,
   photoDate,
   photoSource,
-} from './photos.js?v=3.3.0'
+} from './photos.js?v=3.4.0'
 
 const $ = (id) => document.getElementById(id)
 export const madridDay = () =>
@@ -49,7 +50,6 @@ export function album(db, changed, schedule) {
   // Fotos del administrador preparadas para publicar, cada una con su fecha.
   let batch = []
   let retry,
-    coverKey = '',
     shown = ''
   let manifest = null
   const sources = new Map()
@@ -164,6 +164,7 @@ export function album(db, changed, schedule) {
       await refresh()
     },
   })
+  const updateCover = cover(source, archive, cacheKey, choose)
   $('sharePeriod').onclick = () =>
     shareAlbum(
       mode === 'day' ? { dia: selected } : { mes: month },
@@ -518,36 +519,7 @@ export function album(db, changed, schedule) {
     shown = signature
     if (!days.includes(selected)) selected = days[0] || ''
     show()
-    const latest = rows.filter((r) => r.taken === days[0]).at(-1)
-    const id = latest && cacheKey(latest)
-    if (coverKey !== id && (coverKey || id)) {
-      $('coverFig').classList.remove('withPhoto')
-      $('coverPhoto').src = './assets/section.svg'
-      $('coverPhoto').alt = 'Sección esquemática del edificio'
-      $('coverCaption').textContent = 'Sección orientativa · sin escala'
-      $('coverLink').removeAttribute('href')
-      $('coverLink').onclick = null
-    }
-    if (id && coverKey !== id) {
-      coverKey = id
-      source(latest).then(
-        (src) => {
-          if (coverKey !== id) return
-          $('coverPhoto').src = src
-          $('coverPhoto').alt = 'Obra de Adrio III el ' + day(latest.taken)
-          $('coverFig').classList.add('withPhoto')
-          $('coverCaption').textContent = day(latest.taken)
-          $('coverLink').href = '#album'
-          $('coverLink').onclick = () => choose(latest.taken)
-        },
-        () => {
-          if (coverKey === id) {
-            coverKey = ''
-            shown = ''
-          }
-        },
-      )
-    } else if (!id) coverKey = ''
+    updateCover(rows)
     changed()
   }
   async function refresh() {

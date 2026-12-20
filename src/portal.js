@@ -12,17 +12,17 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=3.3.0'
-import { security } from './security.js?v=3.3.0'
-import { backup } from './backup.js?v=3.3.0'
+import { administration, panel } from './admin.js?v=3.4.0'
+import { security } from './security.js?v=3.4.0'
+import { backup } from './backup.js?v=3.4.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=3.3.0'
-import { renderChart, element } from './chart.js?v=3.3.0'
-import { diary } from './diary.js?v=3.3.0'
-import { album, comments } from './album.js?v=3.3.0'
-import { moderation } from './moderation.js?v=3.3.0'
-import { overview } from './overview.js?v=3.3.0'
-import { news } from './news.js?v=3.3.0'
+import { ScheduleStore } from './sync.js?v=3.4.0'
+import { renderChart, element } from './chart.js?v=3.4.0'
+import { diary } from './diary.js?v=3.4.0'
+import { album, comments } from './album.js?v=3.4.0'
+import { moderation } from './moderation.js?v=3.4.0'
+import { overview } from './overview.js?v=3.4.0'
+import { news } from './news.js?v=3.4.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news()
@@ -293,18 +293,42 @@ function render() {
     lastDay = now
   }
 }
+const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+const bars = () => [...document.querySelectorAll('#chart .bar')]
 for (const m of [...Object.keys(scenarioNames), 'comparar'])
   $(scenarioNames[m] ?? m).onclick = () => {
+    const animate = motion.matches && !store?.admin && scale.value !== 'list'
+    const before = animate
+      ? bars().map(({ style }) => ({ left: style.left, width: style.width }))
+      : []
     compare = m === 'comparar'
     mode = compare ? 'pesimista' : m
     extraVersion++
     render()
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      $(scale.value === 'list' ? 'compactList' : 'chart').animate(
-        [{ opacity: 0.6 }, { opacity: 1 }],
-        { duration: 180 },
-      )
+    if (animate)
+      bars().forEach((bar, i) => {
+        const { style } = bar
+        const next = { left: style.left, width: style.width }
+        if (
+          before[i] &&
+          (before[i].left !== next.left || before[i].width !== next.width)
+        )
+          bar.animate([before[i], next], {
+            duration: 420,
+            easing: 'cubic-bezier(.2,.7,.25,1)',
+          })
+      })
   }
+for (const button of document.querySelectorAll('.forecast')) {
+  button.onclick = () => {
+    const tab = $(button.dataset.scenario)
+    tab.click()
+    tab.focus({ preventScroll: true })
+    $('calendario').scrollIntoView({
+      behavior: motion.matches ? 'smooth' : 'instant',
+    })
+  }
+}
 $('goEdit').onclick = () => {
   if (compare) $('realista').click()
   scale.value = '1'

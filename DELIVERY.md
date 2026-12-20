@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 3.4
+
+The cover opens on the latest public photo, with a manual carousel, the album timeline and an interactive seven-stage architectural sketch. The sketch is illustrative and independent of confirmed progress. The two delivery forecasts open their respective calendar scenarios. News and the per-browser visit summary are available from the diary. Motion respects the device setting.
+
+Deploy the static site together with its updated service worker. No changes to Supabase are required. To roll back, redeploy 0445b78.
+
 ## Version 3.3
 
 The admin panel separates schedule editing, photography, diary and history. Edits and restores persist locally. Publication requires a reviewed snapshot and an explicit confirmation. The server still enforces the base revision. A single transaction now stores a diary entry and its new photograph. Previewing a pending photo does not expose it to visitors. Email notifications carry only a review link. The three pending slots and three published slots per day remain separate.

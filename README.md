@@ -3,9 +3,17 @@
 Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adrio III. El cambio de escenario es local. Las fechas son estimaciones mensuales. Una fase completada representa un hito confirmado por el administrador. El recuento de fases no mide el porcentaje de obra ejecutada.
 
 
-## Portal para residentes · actualización de noviembre de 2026
+## Portal para residentes
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
+
+### Versión 3.4
+
+La portada abre con la foto más reciente. Desliza, pulsa las flechas o usa ← y → con el foco en el visor. Toca la imagen para ampliarla o su fecha para ir a ese día del álbum. «Evolución» abre la secuencia del álbum cuando hay dos fotos o más.
+
+«Explorar fases» muestra un esquema orientativo con siete etapas. Si todavía no hay fotos, se abre directamente. Pulsa el dibujo o el nombre de una fase para consultar su ficha. El dibujo ilustra la construcción y es independiente de los hitos confirmados. Cada previsión abre su escenario en el calendario. La interfaz respeta la preferencia del dispositivo de reducir el movimiento.
+
+Esta versión solo actualiza la web. No hay que ejecutar SQL adicional.
 
 ### Versión 3.3
 
@@ -20,7 +28,7 @@ El portal distingue el calendario inicial, una copia de la última publicación,
 
 ### Versión 3.2
 
-**Últimas novedades** reúne en la portada las tres publicaciones más recientes. «Ver más» muestra hasta 50. Al pulsar una novedad se abre su día en el álbum, su entrada en el diario o el calendario. La fecha de la visita se guarda solo en este navegador tras una carga correcta. El recuento empieza a partir de la segunda visita. Las fotos anteriores a 006 sin fecha de publicación siguen en el álbum y no generan avisos ficticios. Los siete indicadores de hitos abren las fichas de las fases.
+**Diario de obra → Novedades** reúne las últimas 50 publicaciones y el resumen de cambios desde la visita anterior. Al pulsar una novedad se abre su día en el álbum, su entrada en el diario o el calendario. La fecha de la visita se guarda solo en este navegador tras una carga correcta. El recuento empieza a partir de la segunda visita. Las fotos anteriores a 006 sin fecha de publicación siguen en el álbum y no generan avisos ficticios. Los siete indicadores de hitos abren las fichas de las fases.
 
 **Visor del álbum.** Abre una foto y desliza a los lados, usa las flechas o amplía con dos dedos. Puedes compartir el día, el mes o una foto concreta. Un enlace individual comprueba la versión de la foto para evitar abrir una sustitución. «Comparar fotos» permite elegir dos tomas, mover la línea divisoria y alternar entre la imagen completa y «Llenar pantalla». «Ver evolución» recorre el álbum de antiguo a reciente. Elige el intervalo, la velocidad de 0,5× a 4× y pulsa Reproducir. Cambiar de pestaña pausa el pase. Ambos modos aparecen con dos fotos publicadas o más.
 
@@ -114,7 +122,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. En la V3.3, la referencia anterior es `a554c4f`. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V3.4, vuelve a desplegar la interfaz de la V3.3 (`0445b78`) sin modificar la base de datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

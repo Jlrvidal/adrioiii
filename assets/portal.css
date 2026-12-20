@@ -1,0 +1,459 @@
+/* Portada y accesos al calendario */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  text-decoration: none;
+  font: 600 23px var(--display);
+  letter-spacing: -0.05em;
+}
+.brand svg {
+  color: var(--accent);
+}
+.coverVisible .brand span {
+  opacity: 0;
+}
+.navlinks a {
+  position: relative;
+  font-weight: 550;
+}
+.navlinks a:hover {
+  text-decoration: none;
+  color: var(--accent);
+}
+.cover {
+  --inset: clamp(28px, 4.2vw, 64px);
+  margin-top: 18px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fffef4;
+  background: radial-gradient(
+    ellipse at 74% 44%,
+    #295e52,
+    #103932 54%,
+    #092a26
+  );
+  display: flex;
+  align-items: center;
+  min-height: clamp(364px, 35vw, 470px);
+}
+.cover button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+.cover :focus-visible {
+  outline-color: #faffb8;
+  outline-offset: 3px;
+}
+#coverLink:focus-visible {
+  outline-offset: -5px;
+}
+.covertext {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  padding: 56px 0 56px var(--inset);
+  max-width: 50%;
+}
+.cover .kicker,
+#coverLabel {
+  font:
+    600 11px/1.45 system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e4efbc;
+}
+.cover .kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cover .kicker::before {
+  content: '';
+  height: 1px;
+  width: 36px;
+  background: currentColor;
+}
+.cover h1 {
+  font: 400 clamp(74px, 8.5vw, 120px) / 1 var(--display);
+  letter-spacing: -0.075em;
+  margin: 12px 0;
+}
+.cover h1 i {
+  color: #ebf3ba;
+  letter-spacing: -0.085em;
+}
+.coverstatus {
+  display: grid;
+  gap: 4px;
+}
+.cover #stamp,
+.cover #status {
+  color: #f4f6ed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cover #status {
+  color: #ffdc9b;
+}
+.coverActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 30px;
+  flex-wrap: wrap;
+}
+.coverActions a,
+.coverActions button,
+#switchCover,
+.cover figcaption > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-decoration: none;
+  border: 1px solid #fff7;
+  border-radius: 99px;
+  background: #08232199;
+  backdrop-filter: blur(10px);
+  min-height: 44px;
+  padding: 0 19px;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.coverActions a {
+  background: #f6f7e7;
+  color: #123631;
+}
+.coverActions a span {
+  font-size: 18px;
+  font-weight: 400;
+}
+.coverActions a:hover {
+  background: #ecf6b9;
+}
+.coverActions button:hover,
+#switchCover:hover,
+.cover figcaption > button:hover {
+  background: #285c4b;
+  border-color: #fff;
+}
+#coverFig,
+#coverLink,
+#coverLink img,
+#coverLink::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+#coverLink {
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+#building {
+  position: absolute;
+  top: 1%;
+  right: 2%;
+  height: 85%;
+  width: 55%;
+  mask-image: radial-gradient(ellipse closest-side, #000 76%, transparent 135%);
+  stroke-linejoin: round;
+}
+#coverLink img {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+.withPhoto #coverLink {
+  cursor: zoom-in;
+}
+.withPhoto #coverLink::after {
+  content: '';
+  background:
+    linear-gradient(
+      90deg,
+      rgba(4, 27, 24, 0.92),
+      rgba(4, 27, 24, 0.69) 36%,
+      rgba(4, 27, 24, 0.03) 78%
+    ),
+    linear-gradient(transparent 62%, rgba(4, 24, 21, 0.82));
+}
+#switchCover {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  min-height: 40px;
+  font-size: 12px;
+  padding: 0 15px;
+}
+.cover figcaption {
+  position: absolute;
+  bottom: 22px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cover figcaption > button {
+  height: 44px;
+  width: 44px;
+  padding: 0;
+  font: 400 21px system-ui;
+}
+.coverInfo {
+  display: grid;
+  justify-items: end;
+  margin-right: 12px;
+}
+#coverLabel {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+#coverCaption {
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: inherit;
+}
+#coverCaption::after {
+  content: ' ↗';
+  color: #e4efbc;
+}
+#coverCaption:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.forecast {
+  display: block;
+  width: 100%;
+  position: relative;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.forecast .eyelabel::after {
+  content: '↘';
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--accent);
+  font-size: 16px;
+}
+.forecast:hover strong {
+  color: var(--accent);
+}
+#calendario {
+  margin-top: 8px;
+}
+#moreNews {
+  color: var(--accent);
+  font-size: 13px;
+  min-height: 40px;
+}
+#diario .sectionTitle h2 {
+  margin-right: auto;
+}
+@media (min-width: 721px) {
+  .navlinks a::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .navlinks a:is([aria-current], :hover)::after {
+    transform: scaleX(1);
+  }
+  .outlook article {
+    margin-block: 26px;
+  }
+}
+@media (max-width: 940px) {
+  .navlinks {
+    gap: 14px;
+  }
+  .coverActions a,
+  .coverActions button {
+    padding-inline: 13px;
+  }
+}
+@media (max-width: 720px) {
+  .cover {
+    --inset: 20px;
+    align-items: end;
+    min-height: clamp(408px, 100vw, 490px);
+    margin-top: 10px;
+  }
+  .covertext {
+    max-width: 100%;
+    width: 100%;
+    padding: clamp(185px, 48vw, 248px) var(--inset) 86px;
+  }
+  .cover h1 {
+    font-size: clamp(56px, 15vw, 80px);
+    margin: 7px 0;
+  }
+  .cover .kicker {
+    font-size: 10px;
+  }
+  .cover #stamp,
+  .cover #status {
+    font-size: 12px;
+  }
+  .coverActions {
+    margin-top: 18px;
+    gap: 8px;
+  }
+  .coverActions a,
+  .coverActions button {
+    font-size: 12px;
+  }
+  .cover figcaption {
+    bottom: 13px;
+    left: var(--inset);
+    right: var(--inset);
+    padding-top: 12px;
+    border-top: 1px solid #ffffff47;
+  }
+  .coverInfo {
+    justify-items: start;
+    margin-right: auto;
+  }
+  #coverLabel {
+    font-size: 9px;
+  }
+  #coverCaption {
+    font-size: 13px;
+  }
+  #switchCover {
+    top: 14px;
+    right: 14px;
+  }
+  #building {
+    width: 100%;
+    height: clamp(174px, 45vw, 232px);
+    top: 0;
+    right: 0;
+  }
+  #coverFig:has(#switchCover:not([hidden])):not(.withPhoto) #building {
+    top: 32px;
+    right: 5%;
+    height: clamp(146px, 38vw, 204px);
+  }
+  .withPhoto #coverLink::after {
+    background: linear-gradient(
+      transparent 10%,
+      #06272166 28%,
+      #041f1bcc 48%,
+      #041e1afa 100%
+    );
+  }
+  .forecast .eyelabel {
+    gap: 5px;
+  }
+  .forecast .eyelabel::after {
+    margin: 0;
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+}
+@media (max-width: 365px) {
+  .cover {
+    --inset: 14px;
+  }
+  .coverActions a,
+  .coverActions button {
+    padding-inline: 11px;
+    gap: 6px;
+  }
+  .brand span {
+    display: none;
+  }
+  .forecast .eyelabel {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .forecast .eyelabel::after {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand span,
+  .navlinks a::after,
+  .coverActions a,
+  .cover button,
+  .forecast strong,
+  .tabs button {
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      transform 0.28s,
+      opacity 0.2s;
+  }
+  #building {
+    transition: transform 0.45s ease-out;
+  }
+  .covertext {
+    animation: rise 0.65s cubic-bezier(0.15, 0.74, 0.3, 1);
+  }
+  .forecast .eyelabel::after,
+  .coverActions a span {
+    transition: transform 0.25s;
+  }
+  .forecast:hover .eyelabel::after {
+    transform: translate(3px, 3px);
+  }
+  .coverActions a:hover span {
+    transform: translateY(3px);
+  }
+  .cover figcaption > button:active {
+    transform: scale(0.91);
+  }
+  #newsDialog[open],
+  #phaseDialog[open] {
+    animation: openDetail 0.24s ease-out;
+  }
+  @keyframes openDetail {
+    from {
+      transform: translateY(12px) scale(0.98);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(12px);
+      opacity: 0.28;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #coverPhoto {
+    transition: scale 0.7s ease-out;
+  }
+  #coverLink:hover #coverPhoto {
+    scale: 1.025;
+  }
+}

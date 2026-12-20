@@ -427,12 +427,6 @@ header {
   min-height: 62px;
   gap: 8px;
 }
-.brand {
-  font: 600 26px var(--display);
-  letter-spacing: -1px;
-  text-decoration: none;
-  color: var(--ink);
-}
 .brand em {
   font-weight: 400;
 }
@@ -453,78 +447,12 @@ nav button {
   padding: 6px 9px;
   font-size: 12px;
 }
-.cover {
-  margin-top: 22px;
-  background: #193c32;
-  color: #f5f3df;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  position: relative;
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.covertext {
-  padding: clamp(22px, 3.2vw, 44px);
-}
 .kicker {
   font:
     650 11px/1.35 system-ui,
     sans-serif;
   letter-spacing: 0.11em;
   text-transform: uppercase;
-}
-.cover .kicker {
-  color: #c6d9bd;
-}
-.cover h1 {
-  font: normal clamp(44px, 4.3vw, 64px) / 1 var(--display);
-  letter-spacing: -0.045em;
-  margin: 9px 0;
-}
-.cover h1 i {
-  font-weight: 400;
-  color: #d4e4bc;
-}
-.coverstatus {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-.cover #status {
-  font-size: 11px;
-  color: #edf5dc;
-  border: 1px solid #66816c;
-  padding: 3px 8px;
-  border-radius: 20px;
-}
-.cover #stamp {
-  font-size: 11px;
-  color: #ccdbcf;
-}
-.cover figure {
-  margin: 0;
-  position: relative;
-  display: grid;
-  place-content: center;
-  background: #1b3d34;
-  overflow: hidden;
-  border-left: 1px solid #567363;
-}
-.cover img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-height: 246px;
-}
-.cover figcaption {
-  position: absolute;
-  bottom: 6px;
-  right: 14px;
-  color: #cddece;
-  font: 10px system-ui;
-  letter-spacing: 0.07em;
 }
 .outlook {
   display: grid;
@@ -840,21 +768,6 @@ footer {
   .navlinks {
     display: none;
   }
-  .covertext {
-    padding: 18px;
-  }
-  .cover {
-    margin-top: 12px;
-  }
-  .coverstatus {
-    margin-top: 8px;
-  }
-  .cover figure {
-    align-content: center;
-  }
-  .cover figcaption {
-    font-size: 8px;
-  }
   .outlook article {
     padding: 0 10px;
   }
@@ -881,47 +794,6 @@ footer {
   }
   .top {
     min-height: 53px;
-  }
-  .brand {
-    font-size: 22px;
-  }
-  .cover {
-    display: block;
-  }
-  .covertext {
-    position: relative;
-    z-index: 1;
-    width: 76%;
-    padding: 16px 13px;
-  }
-  .cover h1 {
-    font-size: 41px;
-  }
-  .cover p {
-    font-size: 12px;
-  }
-  .cover .kicker {
-    font-size: 9px;
-  }
-  .cover figure {
-    position: absolute;
-    right: -30px;
-    top: 6px;
-    width: 45%;
-    height: 125px;
-    border: 0;
-    background: transparent;
-    opacity: 0.75;
-  }
-  .cover figcaption {
-    display: none;
-  }
-  .coverstatus {
-    width: 130%;
-    gap: 4px;
-  }
-  .cover #stamp {
-    font-size: 10px;
   }
   .outlook {
     grid-template-columns: 1fr 1fr;
@@ -986,39 +858,11 @@ footer {
 .entry img {
   border-radius: var(--radius);
 }
-.coverstatus #stamp {
-  font-variant-numeric: tabular-nums;
-}
 .months .qStart {
   border-left: 1px solid var(--muted);
   font-weight: 700;
 }
-.cover figure {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.cover img {
-  max-width: 530px;
-  object-fit: contain;
-}
-.coverstatus #stamp {
-  color: #dde6d8;
-}
-.coverstatus:has(#status:empty) {
-  display: none;
-}
 @media (max-width: 600px) {
-  .cover figure {
-    right: -2%;
-    width: 37%;
-    top: 18px;
-    height: 100px;
-    opacity: 0.88;
-  }
-  .covertext {
-    width: 75%;
-  }
   .top {
     flex-wrap: nowrap;
   }
@@ -1032,9 +876,6 @@ footer {
   .top nav button {
     font-size: 11px;
     padding: 5px 7px;
-  }
-  .covertext .kicker {
-    letter-spacing: 0.075em;
   }
   .outlook article small {
     display: block;
@@ -1082,64 +923,6 @@ footer {
   font-size: 12px;
   color: var(--muted);
   margin: 6px 0;
-}
-.cover {
-  border-radius: 0;
-  background: var(--paper);
-  color: var(--ink);
-  border-block: 1px solid var(--ink);
-}
-.covertext {
-  align-self: center;
-}
-.cover .kicker {
-  font:
-    italic 1rem Georgia,
-    serif;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted);
-}
-.cover h1 {
-  font-size: clamp(3.2rem, 7vw, 6.5rem);
-  letter-spacing: -0.065em;
-}
-.cover h1 i {
-  color: var(--accent);
-}
-.coverstatus #stamp {
-  color: var(--muted);
-}
-.cover #status {
-  color: var(--accent);
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-}
-.cover figure {
-  border: 0;
-}
-#coverLink {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-}
-.cover figure.withPhoto img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  object-fit: cover;
-}
-.cover figure.withPhoto figcaption {
-  display: block;
-  background: #19251ef0;
-  color: white;
-  padding: 4px 9px;
-  pointer-events: none;
 }
 #album {
   scroll-margin-top: 1rem;
@@ -1228,44 +1011,11 @@ footer {
   }
 }
 @media (max-width: 600px) {
-  .cover {
-    display: grid;
-    grid-template-columns: 1fr;
-    min-height: 0;
-  }
-  .covertext {
-    width: 100%;
-    padding: 18px;
-  }
-  .cover figure {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    height: 105px;
-    opacity: 1;
-  }
-  .cover figure.withPhoto {
-    height: 165px;
-  }
-  .cover figure:not(.withPhoto) img {
-    height: 95px;
-  }
-  .cover figure:not(.withPhoto) figcaption {
-    display: none;
-  }
   #albumDate {
     max-width: calc(100vw - 135px);
   }
 }
 
-@media (max-width: 600px) {
-  .coverstatus {
-    width: 100%;
-  }
-  .cover figure:not(.withPhoto) {
-    background: #1b3d34;
-  }
-}
 
 #pendingPhotos {
   display: grid;
@@ -2006,13 +1756,6 @@ header {
   top: 0;
   z-index: 20;
 }
-.brand {
-  transition: opacity 0.2s;
-}
-.coverVisible .brand {
-  opacity: 0;
-  pointer-events: none;
-}
 main section[id] {
   scroll-margin-top: 76px;
 }
@@ -2028,11 +1771,6 @@ main section[id] {
 }
 .diaryFilter[hidden] {
   display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .brand {
-    transition: none;
-  }
 }
 
 /* Foto que llega desde el enlace del correo */
