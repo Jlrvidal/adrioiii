@@ -1,8 +1,24 @@
 import { day, descriptions } from './phases.js'
-import { building } from './building.js?v=3.4.0'
+import { building } from './building.js?v=3.4.1'
 
 const $ = (id) => document.getElementById(id)
-export function cover(source, archive, key, chooseDay) {
+// Los intervalos son [inicio, fin). En los solapes manda la fase activa más avanzada.
+export function plannedPhase(state, now) {
+  const plan = state.plans.pesimista
+  const active = plan.findLastIndex((p) => p.s <= now && now < p.s + p.d)
+  if (active >= 0) return { index: active, label: 'Hoy · Previsión realista' }
+  const last = plan.findLastIndex((p) => p.s <= now)
+  if (last < 0) return { index: 0, label: 'Próxima fase · Realista' }
+  return {
+    index: last,
+    label:
+      last === plan.length - 1
+        ? 'Fin del plan realista'
+        : 'Entre fases · Realista',
+  }
+}
+
+export function cover(source, archive, key, chooseDay, openPhase) {
   const fig = $('coverFig'),
     link = $('coverLink'),
     toggle = $('switchCover'),
@@ -10,7 +26,8 @@ export function cover(source, archive, key, chooseDay) {
   const illustrate = building(sketch)
   let photos = [],
     index = 0,
-    phase = descriptions.length - 1,
+    forecast,
+    phase,
     request = 0,
     current = null,
     drawing = true
@@ -22,9 +39,12 @@ export function cover(source, archive, key, chooseDay) {
       (drawing ? 'Ver fase' : 'Ver día en el álbum') + ' · ' + text,
     )
     link.setAttribute('aria-label', action + ' · ' + text)
+    const exploring = drawing && phase !== forecast.index
+    $('coverToday').hidden = !exploring
+    $('coverLabel').hidden = exploring
     toggle.querySelector('span').textContent = drawing
-      ? 'Volver a fotos'
-      : 'Explorar fases'
+      ? 'Ver fotos'
+      : 'Ver edificio'
     fig.classList.toggle('withPhoto', !drawing)
     sketch.style.display = drawing ? '' : 'none'
     $('coverPhoto').hidden = drawing
@@ -40,9 +60,7 @@ export function cover(source, archive, key, chooseDay) {
     drawing = true
     current = null
     caption(
-      failed
-        ? 'Foto no disponible · Esquema orientativo'
-        : 'Esquema orientativo',
+      failed ? 'Foto no disponible' : forecast.label,
       phase + 1 + ' / 7 · ' + descriptions[phase][1],
       'Ver fase',
     )
@@ -80,7 +98,10 @@ export function cover(source, archive, key, chooseDay) {
         )
       }
     } catch {
-      if (seq === request) showDrawing(true, true)
+      if (seq === request) {
+        phase = forecast.index
+        showDrawing(true, true)
+      }
     }
   }
   function describePhoto(row) {
@@ -103,15 +124,23 @@ export function cover(source, archive, key, chooseDay) {
   }
   $('coverPrev').onclick = () => step(-1)
   $('coverNext').onclick = () => step(1)
-  toggle.onclick = () => (drawing ? showPhoto() : showDrawing(true))
+  function backToToday() {
+    phase = forecast.index
+    showDrawing(true)
+  }
+  $('coverToday').onclick = () => {
+    backToToday()
+    $('coverCaption').focus({ preventScroll: true })
+  }
+  toggle.onclick = () => (drawing ? showPhoto() : backToToday())
   $('coverFilm').onclick = () => $('openTimeline').click()
   $('coverCaption').onclick = () => {
     if (current) chooseDay(current.taken, true)
-    else $('countBar').children[phase]?.click()
+    else openPhase(phase)
   }
   link.onclick = () => {
     if (current) archive.open('single', current)
-    else $('countBar').children[phase]?.click()
+    else openPhase(phase)
   }
   fig.onkeydown = (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -144,8 +173,15 @@ export function cover(source, archive, key, chooseDay) {
     },
     { passive: false },
   )
-  showDrawing(true)
-  return (rows) => {
+  function updatePlan(state, now) {
+    const next = plannedPhase(state, now)
+    if (next.index === forecast?.index && next.label === forecast.label) return
+    const initial = !forecast
+    forecast = next
+    phase = next.index
+    if (drawing) showDrawing(initial)
+  }
+  function updatePhotos(rows) {
     const latest = photos[0] && key(photos[0]),
       selected = photos[index] && key(photos[index])
     photos = [...rows].sort(
@@ -154,14 +190,16 @@ export function cover(source, archive, key, chooseDay) {
     if (!photos.length) {
       index = 0
       $('coverPhoto').removeAttribute('src')
-      showDrawing()
+      if (!drawing || fig.hasAttribute('aria-busy')) backToToday()
+      toggle.hidden = $('coverFilm').hidden = true
       return
     }
     const previous = photos.findIndex((r) => key(r) === selected)
     index = previous < 0 || latest !== key(photos[0]) ? 0 : previous
     // Mantener el esquema o la foto elegidos al refrescar permisos y etiquetas.
-    if (drawing && latest && !fig.hasAttribute('aria-busy'))
-      return showDrawing()
+    toggle.hidden = false
+    $('coverFilm').hidden = photos.length < 2
+    if (drawing && !fig.hasAttribute('aria-busy')) return
     if (current && key(current) === key(photos[index])) {
       request++
       return describePhoto(photos[index])
@@ -169,4 +207,5 @@ export function cover(source, archive, key, chooseDay) {
     if (current && !photos.some((r) => key(r) === key(current))) showDrawing()
     showPhoto()
   }
+  return { updatePhotos, updatePlan }
 }

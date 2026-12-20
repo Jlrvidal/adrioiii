@@ -9,13 +9,13 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.4.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=3.4.0" />
+    <link rel="stylesheet" href="./style.css?v=3.4.1" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.4.1" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=3.4.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=3.4.0" />
-    <script defer src="./config.js?v=3.4.0"></script>
-    <script type="module" src="./src/app.js?v=3.4.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=3.4.1" />
+    <link rel="stylesheet" href="./assets/portal.css?v=3.4.1" />
+    <script defer src="./config.js?v=3.4.1"></script>
+    <script type="module" src="./src/app.js?v=3.4.1"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -116,11 +116,12 @@
               <path
                 d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"
               /></svg
-            ><span>Explorar fases</span>
+            ><span>Ver fotos</span>
           </button>
           <figcaption>
             <div class="coverInfo" aria-live="polite" aria-atomic="true">
-              <small id="coverLabel">Esquema orientativo</small>
+              <small id="coverLabel"></small>
+              <button id="coverToday" hidden>↩ Volver a hoy</button>
               <button id="coverCaption"></button>
             </div>
             <button id="coverPrev" aria-label="Anterior">←</button>

@@ -12,6 +12,7 @@ import {
   monthISO,
   phases,
 } from '../src/schedule.js'
+import { plannedPhase } from '../src/cover.js'
 import { comparison } from '../src/chart.js'
 import { settings } from '../src/backend.js'
 test('Original estimates and explicit dependency overlaps survive moves, advances and resizes', () => {
@@ -120,4 +121,31 @@ test('Comparar mide la diferencia entre fines, aunque el optimista acabe más ta
   assert.equal(comparison(state, 0).difference, 'Mismo fin')
   phase.s += 1
   assert.equal(comparison(state, 0).difference, '1 mes después')
+})
+
+test('El edificio sigue la previsión realista al cambiar de mes en Madrid y prioriza la última fase activa', () => {
+  const state = defaults()
+  const at = (iso) => plannedPhase(state, today(new Date(iso))).index
+  assert.equal(at('2027-02-28T22:59:59Z'), 0)
+  assert.equal(at('2027-02-28T23:00:00Z'), 1)
+  assert.equal(at('2027-06-30T21:59:59Z'), 1)
+  assert.equal(at('2027-06-30T22:00:00Z'), 2)
+  for (const [i, p] of state.plans.pesimista.entries())
+    assert.equal(plannedPhase(state, p.s).index, i)
+})
+test('El edificio distingue el inicio pendiente, las pausas y el fin del calendario', () => {
+  const state = edit(defaults(), 'pesimista', 1, 6, 5)
+  assert.deepEqual(plannedPhase(state, -1), {
+    index: 0,
+    label: 'Próxima fase · Realista',
+  })
+  assert.deepEqual(plannedPhase(state, 4), {
+    index: 0,
+    label: 'Entre fases · Realista',
+  })
+  assert.equal(plannedPhase(state, 6).index, 1)
+  assert.deepEqual(plannedPhase(state, delivery(state.plans.pesimista)), {
+    index: 6,
+    label: 'Fin del plan realista',
+  })
 })
