@@ -9,17 +9,18 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.3.0" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.3.0" />
+    <link rel="stylesheet" href="./style.css?v=4.4.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.4.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.3.0" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.3.0" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.3.0" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.3.0" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.3.0" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.3.0" />
-    <script defer src="./config.js?v=4.3.0"></script>
-    <script type="module" src="./src/app.js?v=4.3.0"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.4.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.4.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.4.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.4.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.4.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.4.0" />
+    <link rel="stylesheet" href="./assets/home.css?v=4.4.0" />
+    <script defer src="./config.js?v=4.4.0"></script>
+    <script type="module" src="./src/app.js?v=4.4.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -500,6 +501,63 @@
             ><small>Plan realista</small>
           </div>
         </article>
+      </section>
+      <section id="myHome" aria-labelledby="homeTitle" hidden>
+        <div class="homeHeader">
+          <svg
+            width="48"
+            height="48"
+            viewBox="0 0 48 48"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path
+              d="M5 42V16L24 5l19 11v26H5Zm0-17h38M14 25v17m12-17v17m9-17v8h8M24 5v20"
+            />
+            <path d="M15 26h10v15H15z" fill="currentColor" stroke="none" />
+          </svg>
+          <div>
+            <h2 id="homeTitle">Mi vivienda</h2>
+            <p id="homeHint"></p>
+          </div>
+          <div class="homeActions">
+            <button id="homeEdit" class="primary">Configurar</button
+            ><button id="homeLock" hidden>Bloquear</button
+            ><button id="homeForget" hidden>Borrar ficha</button>
+          </div>
+        </div>
+        <div id="homeBody" hidden>
+          <div class="homeGrid">
+            <div>
+              <small id="homePhaseLabel"></small
+              ><strong id="homePhase"></strong>
+            </div>
+            <div>
+              <small>Entrega estimada · Realista</small
+              ><strong id="homeDelivery"></strong
+              ><small id="homeChange"></small>
+            </div>
+            <div>
+              <small>Fotos del portal</small><strong id="homeCount"></strong
+              ><small id="homeFresh"></small>
+            </div>
+          </div>
+          <div class="homeActions">
+            <button id="homeLocate" class="primary">Localizar en 3D</button
+            ><button id="homePhotos">Ver fotos</button
+            ><button id="homeMovie">Evolución</button
+            ><button id="homeGarage">Garaje</button
+            ><button id="homeLocker">Trastero</button>
+          </div>
+          <details id="homeDetails">
+            <summary>Ficha y comentarios del portal</summary>
+            <p id="homeInfo"></p>
+            <div id="homeFeed"></div>
+          </details>
+        </div>
+        <small id="homeStatus" role="status"></small>
       </section>
       <section id="calendario" class="planning">
         <div class="sectionTitle" id="calendarTop">
@@ -1194,6 +1252,93 @@
           </div>
         </div>
       </div>
+    </dialog>
+    <dialog id="homeDialog" aria-labelledby="homeDialogTitle" closedby="any">
+      <div class="dialogHead">
+        <h2 id="homeDialogTitle">Mi vivienda</h2>
+        <form method="dialog">
+          <button class="dismiss" aria-label="Cerrar" title="Cerrar">×</button>
+        </form>
+      </div>
+      <div id="homeFields">
+        <p>Elige tu portal y planta. Puedes dejar el resto en blanco.</p>
+        <div class="homeFields">
+          <label
+            >Portal<select id="homePortal" autocomplete="off"></select
+          ></label>
+          <label
+            >Planta<select id="homeLevel" autocomplete="off"></select
+          ></label>
+          <label
+            >Puerta<select id="homeDoor" autocomplete="off"></select
+          ></label>
+          <label
+            >Dormitorios<select id="homeRooms" autocomplete="off"></select
+          ></label>
+          <label class="homeWide"
+            >Superficie útil (m²)<input
+              id="homeArea"
+              autocomplete="off"
+              inputmode="decimal"
+              maxlength="6"
+              placeholder="Opcional"
+          /></label>
+        </div>
+        <small id="homeMatch" role="status"></small>
+        <details id="homeExtras">
+          <summary>Garaje y trastero</summary>
+          <div class="homeFields">
+            <label
+              >Garaje<select id="homeParking" autocomplete="off"></select
+            ></label>
+            <label
+              >N.º de plaza<input
+                id="homeSpace"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="3"
+            /></label>
+            <label
+              >Trastero<select id="homeStorage" autocomplete="off"></select
+            ></label>
+            <label
+              >N.º de trastero<input
+                id="homeBox"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="3"
+            /></label>
+          </div>
+        </details>
+        <label class="homeRemember"
+          ><input type="checkbox" autocomplete="off" id="homeSave" />Guardar la
+          ficha cifrada en este dispositivo</label
+        >
+        <small id="homePrivacy"></small>
+      </div>
+      <div id="homeSecret" hidden>
+        <p id="homeAdvice"></p>
+        <label
+          >Frase de paso<input
+            id="homePassword"
+            type="password"
+            maxlength="256"
+            autocomplete="off"
+            spellcheck="false"
+        /></label>
+        <label id="homeRepeat"
+          >Repite la frase<input
+            id="homeConfirm"
+            type="password"
+            maxlength="256"
+            autocomplete="off"
+            spellcheck="false"
+        /></label>
+      </div>
+      <p role="alert" id="homeError"></p>
+      <button class="primary" id="homeApply">Ver mi vivienda</button>
     </dialog>
     <dialog id="finder" aria-labelledby="finderTitle">
       <div class="dialogHead">

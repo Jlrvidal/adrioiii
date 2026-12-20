@@ -7,6 +7,18 @@ Calendario público de las cuatro plantas de viviendas y los dos sótanos de Adr
 
 El portal distingue el calendario inicial, una copia de la última publicación, los borradores de administración y los datos recién leídos. El calendario abre en el escenario realista y permite consultar el optimista o comparar ambos. La previsión mide tiempo y los hitos cuentan confirmaciones. El modelo conserva la precisión mensual del calendario de origen. Las observaciones del diario tienen precisión diaria.
 
+### Versión 4.4
+
+En portada, abre **Mi vivienda → Configurar**. El portal y la planta bastan para empezar. Puedes añadir puerta, dormitorios, superficie útil, garaje y trastero. La ficha muestra la fase y entrega estimadas del plan realista del edificio. Si cambia la entrega respecto a la publicación disponible al abrir la página, muestra también la anterior. Las fotos nuevas se cuentan por fecha de publicación desde la visita anterior registrada en el navegador. Los comentarios se seleccionan por menciones al portal, notas de fotos y entradas relacionadas del diario. Con dos fotos de la zona se activa **Evolución**.
+
+**Localizar en 3D** destaca en ámbar la posición aproximada de cuatro viviendas documentadas. En el portal 1 se identifican el bajo B y el 2.º C. En el portal 2 se identifican el bajo A y el ático B. Para otras puertas se indican únicamente la planta y el núcleo de acceso. Los botones de garaje y trastero abren el sótano elegido. La numeración introducida es una referencia personal. El −1 sigue siendo orientativo y las fotos de ambos sótanos siguen agrupadas. Los PDF y las distribuciones interiores permanecen fuera del sitio.
+
+**Privacidad**. La ficha es temporal por defecto. Se descarta al cerrar la ficha, recargar, ocultar la pestaña o tras diez minutos de inactividad. Al activar **Guardar la ficha cifrada en este dispositivo**, se guarda una copia cifrada en el almacenamiento local de ese navegador. La copia queda bloqueada al salir de la vista de la pestaña o por inactividad. Usa una frase larga y exclusiva de al menos 14 caracteres. No hay recuperación ni sincronización. **Borrar ficha** funciona también con la ficha bloqueada. El borrado de datos del sitio puede eliminar la copia.
+
+No se envía la ficha a Supabase ni se incluye en enlaces, avisos, informes, exportaciones, copias o caché de la aplicación. Abrir fotos puede solicitar las imágenes públicas correspondientes. La selección manual de **Mi portal** en el explorador general de la V4.3 sigue siendo independiente. La ficha no escribe ese ajuste. En equipos compartidos usa el modo temporal y cierra la ficha antes de dejar el equipo. El cifrado protege la copia en reposo. Una sesión desbloqueada, extensiones con acceso al sitio o un dispositivo comprometido pueden exponer datos.
+
+**Activación**. Despliega la interfaz y caché 4.4.0. No hay pasos de Supabase.
+
 ### Versión 4.3
 
 Abre **Explorar edificio → Plantas**. La maqueta separa los dos sótanos, la planta baja, la primera, la segunda, el ático y la cubierta. Toca una planta o su etiqueta para retirar las superiores. Pulsa **Ver todas**, **Juntar plantas** o **Separar plantas** para volver al conjunto. Puedes girar, ampliar y desplazar la vista. Con el foco sobre la maqueta, las flechas verticales cambian de planta y las horizontales giran el edificio. El ajuste de movimiento reducido del dispositivo evita la animación.
@@ -227,7 +239,7 @@ La clave viaja en la cabecera de la petición, y pg_net guarda las peticiones pe
 
 ## Publicar y volver atrás
 
-1. Guarda el SHA servido antes del cambio. Para retirar la V4.3, vuelve a desplegar la interfaz de la V4.2.2 (`ea4cd04`). Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
+1. Guarda el SHA servido antes del cambio. Para retirar la V4.4, vuelve a desplegar la interfaz de la V4.3 (`8bacff9`). La versión anterior no lee las fichas cifradas y no las elimina. Puedes conservar 009 y sus datos. Ejecuta las pruebas y abre una pull request hacia `main`.
 2. Al fusionar, GitHub Actions ejecuta **Publicar web** y despliega solo los archivos de la web en Pages. El SQL se aplica por separado. Para retirar la V3.3, conserva 008 y restaura la interfaz de a554c4f solo para lectura. La 3.2 publica automáticamente y no tiene verificación TOTP. Con un factor registrado, recupera la administración volviendo a desplegar la interfaz compatible.
 3. Abre la URL pública en una ventana privada. Deben aparecer siete fases y una fecha de publicación. En **Network**, la lectura debe terminar en `/rest/v1/schedule` y devolver 200. Comprueba ambos escenarios y un enlace de WhatsApp en el móvil. Ensaya las operaciones de escritura en la copia de pruebas.
 4. Ante un fallo visual, prepara una PR con los archivos estáticos del último despliegue bueno y conserva la URL base corregida. **Para volver al prototipo d8b8b6f usa solo una vista pública de emergencia**. Su HTML anterior insertaba datos sin escapar y compartía la URL completa. Es preferible volver a la última revisión endurecida o corregir la rama actual. La migración mantiene el formato de lectura antiguo y bloquea sus escrituras. Mantén cerrados los permisos anteriores.

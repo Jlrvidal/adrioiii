@@ -1,0 +1,204 @@
+#myHome {
+  margin: 1.4rem 0 2.2rem;
+  padding: clamp(16px, 2.4vw, 32px);
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.homeHeader,
+.homeActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.homeHeader > svg {
+  color: var(--accent);
+}
+.homeHeader > div:first-of-type {
+  flex: 1 1 270px;
+}
+#homeTitle {
+  font: normal clamp(25px, 2.4vw, 34px) / 1.1 var(--display);
+  margin: 0;
+}
+#homeHint,
+#homeInfo,
+#homeDialog p {
+  color: var(--muted);
+  font-size: 0.91rem;
+  margin: 6px 0 0;
+}
+.homeActions {
+  gap: 8px;
+}
+#myHome button,
+#homeDialog button:not(.dismiss) {
+  min-height: 44px;
+}
+.homeGrid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  margin: 22px 0;
+  gap: 16px;
+}
+.homeGrid > div {
+  border-left: 2px solid var(--accent);
+  padding-left: 14px;
+}
+.homeGrid strong {
+  display: block;
+  font: normal clamp(21px, 2vw, 28px) / 1.2 var(--display);
+}
+#myHome small,
+#homeDialog small,
+#homeFeed time {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+#homeDialog small,
+#homeStatus:not(:empty) {
+  display: block;
+  margin-top: 8px;
+}
+#homeDialog details,
+#homeDetails {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+#myHome summary,
+#homeDialog summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+#homeFeed p {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 110px 1fr;
+  margin: 10px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#homeFeed {
+  margin-top: 14px;
+}
+#homeDialog {
+  width: min(540px, 94vw);
+}
+.homeFields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+#homeDialog label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+#homeDialog select,
+#homeDialog input:not([type='checkbox']) {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  font-size: 1rem;
+}
+#homeDialog .homeRemember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin: 6px 0;
+}
+#homeSave {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+#homeSecret label {
+  margin: 12px 0;
+}
+#homeDialog #homeError {
+  color: var(--marker);
+}
+#homeApply {
+  width: 100%;
+  margin-top: 16px;
+}
+.homeFootprint {
+  fill-opacity: 0.82;
+  pointer-events: none;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .homeFootprint {
+    animation: locateHome 1.1s ease-in-out 2;
+  }
+  @keyframes locateHome {
+    50% {
+      fill: #fff6a0;
+      stroke-width: 11;
+    }
+  }
+}
+@media (max-width: 650px) {
+  .homeHeader {
+    gap: 12px;
+  }
+  .homeHeader > div:first-of-type {
+    flex-basis: 70%;
+  }
+  .homeHeader > svg {
+    width: 36px;
+  }
+  .homeGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .homeGrid > div:first-child,
+  .homeWide {
+    grid-column: 1/-1;
+  }
+  #homeFeed p {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  #myHome button {
+    font-size: 0.88rem;
+    padding-inline: 12px;
+  }
+}
+@media print {
+  #myHome,
+  #homeDialog,
+  #buildingExplorer,
+  #viewer {
+    display: none !important;
+  }
+}
+
+#myHome .primary,
+#homeApply {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#myHome .primary:hover,
+#homeApply:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#homeDialog input:not([type='checkbox']) {
+  color: var(--ink);
+  background: var(--paper);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+#homeDialog input:disabled {
+  opacity: 0.55;
+}

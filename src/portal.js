@@ -1,3 +1,4 @@
+import { residence } from './home.js?v=4.4.0'
 import {
   defaults,
   scenarioNames,
@@ -12,21 +13,21 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=4.3.0'
-import { security } from './security.js?v=4.3.0'
-import { backup } from './backup.js?v=4.3.0'
+import { administration, panel } from './admin.js?v=4.4.0'
+import { security } from './security.js?v=4.4.0'
+import { backup } from './backup.js?v=4.4.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=4.3.0'
-import { renderChart, element } from './chart.js?v=4.3.0'
-import { diary } from './diary.js?v=4.3.0'
-import { album, comments } from './album.js?v=4.3.0'
-import { moderation } from './moderation.js?v=4.3.0'
-import { overview, phaseDetail } from './overview.js?v=4.3.0'
-import { alerts } from './alerts.js?v=4.3.0'
-import { buildingExplorer } from './explorer.js?v=4.3.0'
-import { portalTools } from './tools.js?v=4.3.0'
-import { news } from './news.js?v=4.3.0'
-import { planning } from './planning.js?v=4.3.0'
+import { ScheduleStore } from './sync.js?v=4.4.0'
+import { renderChart, element } from './chart.js?v=4.4.0'
+import { diary } from './diary.js?v=4.4.0'
+import { album, comments } from './album.js?v=4.4.0'
+import { moderation } from './moderation.js?v=4.4.0'
+import { overview, phaseDetail } from './overview.js?v=4.4.0'
+import { alerts } from './alerts.js?v=4.4.0'
+import { buildingExplorer } from './explorer.js?v=4.4.0'
+import { portalTools } from './tools.js?v=4.4.0'
+import { news } from './news.js?v=4.4.0'
+import { planning } from './planning.js?v=4.4.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news(alerts())
@@ -105,6 +106,7 @@ let visitorPreview = false,
   extraVersion = 0,
   extraLoading = false,
   lastExtra = -1,
+  refreshHome = () => {},
   refreshExplorer = () => {}
 let api,
   store,
@@ -269,7 +271,10 @@ function render() {
     book.sync(gallery, store)
   }
   gallery?.updateSchedule(now)
-  if (gallery) refreshExplorer()
+  if (gallery) {
+    refreshExplorer()
+    refreshHome()
+  }
   if (store?.stamp || store?.loadFailed || !api) revealModel()
   const updated = lastUpdate()
   $('stamp').textContent = updated
@@ -475,12 +480,21 @@ const publishedSchedule = () => store?.published ?? fallback
 gallery = album(api?.db, extrasChanged, publishedSchedule, (i) =>
   phaseDetail(i, publishedSchedule(), 'pesimista', book.rows, gallery),
 )
-refreshExplorer = buildingExplorer(
+const modelExplorer = buildingExplorer(
   gallery,
   publishedSchedule,
   () => store,
   book,
 )
+refreshExplorer = modelExplorer.refresh
+refreshHome = residence({
+  gallery,
+  book,
+  notes,
+  explorer: modelExplorer,
+  store: () => store,
+  schedule: publishedSchedule,
+})
 portalTools({
   gallery,
   book,

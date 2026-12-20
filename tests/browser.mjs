@@ -1421,6 +1421,145 @@ try {
     'true',
   )
   await page.evaluate(() => window.scrollTo(0, 0))
+
+  // Las preferencias privadas nunca modifican la selección pública ni se exportan.
+  const homeKey = 'adrio:home:v1:/'
+  const savedHome = () => page.evaluate((k) => localStorage.getItem(k), homeKey)
+  const homePhrase = 'BosqueAmplioNaranjaPrueba483'
+  const homeTraffic = []
+  let autoDownloads = 0
+  const inspectHome = (req) =>
+    homeTraffic.push(req.url() + ' ' + (req.postData() || ''))
+  const watchDownload = () => autoDownloads++
+  page.on('request', inspectHome)
+  page.on('download', watchDownload)
+  const homeUrl = page.url()
+  await page.click('#homeEdit')
+  await page.click('#homeApply')
+  assert.match(await page.textContent('#homeError'), /portal y planta/)
+  await page.selectOption('#homePortal', '2')
+  await page.selectOption('#homeLevel', '2')
+  await page.selectOption('#homeDoor', 'A')
+  await page.fill('#homeArea', '92,71')
+  assert.equal(await page.inputValue('#homeRooms'), '2')
+  await page.click('#homeExtras summary')
+  await page.selectOption('#homeParking', '2')
+  await page.fill('#homeSpace', '817')
+  await page.selectOption('#homeStorage', '1')
+  await page.fill('#homeBox', '653')
+  await page.click('#homeApply')
+  assert.equal(await savedHome(), null)
+  assert.equal(await page.textContent('#homeTitle'), 'Portal 2 · Bajo A')
+  assert.equal(await page.textContent('#homeCount'), '1 foto')
+  await page.click('#homeDetails summary')
+  assert.match(await page.textContent('#homeFeed'), /Prueba <patio>/)
+  assert.equal(await page.locator('#homeFeed patio').count(), 0)
+  await page.click('#homeLocate')
+  assert.equal(await stack.getAttribute('data-level'), '2')
+  assert.equal(await stack.locator('.homeFootprint').count(), 1)
+  await core(3).click()
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem('adrio:portal')),
+    null,
+  )
+  await studio.locator('.dismiss').click()
+  await stack.locator('.homeFootprint').waitFor({ state: 'detached' })
+  assert.equal(await stack.getAttribute('data-portal'), '0')
+  await page.click('#homePhotos')
+  assert.equal(await page.inputValue('#zoneSelect'), 'portal2')
+  assert.equal(await mapped.count(), 1)
+  await studio.locator('.dismiss').click()
+  for (const [button, level] of [
+    ['homeGarage', 'b2'],
+    ['homeLocker', 'b1'],
+  ]) {
+    await page.click('#' + button)
+    assert.equal(
+      await studio.locator('#explorerStage').getAttribute('data-floor'),
+      level,
+    )
+    await studio.locator('.dismiss').click()
+  }
+  await page.click('#homeEdit')
+  await page.selectOption('#homeLevel', '3')
+  assert.equal(await page.inputValue('#homeRooms'), '0')
+  await page.click('#homeApply')
+  await page.click('#homeLocate')
+  assert.equal(await stack.locator('.homeFootprint').count(), 0)
+  assert.equal(await stack.getAttribute('data-level'), '3')
+  const hideHome = () =>
+    page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+  await hideHome()
+  assert.equal(await studio.isVisible(), false)
+  assert.equal(await page.textContent('#homeTitle'), 'Mi vivienda')
+  assert.equal(await savedHome(), null)
+  await page.click('#homeEdit')
+  assert.equal(await page.inputValue('#homeDoor'), '')
+  await page.selectOption('#homePortal', '1')
+  await page.selectOption('#homeLevel', '4')
+  await page.selectOption('#homeDoor', 'C')
+  await page.fill('#homeArea', '92,71')
+  await page.check('#homeSave')
+  await page.fill('#homePassword', homePhrase)
+  await page.click('#homeApply')
+  assert.match(await page.textContent('#homeError'), /coincidir/)
+  await page.fill('#homeConfirm', homePhrase)
+  await page.click('#homeApply')
+  await page.locator('#homeDialog').waitFor({ state: 'hidden' })
+  const encrypted = await savedHome()
+  assert.ok(encrypted && !encrypted.includes(homePhrase))
+  assert.equal(await page.inputValue('#homePassword'), '')
+  assert.match(await page.textContent('#homeHint'), /92,71/)
+  await page.click('#homeLocate')
+  await hideHome()
+  await stack.locator('.homeFootprint').waitFor({ state: 'detached' })
+  assert.equal(await page.textContent('#homeTitle'), 'Mi vivienda')
+  assert.equal(await page.textContent('#homeInfo'), '')
+  assert.equal(await savedHome(), encrypted)
+  await page.click('#homeEdit')
+  await page.fill('#homePassword', 'Frase de prueba incorrecta')
+  await page.click('#homeApply')
+  await page.locator('#homeError:not(:empty)').waitFor()
+  assert.equal(await page.isVisible('#homeBody'), false)
+  assert.equal(await page.inputValue('#homePassword'), '')
+  await page.fill('#homePassword', homePhrase)
+  await page.click('#homeApply')
+  await page.locator('#homeBody').waitFor()
+  assert.equal(await page.textContent('#homeTitle'), 'Portal 1 · 2.º C')
+  await page.click('#homeLock')
+  page.once('dialog', (d) => d.accept())
+  await page.click('#homeForget')
+  assert.equal(await savedHome(), null)
+  assert.equal(page.url(), homeUrl)
+  assert.equal(autoDownloads, 0)
+  assert.ok(
+    !homeTraffic.some(
+      (t) =>
+        t.includes(homePhrase) ||
+        t.includes(encrypted) ||
+        /92,71|92%2C71|homeSpace|homeBox|homeDoor|adrio:home/.test(t),
+    ),
+  )
+  assert.ok(
+    !(await page.evaluate(
+      (phrase) =>
+        [localStorage, sessionStorage].some((storage) =>
+          JSON.stringify(storage).includes(phrase),
+        ),
+      homePhrase,
+    )),
+  )
+  page.off('request', inspectHome)
+  page.off('download', watchDownload)
+  await page.evaluate(() => window.scrollTo(0, 0))
   // Los informes se generan bajo demanda en el dispositivo y solo con datos públicos.
   assert.equal(
     await page.evaluate(() =>
@@ -2514,6 +2653,16 @@ try {
   await other.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await other.reload()
   await other.waitForFunction(() => !!navigator.serviceWorker.controller)
+  // Recarga sin conexión. El navegador solo mantiene la copia cifrada.
+  await other.click('#homeEdit')
+  await other.selectOption('#homePortal', '2')
+  await other.selectOption('#homeLevel', '5')
+  await other.selectOption('#homeDoor', 'B')
+  await other.check('#homeSave')
+  await other.fill('#homePassword', homePhrase)
+  await other.fill('#homeConfirm', homePhrase)
+  await other.click('#homeApply')
+  await other.locator('#homeBody').waitFor()
   await publicContext.unrouteAll()
   await publicContext.setOffline(true)
   await other.reload()
@@ -2521,6 +2670,16 @@ try {
     .locator('#status')
     .filter({ hasText: 'Última publicación disponible' })
     .waitFor()
+  assert.equal(await other.textContent('#homeTitle'), 'Mi vivienda')
+  assert.equal(await other.textContent('#homeEdit'), 'Desbloquear')
+  assert.equal(await other.inputValue('#homePassword'), '')
+  assert.equal(await other.inputValue('#homeDoor'), '')
+  await other.click('#homeEdit')
+  await other.fill('#homePassword', homePhrase)
+  await other.click('#homeApply')
+  await other.locator('#homeBody').waitFor()
+  assert.equal(await other.textContent('#homeTitle'), 'Portal 2 · Ático B')
+  await other.click('#homeLock')
   await other.locator('#comparar').click()
   assert.equal(await other.locator('.secondBar').count(), 7)
   const cached = await other.evaluate(async () => {
@@ -2533,6 +2692,8 @@ try {
     cached.every(
       (path) =>
         !path.includes('config.js') &&
+        !path.includes(homePhrase) &&
+        !path.includes('adrio:home') &&
         !path.includes('/auth/') &&
         !path.includes('/rest/'),
     ),
