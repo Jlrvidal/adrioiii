@@ -1,6 +1,6 @@
-import { building } from './building.js?v=4.0.1'
-import { constructionAt } from './simulation.js?v=4.0.1'
-import { element as el } from './chart.js?v=4.0.1'
+import { building } from './building.js?v=4.1.0'
+import { constructionAt } from './simulation.js?v=4.1.0'
+import { element as el } from './chart.js?v=4.1.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -322,7 +322,7 @@ export function buildingExplorer(gallery, schedule, store) {
   window.addEventListener('resize', () => {
     if (dialog.open) camera()
   })
-  $('openExplorer').onclick = () => {
+  $('navExplorer').onclick = $('openExplorer').onclick = () => {
     const start = gallery.coverSnapshot()
     scene ??= building(svg)
     visible = allLayers()

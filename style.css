@@ -1750,7 +1750,7 @@ footer #notice:empty {
   }
 }
 
-/* Cabecera fija; el nombre se oculta mientras se ve la portada */
+/* Cabecera fija */
 header {
   position: sticky;
   top: 0;
@@ -1973,24 +1973,11 @@ main section[id] {
   }
   .navlinks {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
     position: fixed;
     inset: auto 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--paper);
     border-top: 1px solid var(--line);
-  }
-  .navlinks a {
-    display: grid;
-    place-items: center;
-    min-height: 52px;
-    font-size: 13px;
-    border-top: 3px solid transparent;
-  }
-  .navlinks a[aria-current] {
-    border-color: var(--accent);
-    background: var(--tint);
   }
   #chart {
     --label: 110px;
