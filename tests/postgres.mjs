@@ -521,7 +521,44 @@ assert.ok(publishedPhotos[1].published_at)
 await admin()
 await setPhase(originalVersion, null)
 assert.ok((await index()).every((row) => row.phase_id === null))
+await setPhase(originalVersion, 'foundation')
+await db.exec('reset role')
+await db.exec(
+  await readFile(
+    new URL('../migrations/007_photo_perspectives.sql', import.meta.url),
+    'utf8',
+  ),
+)
+const perspective = (version, value) =>
+  db.query(
+    "select public.adrio_set_photo_perspective('2021-07-15',1::smallint,$1,$2)",
+    [version, value],
+  )
+const tagged = async () =>
+  (
+    await db.query(
+      "select * from public.adrio_photo_index() where taken='2021-07-15' and slot=1",
+    )
+  ).rows[0]
+await anon()
+assert.equal((await tagged()).perspective, null)
+await assert.rejects(perspective(originalVersion, 'front'), { code: '42501' })
+await db.exec(
+  "reset role; set role authenticated; set request.jwt.claim.sub='00000000-0000-4000-a000-000000000001'",
+)
+await assert.rejects(perspective(originalVersion, 'front'), { code: '42501' })
+await admin()
+await assert.rejects(perspective('stale', 'side'), /ha cambiado/)
+await assert.rejects(perspective(originalVersion, 'invalid'), { code: '23514' })
+await perspective(originalVersion, 'front')
+await anon()
+assert.equal((await tagged()).phase_id, 'foundation')
+assert.equal((await tagged()).perspective, 'front')
+assert.equal((await index()).length, priorCount + 1)
+await admin()
+await perspective(originalVersion, null)
+assert.equal((await tagged()).perspective, null)
 await db.close()
 console.log(
-  'Six migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
+  'Seven migrations passed, including photo moderation, email notices, dated admin photos, permissions and queue limits.',
 )

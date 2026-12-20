@@ -1,5 +1,5 @@
 import { optimize, addPhotoOn, photoSource, dailyPath } from './photos.js'
-import { element as el } from './chart.js?v=3.1.0'
+import { element as el } from './chart.js?v=3.2.0'
 import { phases } from './schedule.js'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id),
@@ -406,7 +406,7 @@ export function diary(api, changed, notes) {
       return rows
     },
     get available() {
-      return available
+      return available && !loadFailed
     },
     setAdmin(v) {
       if (v !== admin) {

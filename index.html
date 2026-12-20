@@ -9,10 +9,11 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=3.1.0" />
+    <link rel="stylesheet" href="./style.css?v=3.2.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=3.2.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <script defer src="./config.js?v=3.1.0"></script>
-    <script type="module" src="./src/app.js?v=3.1.0"></script>
+    <script defer src="./config.js?v=3.2.0"></script>
+    <script type="module" src="./src/app.js?v=3.2.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -65,6 +66,14 @@
           <div class="coverstatus">
             <span id="status" role="status"></span><small id="stamp"></small>
           </div>
+          <section id="news" hidden aria-labelledby="newsTitle">
+            <div class="newsHead">
+              <h2 id="newsTitle">Últimas novedades</h2>
+              <button id="moreNews">Ver más ↗</button>
+            </div>
+            <div id="visitNews" hidden></div>
+            <div id="newsPreview"></div>
+          </section>
         </div>
         <figure id="coverFig">
           <a id="coverLink"
@@ -91,7 +100,12 @@
         <article>
           <span class="eyelabel">Hitos confirmados</span
           ><strong id="count"></strong
-          ><span id="countBar" class="countBar" aria-hidden="true"></span>
+          ><span
+            id="countBar"
+            class="countBar"
+            role="group"
+            aria-label="Detalles de las fases"
+          ></span>
         </article>
       </section>
       <section id="calendario" class="planning">
@@ -251,6 +265,12 @@
             </button>
           </div>
           <small id="albumNote"></small>
+        </div>
+        <div class="photoTools" id="photoTools" hidden>
+          <button id="openTimeline">▶ Ver evolución</button>
+          <button id="openCompare">Comparar fotos</button>
+          <button id="sharePeriod">Compartir día</button>
+          <small id="shareResult" role="status"></small>
         </div>
         <div id="dailyImages"></div>
         <form id="photoUpload" aria-labelledby="shareTitle">
@@ -417,6 +437,92 @@
     <dialog id="phaseDialog">
       <div id="phaseBody"></div>
       <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <dialog id="newsDialog" aria-labelledby="allNews">
+      <div class="newsHead">
+        <h2 id="allNews">Novedades</h2>
+        <form method="dialog"><button>Cerrar</button></form>
+      </div>
+      <div id="newsList"></div>
+    </dialog>
+    <dialog id="viewer" aria-label="Archivo fotográfico">
+      <div class="viewerShell">
+        <div class="viewerTop">
+          <div class="viewTabs" role="group" aria-label="Modo de visualización">
+            <button id="singleView">Foto</button>
+            <button id="dualView">Comparar</button>
+            <button id="timeView">Evolución</button>
+          </div>
+          <button id="closeView" aria-label="Cerrar visor">✕</button>
+        </div>
+        <div id="viewOptions">
+          <label id="angleFilter"
+            >Perspectiva<select id="angle"></select
+          ></label>
+          <label class="period">Desde<input type="date" id="fromDate" /></label>
+          <label class="period">Hasta<input type="date" id="toDate" /></label>
+          <label class="pair">Antes<select id="beforePhoto"></select></label>
+          <label class="pair">Después<select id="afterPhoto"></select></label>
+        </div>
+        <div id="stage">
+          <img id="framePhoto" alt="" draggable="false" />
+          <img id="overlayPhoto" alt="" draggable="false" hidden />
+          <div id="divider" hidden><span>↔</span></div>
+          <input
+            id="reveal"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Deslizar para comparar"
+            hidden
+          />
+          <time id="frameDate"></time><time id="otherDate" hidden></time>
+          <div id="viewMessage" role="status"></div>
+        </div>
+        <div id="playback">
+          <button id="play">▶ Reproducir</button>
+          <input
+            id="scrub"
+            type="range"
+            min="0"
+            aria-label="Posición en la evolución"
+          />
+          <select id="speed" aria-label="Velocidad de reproducción">
+            <option value="4000">0,5×</option>
+            <option value="2000" selected>1×</option>
+            <option value="1000">2×</option>
+            <option value="500">4×</option>
+          </select>
+        </div>
+        <div class="viewerFoot">
+          <div id="steps">
+            <button id="prevPhoto" aria-label="Foto anterior">←</button>
+            <span id="position"></span>
+            <button id="nextPhoto" aria-label="Foto siguiente">→</button>
+          </div>
+          <div id="zoomTools">
+            <button id="zoomOut" aria-label="Reducir foto">−</button>
+            <button id="zoomReset" aria-label="Restablecer zoom">100%</button>
+            <button id="zoomIn" aria-label="Ampliar foto">+</button>
+          </div>
+          <button id="shareImage">Compartir</button>
+          <button id="fillStage" aria-pressed="false" hidden>
+            Llenar pantalla
+          </button>
+          <button
+            id="fullView"
+            aria-label="Pantalla completa"
+            title="Pantalla completa"
+          >
+            ⛶
+          </button>
+        </div>
+        <div id="tagTools" hidden>
+          <label>Perspectiva de la foto<select id="tagPhoto"></select></label>
+        </div>
+        <small id="viewerStatus" role="status"></small>
+      </div>
     </dialog>
     <dialog id="photoPeriods" aria-labelledby="periodTitle">
       <h2 id="periodTitle">Fotos por mes</h2>

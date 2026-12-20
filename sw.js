@@ -2,10 +2,11 @@
 // uploaded photos, form data or a navigation URL containing user parameters.
 const scope = new URL(self.registration.scope)
 const prefix = 'adrio-shell:' + scope.pathname + ':'
-const version = prefix + '3.1.0'
+const version = prefix + '3.2.0'
 const paths = [
   'index.html',
   'style.css',
+  'assets/experience.css',
   'vendor/supabase-2.119.2.js',
   'assets/section.svg',
   'manifest.webmanifest',
@@ -14,6 +15,8 @@ const paths = [
   ...[
     'app',
     'portal',
+    'news',
+    'viewer',
     'moderation',
     'backend',
     'chart',

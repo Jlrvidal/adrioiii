@@ -1,6 +1,6 @@
 import { delivery, format, phases, scenarioNames } from './schedule.js'
 import { descriptions, guides, icon, day } from './phases.js'
-import { element as el, comparison } from './chart.js?v=3.1.0'
+import { element as el, comparison } from './chart.js?v=3.2.0'
 const $ = (id) => document.getElementById(id)
 function list(title, items, cls) {
   const box = el('section', '', 'phaseGuide ' + cls),
@@ -15,7 +15,14 @@ export function overview(state, mode, now, known, entries, photos, compare) {
   $('count').textContent = known ? actual + ' de 7' : 'Sin datos'
   // Una marca por fase, rellena cuando su hito está confirmado.
   $('countBar').replaceChildren(
-    ...state.completed.map((done) => el('i', '', done && known ? 'on' : '')),
+    ...state.completed.map((done, i) => {
+      const button = el('button')
+      button.title = phases[i][1] + (done && known ? ' · Confirmada' : '')
+      button.setAttribute('aria-label', button.title)
+      button.append(el('i', '', done && known ? 'on' : ''))
+      button.onclick = () => detail(i)
+      return button
+    }),
   )
   for (const [scenario, id] of [
     ['pesimista', 'late'],
