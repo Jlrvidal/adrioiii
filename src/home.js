@@ -1,6 +1,6 @@
-import { dailyFrames } from './series.js?v=4.5.0'
-import { element as el } from './chart.js?v=4.5.0'
-import { constructionAt } from './simulation.js?v=4.5.0'
+import { dailyFrames } from './series.js?v=4.6.0'
+import { element as el } from './chart.js?v=4.6.0'
+import { constructionAt } from './simulation.js?v=4.6.0'
 import { delivery, format, today } from './schedule.js'
 import { descriptions, day } from './phases.js'
 import {
@@ -9,8 +9,8 @@ import {
   homePlan,
   normalizeHome,
   homeActivity,
-} from './home-data.js?v=4.5.0'
-import { homeKey, sealHome, unsealHome } from './home-storage.js?v=4.5.0'
+} from './home-data.js?v=4.6.0'
+import { homeKey, sealHome, unsealHome } from './home-storage.js?v=4.6.0'
 
 const $ = (id) => document.getElementById(id)
 const text = (id, value) => {

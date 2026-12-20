@@ -1,8 +1,9 @@
-import { storeyExplorer } from './floors.js?v=4.5.0'
-import { photoMap } from './zones.js?v=4.5.0'
-import { building } from './building.js?v=4.5.0'
-import { constructionAt } from './simulation.js?v=4.5.0'
-import { element as el } from './chart.js?v=4.5.0'
+import { studio } from './studio.js?v=4.6.0'
+import { storeyExplorer } from './floors.js?v=4.6.0'
+import { photoMap } from './zones.js?v=4.6.0'
+import { building } from './building.js?v=4.6.0'
+import { constructionAt } from './simulation.js?v=4.6.0'
+import { element as el } from './chart.js?v=4.6.0'
 import { phases, format, today } from './schedule.js'
 import { descriptions, day, icon } from './phases.js'
 
@@ -115,30 +116,39 @@ export function buildingExplorer(gallery, schedule, store, book) {
     }
   }
 
-  const cameraAngle = () => (view === 'floors' ? floors.angle() : scene.angle())
+  const orbital = studio(reset, openGarage)
+  const cameraAngle = () =>
+    orbital.enabled()
+      ? orbital.angle()
+      : view === 'floors'
+        ? floors.angle()
+        : scene.angle()
   function camera() {
     dx = clamp(dx, ((zoom - 1) * stage.clientWidth) / 2)
     dy = clamp(dy, ((zoom - 1) * stage.clientHeight) / 2)
+    if (orbital.enabled()) orbital.camera(zoom, dx, dy)
     const target = view === 'floors' ? $('storeyModel') : svg
     target.style.transform =
       'translate(' + dx + 'px,' + dy + 'px) scale(' + zoom + ')'
     $('cameraHome').textContent = Math.round(zoom * 100) + '%'
     $('lessZoom').disabled = zoom <= 1
     $('moreZoom').disabled = zoom >= 2.5
-    $('spinLeft').disabled = cameraAngle() <= 20
-    $('spinRight').disabled = cameraAngle() >= 70
+    $('spinLeft').disabled = !orbital.enabled() && cameraAngle() <= 20
+    $('spinRight').disabled = !orbital.enabled() && cameraAngle() >= 70
     $('modelGesture').textContent =
       zoom > 1 ? 'Arrastra para desplazar' : 'Arrastra para girar'
   }
-  function reset() {
+  function reset(animate = false) {
     zoom = 1
     dx = dy = 0
-    if (view === 'floors') floors.move(36)
+    if (orbital.enabled()) orbital.reset(animate === true)
+    else if (view === 'floors') floors.move(36)
     else scene.rotate(view === 'exterior' ? 32 : 45)
     camera()
   }
   function rotate(amount) {
-    if (view === 'floors') floors.move(cameraAngle() + amount)
+    if (orbital.enabled()) orbital.rotate(cameraAngle() + amount)
+    else if (view === 'floors') floors.move(cameraAngle() + amount)
     else scene.rotate(cameraAngle() + amount)
     camera()
   }
@@ -165,6 +175,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
     const progress = layerProgress(view, selected, visible, snapshot)
     const changedView = dialog.dataset.view !== view
     dialog.dataset.view = view
+    orbital.show(view === 'exterior')
     const byFloor = view === 'floors'
     for (const tab of tabs)
       tab.setAttribute('aria-pressed', String(tab.dataset.view === view))
@@ -230,17 +241,18 @@ export function buildingExplorer(gallery, schedule, store, book) {
     $('explorerToday').hidden = layers
     $('isolateLayer').hidden = layers && count === 1
     $('isolateLayer').textContent = 'Aislar esta capa'
-    $('modelState').textContent = svg.classList.contains('garageDetail')
-      ? 'Garajes · Sección ampliada'
-      : view === 'aerial'
-        ? 'Planta de conjunto · Simulación'
-        : outside
-          ? 'Simulación · Exterior terminado'
-          : layers
-            ? 'Modelo por capas'
-            : snapshot
-              ? 'Plan realista · ' + format(Math.floor(snapshot.time))
-              : 'Hasta ' + descriptions[selected][1].toLowerCase()
+    if (!orbital.enabled())
+      $('modelState').textContent = svg.classList.contains('garageDetail')
+        ? 'Garajes · Sección ampliada'
+        : view === 'aerial'
+          ? 'Planta de conjunto · Simulación'
+          : outside
+            ? 'Simulación · Exterior terminado'
+            : layers
+              ? 'Modelo por capas'
+              : snapshot
+                ? 'Plan realista · ' + format(Math.floor(snapshot.time))
+                : 'Hasta ' + descriptions[selected][1].toLowerCase()
     const saved = store()
     const period =
       state.completed[selected] && saved?.stamp
@@ -364,6 +376,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
       dx,
       dy,
       angle: cameraAngle(),
+      tilt: orbital.tilt(),
       storey: view === 'floors' ? e.target : null,
       layer: e.target.closest('[data-layer]')?.dataset.layer,
       garage:
@@ -384,7 +397,9 @@ export function buildingExplorer(gallery, schedule, store, book) {
       y = e.clientY - drag.y
     if (!drag.moved && Math.hypot(x, y) < 5) return
     drag.moved = true
-    if (zoom === 1 && view === 'floors') floors.move(drag.angle + x * 0.24)
+    if (zoom === 1 && orbital.enabled())
+      orbital.rotate(drag.angle + x * 0.34, drag.tilt + y * 0.24)
+    else if (zoom === 1 && view === 'floors') floors.move(drag.angle + x * 0.24)
     else if (zoom === 1) scene.rotate(drag.angle + x * 0.24)
     else {
       dx = drag.dx + x
@@ -435,6 +450,7 @@ export function buildingExplorer(gallery, schedule, store, book) {
   dialog.onclose = () => {
     if (dialog.open) return
     personal = false
+    orbital.show(false)
     pointers.clear()
     drag = lastRows = null
     floors?.leave()

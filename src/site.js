@@ -228,3 +228,22 @@ export const elevations = [
     },
   ],
 ]
+
+// La calle discurre únicamente frente al portal 1. La extensión y el
+// mobiliario de la plaza peatonal son ilustrativos, no cotas de urbanización.
+export const plaza = [
+  [10, 6.32],
+  [12.35, 6.32],
+  [12.35, 0],
+  [10, 0],
+]
+export const planters = [
+  [11.66, 5.48],
+  [11.74, 3.8],
+  [11.64, 1.92],
+  [11.72, 0.59],
+]
+
+// Z00P00. La embocadura de dos hojas ocupa el extremo derecho del frente.
+// Valores relativos a los 10 tramos de fachada, sin atribuirles metros.
+export const garageDoor = [8.25, 9.83]

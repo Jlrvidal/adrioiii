@@ -1,9 +1,12 @@
 import {
   footprint,
+  plaza,
+  planters,
+  garageDoor,
   sitePoint,
   withinFloor,
   elevations,
-} from './site.js?v=4.5.0'
+} from './site.js?v=4.6.0'
 import { descriptions } from './phases.js'
 
 // Axonometría ilustrativa. Cada grupo añade una fase, sin consultar hitos reales.
@@ -26,6 +29,16 @@ export function building(svg) {
     rotation = 0
   svg.classList.add('architecture')
   const project = []
+  const boomParts = []
+  let slew = 0,
+    animatingArm = false
+  function rotateArm([x, y, z]) {
+    const a = x - cx,
+      b = (y - cy) * 1.65,
+      c = Math.cos(slew),
+      s = Math.sin(slew)
+    return point([cx + a * c - b * s, cy + (a * s + b * c) / 1.65, z])
+  }
   function point([x, y, z]) {
     let projected
     if (exterior && !aerial) {
@@ -116,12 +129,14 @@ export function building(svg) {
       'stroke-width': width,
       fill,
     })
+    const projectPoint = animatingArm ? rotateArm : point
     const draw = () =>
       path.setAttribute(
         'd',
-        'M' + points.map(point).join('L') + (fill === 'none' ? '' : 'Z'),
+        'M' + points.map(projectPoint).join('L') + (fill === 'none' ? '' : 'Z'),
       )
     project.push(draw)
+    if (animatingArm) boomParts.push(draw)
     draw()
     return path
   }
@@ -190,9 +205,38 @@ export function building(svg) {
   const street = node(svg, 'g', { class: 'street', 'pointer-events': 'none' })
   group = street
   rect(-0.45, -0.1, 0, 10.94, 6.42, 'var(--walk)', 'var(--edge)')
-  rect(-0.45, 6.32, 0, 10.94, 0.59, 'var(--road)', 'var(--road)')
+  rect(-0.45, 6.32, 0, 12.8, 0.59, 'var(--road)', 'var(--road)').setAttribute(
+    'class',
+    'frontStreet',
+  )
+  group = node(street, 'g', { class: 'pedestrianSquare' })
+  line(
+    plaza.map(([x, y]) => [x, y, 0]),
+    'var(--band)',
+    0.72,
+    'var(--edge)',
+  )
+  for (const x of [10.47, 10.94, 11.41, 11.88])
+    line(
+      [
+        [x, 0, 0],
+        [x, 6.32, 0],
+      ],
+      'var(--shadow)',
+      0.38,
+    )
+  for (let i = 1; i < 13; i++)
+    line(
+      [
+        [10, i * 0.48, 0],
+        [12.35, i * 0.48, 0],
+      ],
+      'var(--shadow)',
+      0.38,
+    )
+  group = street
   for (let i = 0; i < 6; i++)
-    rect(8.82 + i * 0.25, 6.37, 0.01, 0.135, 0.49, '#dedfd8', '#dedfd8')
+    rect(10.24 + i * 0.25, 6.37, 0.01, 0.135, 0.49, '#dedfd8', '#dedfd8')
   for (let i = 0; i < 6; i++)
     rect(0.2 + i * 1.52, 6.66, 0.01, 0.7, 0.014, '#c7c9bc', '#c7c9bc')
   for (let i = 0; i < 15; i++)
@@ -207,8 +251,7 @@ export function building(svg) {
   line(
     [
       [-0.45, 6.32, 0],
-      [10.49, 6.32, 0],
-      [10.49, 0.1, 0],
+      [12.35, 6.32, 0],
     ],
     'var(--band)',
     1.8,
@@ -491,6 +534,8 @@ export function building(svg) {
   // Los forjados ocultan el pie de la torre. La pluma queda por encima.
   const crane = node(svg, 'g', { class: 'crane', 'pointer-events': 'none' })
   tower(crane, 2.4, boom, 6)
+  animatingArm = true
+  group = node(crane, 'g', { class: 'blueBoom' })
   const arm = (distance, z) => [cx + distance, cy - distance * 0.24, z]
   const rear = -1.85,
     tip = 6.55
@@ -561,6 +606,7 @@ export function building(svg) {
     shade,
     steel,
   )
+  animatingArm = false
   // Baliza y focos nocturnos de la excavación.
   group = node(crane, 'g', { class: 'workLights' })
   for (const [x, y, z] of [
@@ -672,16 +718,24 @@ export function building(svg) {
           )
       }
       if (!z && !side) {
-        panel(false, 7.95, 9.85, 0.29, 0.835, '#2d2929')
-        for (let i = 0; i < 47; i++) {
-          const u = 7.97 + i * 0.04
-          line([face(false, u, 0.29), face(false, u, 0.83)], '#b9aba1', 0.84)
-        }
-        panel(false, 0, 10, 0, 0.305, 'var(--edge)')
-        for (let i = 0; i < 76; i++) {
+        const [l, r] = garageDoor
+        panel(false, 0, l, 0, 0.305, 'var(--edge)')
+        for (let i = 0; i < 53; i++) {
           const u = 4.02 + i * 0.078
           line([face(false, u, 0), face(false, u, 0.305)], 'var(--joint)', 0.55)
         }
+        panel(false, l, r, 0, top, '#22282c').setAttribute(
+          'class',
+          'garageDoor',
+        )
+        for (let i = 0; i < 42; i++) {
+          const u = l + 0.016 + (i * (r - l)) / 42
+          line([face(false, u, 0.015), face(false, u, 0.81)], '#a79a8d', 0.62)
+        }
+        for (const u of [l, (l + r) / 2, r])
+          line([face(false, u, 0), face(false, u, top)], '#222a2e', 1.25)
+        for (const h of [0.03, 0.385, 0.805])
+          line([face(false, l, h), face(false, r, h)], '#303435', 1)
       }
       for (const [a, b] of bays) {
         const openCorner = z === 3 && (a === 0 || b === 10)
@@ -956,7 +1010,16 @@ export function building(svg) {
     )
   part(0.25)
   group.setAttribute('class', 'bollards')
-  for (const x of [1.32, 3.55, 7.95, 9.86, 10.35]) {
+  rect(
+    garageDoor[0],
+    6,
+    0.008,
+    garageDoor[1] - garageDoor[0],
+    0.32,
+    '#a8a69e',
+    '#a8a69e',
+  )
+  for (const x of [1.32, 3.55, 7.95, 9.96, 10.35]) {
     line(
       [
         [x, 6.28, 0],
@@ -973,6 +1036,42 @@ export function building(svg) {
       '#ecdfc8',
       1.8,
     )
+  }
+  part(0.35)
+  group.setAttribute('class', 'plazaTrees')
+  for (const [x, y] of planters) {
+    block(
+      x - 0.29,
+      y - 0.16,
+      0,
+      0.58,
+      0.32,
+      0.13,
+      '#9b7958',
+      '#d4c3a9',
+      '#ac9984',
+      '#9e8976',
+    )
+    line(
+      [
+        [x, y, 0.11],
+        [x, y, 1.08],
+      ],
+      '#78553c',
+      2,
+    )
+    for (const [dx, dz, fill] of [
+      [-0.17, 0, '#4e704a'],
+      [0.16, 0.06, '#709552'],
+      [0, 0.3, '#88a85b'],
+    ]) {
+      const points = Array.from({ length: 10 }, (_, i) => [
+        x + dx + Math.cos(i * 0.628) * 0.32,
+        y,
+        1 + dz + Math.sin(i * 0.628) * 0.38,
+      ])
+      line(points, 'none', 0, fill)
+    }
   }
   if (svg.id === 'explorerModel') {
     const labels = node(svg, 'g', {
@@ -1053,6 +1152,47 @@ export function building(svg) {
     return tag
   })
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+  // El giro se limita a la pluma. La torre permanece anclada en el patio.
+  let craneFrame = 0,
+    inView = false,
+    lastDraw = 0
+  function moveBoom(t) {
+    craneFrame = 0
+    if (
+      !inView ||
+      !motion.matches ||
+      document.hidden ||
+      crane.style.display === 'none'
+    )
+      return
+    if (
+      t - lastDraw >= 64 &&
+      !(svg.id === 'building' && document.querySelector('dialog[open]'))
+    ) {
+      lastDraw = t
+      slew = Math.sin(t * 0.00039) * 0.28
+      for (const draw of boomParts) draw()
+    }
+    craneFrame = requestAnimationFrame(moveBoom)
+  }
+  function wake() {
+    if (
+      inView &&
+      !craneFrame &&
+      motion.matches &&
+      !document.hidden &&
+      crane.style.display !== 'none'
+    )
+      craneFrame = requestAnimationFrame(moveBoom)
+  }
+  if (['building', 'explorerModel'].includes(svg.id)) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      wake()
+    }).observe(svg)
+    motion.addEventListener('change', wake)
+    document.addEventListener('visibilitychange', wake)
+  }
   let sectionAngle
   function render(
     progress,
@@ -1089,6 +1229,7 @@ export function building(svg) {
       !garageDetail && progress[0] !== null && (progress[2] ?? 0) < 0.72
         ? ''
         : 'none'
+    wake()
     svg.classList.toggle('clad', progress[5] !== null)
     svg.classList.toggle('wired', (progress[4] ?? 0) > 0.65)
     for (const [i, g] of layers.entries()) {

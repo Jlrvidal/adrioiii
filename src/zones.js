@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=4.5.0'
+import { element as el } from './chart.js?v=4.6.0'
 import { day } from './phases.js'
 
 // Posiciones en la proyección aérea fija a 45°, viewBox 590 × 424.
@@ -35,7 +35,7 @@ export function photoMap(gallery, book) {
   const floors = {
     ground: [
       'Planta baja · Z00P00',
-      'En azul, el bajo B del portal 1 (V2D.01) y el bajo A del portal 2 (V2D.03). Toca un portal o el patio para ver sus fotos.',
+      'En azul, el bajo B del portal 1 (V2D.01) y el bajo A del portal 2 (V2D.03). La puerta del garaje está a la derecha de la fachada que da a la calle. El lateral derecho da a la plaza.',
     ],
     b1: [
       'Sótano −1 · Primer garaje',

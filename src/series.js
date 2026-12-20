@@ -1,4 +1,4 @@
-import { zones, photoZone } from './zones.js?v=4.5.0'
+import { zones, photoZone } from './zones.js?v=4.6.0'
 import { day } from './phases.js'
 
 export const angles = [

@@ -1,4 +1,4 @@
-import { normalizeHome } from './home-data.js?v=4.5.0'
+import { normalizeHome } from './home-data.js?v=4.6.0'
 
 // Solo se persiste un sobre autenticado de tamaño fijo. Se usa Web Crypto
 // del navegador y nunca se conserva la frase ni la clave derivada.

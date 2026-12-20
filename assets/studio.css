@@ -1,0 +1,157 @@
+#orbitModel,
+#cutLabels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#explorerStage.orbital #explorerModel {
+  display: none;
+}
+#buildingExplorer.orbitActive .explorerCanvas {
+  background: radial-gradient(
+    ellipse at 42% 42%,
+    #64877f 0%,
+    #284b47 52%,
+    #102d2b 90%
+  );
+}
+:root[data-theme='dark'] #buildingExplorer.orbitActive .explorerCanvas {
+  background: radial-gradient(
+    ellipse at 48% 43%,
+    #365566 0%,
+    #132e3a 59%,
+    #0a1e26 92%
+  );
+}
+#cutLabels span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 5px;
+  font: 700 clamp(11px, 1vw, 16px) / 1 system-ui;
+  padding: 4px 8px;
+  color: #ffe096;
+  background: #182d39;
+  border: 1px solid currentColor;
+}
+#cutLabels span + span {
+  color: #89d8ff;
+}
+#studioTools {
+  padding: 0 0 16px;
+  margin: 0 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+#studioTools h3 {
+  margin: 0;
+  font: normal 26px/1.1 var(--display);
+}
+#studioTools button {
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#orbitViews,
+#cutInfo {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+#orbitViews button,
+#cutInfo button {
+  flex: 1;
+  padding: 6px;
+}
+#orbitViews [aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#studioTools input {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 32px;
+  display: block;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+#orbitStep {
+  background: repeating-linear-gradient(
+      90deg,
+      var(--line) 0 1px,
+      transparent 1px calc(100% / 7)
+    )
+    center / calc(100% - 16px) 13px no-repeat;
+}
+.studioRange {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-top: 12px;
+  gap: 6px;
+}
+.studioRange output {
+  font-weight: 650;
+  color: var(--accent);
+}
+#orbitHint,
+#orbitStatus {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 7px 0 0;
+}
+#orbitStatus:empty {
+  display: none;
+}
+@media (max-width: 820px) and (orientation: portrait), (max-width: 680px) {
+  #buildingExplorer.orbitActive .explorerBody {
+    grid-template-rows: minmax(230px, 51%) minmax(0, 1fr);
+  }
+  #studioTools h3 {
+    font-size: 22px;
+  }
+  #studioTools {
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  #orbitViews,
+  .studioRange {
+    margin-top: 7px;
+  }
+  #cutLabels span {
+    padding: 2px 4px;
+    font-size: 10px;
+  }
+}
+
+#studioTools #buildTour {
+  width: 100%;
+  margin-top: 12px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+#studioTools #buildTour[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--ink);
+}
+#floorPins [data-zone='parking'] {
+  left: 84%;
+  top: 78%;
+}
+.architecture:not(.exterior) .plazaTrees {
+  display: none;
+}
+@media (max-width: 420px) {
+  #orbitViews button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+
+/* El recorrido por niveles no representa una fase fechada del calendario. */
+.orbitActive .explorerDetails > :not(#siteNote) {
+  display: none;
+}
