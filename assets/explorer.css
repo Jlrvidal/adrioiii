@@ -1,29 +1,4 @@
-/* Explorador de obra · V4.0 */
-.coverActions #openExplorer {
-  background: #f6f7e7;
-  color: #123631;
-}
-.coverActions #openExplorer:hover {
-  background: #e5efb9;
-}
-.coverActions:has(#openExplorer) a {
-  background: transparent;
-  color: #fffef4;
-}
-.coverActions:has(#openExplorer) a:hover {
-  background: #fff2;
-}
-.coverActions #coverFilm {
-  padding: 0 6px;
-  min-height: 40px;
-  border-color: transparent;
-  background: transparent;
-  backdrop-filter: none;
-}
-.coverActions #coverFilm:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
+/* Explorador de obra */
 #buildingExplorer {
   --night: #0b2926;
   --lime: #e6efa9;
@@ -408,9 +383,6 @@
   outline: 2px solid var(--accent);
 }
 @media (max-width: 1100px) {
-  .coverActions #coverFilm {
-    font-size: 12px;
-  }
   .explorerCanvas {
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
@@ -421,14 +393,6 @@
   }
   .cameraBar {
     justify-self: center;
-  }
-}
-@media (max-width: 940px) {
-  .coverActions #coverFilm {
-    width: 42px;
-    font-size: 0;
-    gap: 0;
-    border-color: #fff7;
   }
 }
 @media (max-width: 820px) and (orientation: portrait), (max-width: 680px) {
@@ -523,31 +487,6 @@
     margin-top: 12px;
   }
 }
-@media (max-width: 720px) {
-  .coverActions {
-    gap: 6px;
-  }
-  .coverActions #openExplorer,
-  .coverActions:has(#openExplorer) a {
-    padding-inline: 11px;
-    gap: 5px;
-  }
-}
-@media (max-width: 380px) {
-  #openExplorer svg,
-  .coverActions a span {
-    display: none;
-  }
-  .coverActions #openExplorer,
-  .coverActions:has(#openExplorer) a {
-    padding-inline: 8px;
-    font-size: 11px;
-  }
-  .coverActions #coverFilm {
-    width: 36px;
-    padding: 0;
-  }
-}
 @media (max-height: 500px) and (orientation: landscape) {
   .explorerHead {
     padding: 2px 12px;
@@ -587,23 +526,6 @@
       opacity 0.2s ease;
   }
 }
-.coverstatus #stamp {
-  justify-self: start;
-}
-@media (min-width: 721px) and (max-width: 940px) {
-  .coverActions {
-    gap: 6px;
-  }
-  .coverActions #openExplorer,
-  .coverActions:has(#openExplorer) a {
-    padding-inline: 9px;
-    gap: 5px;
-  }
-  .coverActions #openExplorer svg {
-    display: none;
-  }
-}
-
 #explorerModel.aerial {
   width: 100%;
 }

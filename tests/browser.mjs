@@ -1373,9 +1373,45 @@ try {
         'Overflow at ' + width,
       )
     }
+    if (width > 720) {
+      assert.ok(await page.locator('#navExplorer').isHidden())
+    }
     if (width <= 390) {
       assert.equal(await page.locator('#scale').inputValue(), '3')
       assert.ok(await page.locator('.navlinks').isVisible())
+      assert.ok(await page.locator('.brand span').isVisible())
+      await page.locator('.navlinks [href="#portada"][aria-current]').waitFor()
+      assert.equal(await page.locator('.navlinks svg:visible').count(), 5)
+      assert.ok(
+        await page.locator('.navlinks').evaluate((nav) => {
+          const boxes = Array.from(nav.children, (el) =>
+            el.getBoundingClientRect(),
+          )
+          return boxes.every(
+            (box, i) =>
+              box.width >= 44 &&
+              box.height >= 44 &&
+              (!i || boxes[i - 1].right <= box.left + 1) &&
+              box.bottom <= innerHeight + 1,
+          )
+        }),
+      )
+      assert.ok(await page.locator('#portada .skyline').isVisible())
+      assert.equal(
+        await page
+          .locator('.skyline')
+          .evaluate((el) => el.getAnimations({ subtree: true }).length),
+        0,
+      )
+      assert.ok(
+        await page
+          .locator('#simulation')
+          .evaluate(
+            (el) =>
+              el.getBoundingClientRect().bottom <=
+              document.querySelector('.navlinks').getBoundingClientRect().top,
+          ),
+      )
       assert.ok(
         await page
           .locator('.scroll')
@@ -1442,7 +1478,41 @@ try {
       assert.ok(await popup.isHidden())
       await page.locator('.navlinks [href="#album"]').click()
       await page.locator('.navlinks [href="#album"][aria-current]').waitFor()
+      const navStudio = page.locator('#navExplorer')
+      for (const section of ['album', 'diario']) {
+        await page.locator('.navlinks [href="#' + section + '"]').click()
+        await page
+          .locator('.navlinks [href="#' + section + '"][aria-current]')
+          .waitFor()
+        const before = await page.evaluate(() => window.scrollY)
+        await navStudio.click()
+        await studio.locator('[data-view="aerial"]').click()
+        await studio.locator('#explorerModel.aerial').waitFor()
+        await page.keyboard.press('Escape')
+        await studio.waitFor({ state: 'hidden' })
+        assert.equal(
+          await page.evaluate(() => document.activeElement.id),
+          'navExplorer',
+        )
+        assert.ok(
+          Math.abs((await page.evaluate(() => window.scrollY)) - before) < 2,
+        )
+        assert.equal(
+          await page.locator('.navlinks [aria-current]').getAttribute('href'),
+          '#' + section,
+        )
+      }
+      await page.locator('.navlinks [href="#portada"]').click()
+      await page.locator('.navlinks [href="#portada"][aria-current]').waitFor()
+      assert.ok(
+        await page
+          .locator('#portada')
+          .evaluate((el) => el.getBoundingClientRect().top >= 0),
+      )
       await page.locator('.navlinks [href="#calendario"]').click()
+      await page
+        .locator('.navlinks [href="#calendario"][aria-current]')
+        .waitFor()
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -1514,7 +1584,7 @@ try {
     await page
       .locator('.navlinks a')
       .evaluateAll((links) => links.map((l) => l.getAttribute('href'))),
-    ['#calendario', '#album', '#diario'],
+    ['#portada', '#calendario', '#album', '#diario'],
   )
   assert.equal(
     await page.locator('.cover p, .albumShortcut, #chartAlbum').count(),

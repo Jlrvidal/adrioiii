@@ -313,9 +313,6 @@
     font-size: 0;
     gap: 0;
   }
-  .top .brand span {
-    display: none;
-  }
   .top nav #login {
     padding: 0;
     width: 38px;

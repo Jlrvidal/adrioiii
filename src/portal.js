@@ -12,21 +12,21 @@ import {
   offsetOf,
   format,
 } from './schedule.js'
-import { administration, panel } from './admin.js?v=4.0.1'
-import { security } from './security.js?v=4.0.1'
-import { backup } from './backup.js?v=4.0.1'
+import { administration, panel } from './admin.js?v=4.1.0'
+import { security } from './security.js?v=4.1.0'
+import { backup } from './backup.js?v=4.1.0'
 import { connect } from './backend.js'
-import { ScheduleStore } from './sync.js?v=4.0.1'
-import { renderChart, element } from './chart.js?v=4.0.1'
-import { diary } from './diary.js?v=4.0.1'
-import { album, comments } from './album.js?v=4.0.1'
-import { moderation } from './moderation.js?v=4.0.1'
-import { overview, phaseDetail } from './overview.js?v=4.0.1'
-import { alerts } from './alerts.js?v=4.0.1'
-import { buildingExplorer } from './explorer.js?v=4.0.1'
-import { portalTools } from './tools.js?v=4.0.1'
-import { news } from './news.js?v=4.0.1'
-import { planning } from './planning.js?v=4.0.1'
+import { ScheduleStore } from './sync.js?v=4.1.0'
+import { renderChart, element } from './chart.js?v=4.1.0'
+import { diary } from './diary.js?v=4.1.0'
+import { album, comments } from './album.js?v=4.1.0'
+import { moderation } from './moderation.js?v=4.1.0'
+import { overview, phaseDetail } from './overview.js?v=4.1.0'
+import { alerts } from './alerts.js?v=4.1.0'
+import { buildingExplorer } from './explorer.js?v=4.1.0'
+import { portalTools } from './tools.js?v=4.1.0'
+import { news } from './news.js?v=4.1.0'
+import { planning } from './planning.js?v=4.1.0'
 import { day } from './phases.js'
 const $ = (id) => document.getElementById(id)
 const showNews = news(alerts())
@@ -54,8 +54,10 @@ const sections = [...document.querySelectorAll('.navlinks a')].map((link) => [
   link,
   document.querySelector(link.hash),
 ])
+let activeSection, sectionFrame
 function currentSection() {
-  const edge = window.innerHeight * 0.32
+  sectionFrame = 0
+  const edge = Math.max(80, Math.min(220, window.innerHeight * 0.32))
   const active =
     !$('admin').hidden && $('admin').getBoundingClientRect().top <= edge
       ? null
@@ -65,16 +67,21 @@ function currentSection() {
         : sections.findLast(
             ([, section]) => section.getBoundingClientRect().top <= edge,
           )
-  const nav = document.querySelector('.navlinks')
-  nav.style.setProperty('--current', Math.max(0, sections.indexOf(active)))
-  nav.classList.toggle('hasCurrent', !!active)
-  for (const [link] of sections) {
-    if (link === active?.[0]) link.setAttribute('aria-current', 'location')
-    else link.removeAttribute('aria-current')
-  }
+  if (activeSection === active) return
+  activeSection?.[0].removeAttribute('aria-current')
+  active?.[0].setAttribute('aria-current', 'location')
+  activeSection = active
 }
-window.addEventListener('scroll', currentSection, { passive: true })
-window.addEventListener('resize', currentSection)
+function scheduleSection() {
+  if (!sectionFrame) sectionFrame = requestAnimationFrame(currentSection)
+}
+window.addEventListener('scroll', scheduleSection, { passive: true })
+window.addEventListener('resize', scheduleSection)
+// Las fotos y los capítulos pueden desplazar la sección visible sin hacer scroll.
+if ('ResizeObserver' in window) {
+  const size = new ResizeObserver(scheduleSection)
+  for (const [, section] of sections) size.observe(section)
+}
 currentSection()
 if ('IntersectionObserver' in window) {
   const reveal = new IntersectionObserver((entries) => {
@@ -84,7 +91,8 @@ if ('IntersectionObserver' in window) {
         reveal.unobserve(entry.target)
       }
   })
-  for (const [, section] of sections) reveal.observe(section)
+  for (const [, section] of sections)
+    if (section.id !== 'portada') reveal.observe(section)
 }
 const requestedScenario = new URL(location.href).searchParams.get('escenario')
 let mode = requestedScenario === 'optimista' ? 'optimista' : 'pesimista'
@@ -743,11 +751,5 @@ $('history').onclick = safe(async () => {
 
 if (!api && !window.ADRIO)
   window.addEventListener('online', () => location.reload(), { once: true })
-// La cabecera queda fija; su nombre solo aparece cuando la portada, que ya
-// lo muestra en grande, deja de verse.
-if ('IntersectionObserver' in window)
-  new IntersectionObserver(([entry]) =>
-    document.body.classList.toggle('coverVisible', entry.isIntersecting),
-  ).observe(document.querySelector('.cover h1'))
 if ('serviceWorker' in navigator && window.isSecureContext)
   navigator.serviceWorker.register('./sw.js').catch(() => {})

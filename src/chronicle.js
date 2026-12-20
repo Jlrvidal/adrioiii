@@ -1,4 +1,4 @@
-import { element as el } from './chart.js?v=4.0.1'
+import { element as el } from './chart.js?v=4.1.0'
 import { day } from './phases.js'
 
 const madrid = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' })

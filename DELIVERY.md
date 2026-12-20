@@ -1,5 +1,11 @@
 # Adrio III resident portal · delivery review
 
+## Version 4.1
+
+The cover pairs the existing Realista simulation with a decorative inline Sevilla skyline and a shared phase and playback strip. The mobile bar includes Home, Calendar, Building, Photos and Diary. The central button opens the explorer without changing the current section. Playwright checks mobile targets, the active link, reduced motion and focus and scroll restoration after leaving the explorer.
+
+Deploy the static site together with cache 4.1.0. No changes to Supabase, credentials or CSP. To roll back, redeploy 4.0.1 at `7f702ec`.
+
 ## Version 4.0.1
 
 The cover and explorer share a model traced from the V4D.06 and V3D.16 location sketches and the street-corner rendering on [Aelca’s project page](https://www.aelca.es/es/proyectos/adrio-sevilla-iii/). The aerial view labels all three entrances and the courtyard. Heights, structural elements, interior elevations and pool location remain illustrative. No external images or plans are served by the site.

@@ -9,17 +9,17 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Seguimiento de Obra Adrio III</title>
-    <link rel="stylesheet" href="./style.css?v=4.0.1" />
-    <link rel="stylesheet" href="./assets/experience.css?v=4.0.1" />
+    <link rel="stylesheet" href="./style.css?v=4.1.0" />
+    <link rel="stylesheet" href="./assets/experience.css?v=4.1.0" />
     <script defer src="./vendor/supabase-2.119.2.js"></script>
-    <link rel="stylesheet" href="./assets/admin.css?v=4.0.1" />
-    <link rel="stylesheet" href="./assets/portal.css?v=4.0.1" />
-    <link rel="stylesheet" href="./assets/planning.css?v=4.0.1" />
-    <link rel="stylesheet" href="./assets/archive.css?v=4.0.1" />
-    <link rel="stylesheet" href="./assets/tools.css?v=4.0.1" />
-    <link rel="stylesheet" href="./assets/explorer.css?v=4.0.1" />
-    <script defer src="./config.js?v=4.0.1"></script>
-    <script type="module" src="./src/app.js?v=4.0.1"></script>
+    <link rel="stylesheet" href="./assets/admin.css?v=4.1.0" />
+    <link rel="stylesheet" href="./assets/portal.css?v=4.1.0" />
+    <link rel="stylesheet" href="./assets/planning.css?v=4.1.0" />
+    <link rel="stylesheet" href="./assets/archive.css?v=4.1.0" />
+    <link rel="stylesheet" href="./assets/tools.css?v=4.1.0" />
+    <link rel="stylesheet" href="./assets/explorer.css?v=4.1.0" />
+    <script defer src="./config.js?v=4.1.0"></script>
+    <script type="module" src="./src/app.js?v=4.1.0"></script>
     <meta
       name="description"
       content="Seguimiento independiente de la obra de Adrio III. Consulta hitos, previsiones de entrega y observaciones de obra."
@@ -41,7 +41,7 @@
       content="https://twckvmhkdntuqpsiobnm.supabase.co"
     />
   </head>
-  <body class="coverVisible">
+  <body>
     <header>
       <div class="wrap top">
         <a class="brand" href="#portada" aria-label="Adrio III · Inicio">
@@ -58,12 +58,28 @@
           ><span>Adrio <em>III</em></span></a
         >
         <div class="navlinks" role="navigation" aria-label="Secciones">
+          <a href="#portada"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10 12 3 21 10V21H15V14H9V21H3Z" /></svg
+            >Inicio</a
+          >
           <a href="#calendario"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="5" width="18" height="16" rx="3" />
               <path d="M7 3v4m10-4v4M3 10h18M7 14h5m-1 3h6" /></svg
             >Calendario</a
           >
+          <button
+            id="navExplorer"
+            aria-haspopup="dialog"
+            aria-controls="buildingExplorer"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"
+              /></svg
+            >Edificio
+          </button>
           <a href="#album"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="4" width="18" height="16" rx="3" />
@@ -76,7 +92,7 @@
               <path
                 d="M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h14M8 7h8m-8 4h5"
               /></svg
-            >Diario de obra</a
+            >Diario<span class="navLong"> de obra</span></a
           >
         </div>
         <nav>
@@ -105,9 +121,13 @@
               />
             </svg>
           </button>
-          <label
-            >Tema
-            <select id="theme">
+          <label class="themeControl" title="Tema de la página"
+            ><span>Tema</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" />
+            </svg>
+            <select id="theme" aria-label="Tema de la página">
               <option value="system">Sistema</option>
               <option value="light">Claro</option>
               <option value="dark">Oscuro</option>
@@ -124,9 +144,11 @@
     </header>
     <main class="wrap">
       <button id="returnEdit" hidden>Volver a administración</button>
-      <section class="cover sketching" id="portada">
+      <section class="cover sketching" id="portada" aria-label="Adrio III">
         <div class="covertext">
-          <span class="kicker">Cuaderno de obra</span>
+          <span class="kicker"
+            >Sevilla <i aria-hidden="true"></i> Cuaderno de obra</span
+          >
           <h1>Adrio <i>III</i></h1>
           <div class="coverstatus">
             <span id="status" role="status"></span
@@ -173,6 +195,101 @@
           </div>
         </div>
         <figure id="coverFig">
+          <div class="skyline" aria-hidden="true">
+            <svg
+              viewBox="0 0 800 440"
+              preserveAspectRatio="none"
+              fill="currentColor"
+            >
+              <defs>
+                <g id="sevillaPalm">
+                  <path d="M0 0Q-5-35 2-75L5-75Q0-39 5 0Z" />
+                  <path
+                    d="M3-73Q-18-94-35-71Q-19-78 3-71Q-20-77-24-54Q-12-68 3-70Q-10-66-5-46Q1-66 5-70Q16-63 25-53Q23-72 7-73Q25-78 37-69Q28-88 5-76Q18-96 23-91Q8-94 4-77Q-3-99-17-93Z"
+                  />
+                </g>
+                <g id="sevillaBlock">
+                  <path
+                    d="M0 0v-30h10v-8h14v8h17v30zm43 0v-41h3v-4h5v4h20v41zm30 0v-24h14v-5h10v5h19V0Z"
+                  />
+                  <path
+                    stroke="var(--haze)"
+                    stroke-width="3"
+                    stroke-dasharray="3 5"
+                    d="M5-23h33m-33 9h33m10-19h20m-20 9h20m-20 9h20m11 1h32"
+                    opacity=".65"
+                  />
+                </g>
+              </defs>
+              <g
+                class="birds"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path
+                  d="M273 111q10-2 15 6 3-8 12-10m-43 24q6-2 11 3 2-6 10-7m34-37q7 0 10 5 2-6 10-8"
+                />
+              </g>
+              <path
+                class="clouds"
+                d="M40 166q50-4 77-3 27-16 60-7 11 4 14 7l54 3Zm489-30 52-5q37-19 58 0l82 5Zm69 12 152-1-60 4Z"
+              />
+              <g opacity=".36">
+                <path
+                  d="M0 301v-35h46v-20h71v9h37v-8h28v13h62v-21h40v29h115v-16h82v-6h55v15h61v-18h46v19h89v-33h24v17h44v55Z"
+                />
+                <use
+                  href="#sevillaBlock"
+                  transform="translate(513 267) scale(1.2)"
+                />
+                <use
+                  href="#sevillaBlock"
+                  transform="translate(187 267) scale(1.1)"
+                />
+              </g>
+              <g opacity=".68">
+                <path
+                  d="M638 285v-48h13v-11h4q0-16 15-21v-7h4v7q14 5 14 21h5v11h14v48Z"
+                />
+                <path
+                  d="M705 277v-87h-2v-5h3v-21h4v-6h4v-9h3v-8h3v-9h2v9h3v8h3v9h4v6h4v21h3v5h-2v87Z"
+                />
+                <path
+                  fill="none"
+                  stroke="var(--haze)"
+                  stroke-width="4"
+                  d="M712 184v-10q0-5 3-5t3 5v10m6 0v-10q0-5 3-5t3 5v10m-13 12v54m9-54v54"
+                />
+                <path
+                  d="M700 222h41v3h-41zm3-22h36v2h-36zm15-72 3-4 6 6h-5v5h-3Z"
+                />
+                <use href="#sevillaBlock" x="30" y="285" />
+                <use href="#sevillaBlock" x="149" y="285" />
+                <use href="#sevillaBlock" x="559" y="286" />
+                <use href="#sevillaBlock" x="681" y="285" />
+              </g>
+              <g>
+                <use
+                  href="#sevillaPalm"
+                  transform="translate(113 300) scale(1.12)"
+                />
+                <use
+                  href="#sevillaPalm"
+                  transform="translate(146 300) scale(.74)"
+                />
+                <use
+                  href="#sevillaPalm"
+                  transform="translate(772 300) scale(.88)"
+                />
+                <path
+                  d="M0 300v-21q17-26 36-8 22-18 40 4 24-22 50 0 26-9 30 3 32-35 62 0l356 6q28-31 50-7 25-20 46 2 13-22 42-5 13-10 27 1 32-20 61-4v29Z"
+                />
+              </g>
+              <path d="M0 300H800" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+          </div>
           <button id="coverLink" aria-label="Ver detalle de la fase">
             <img id="coverPhoto" alt="" hidden />
             <svg

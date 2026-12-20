@@ -1,5 +1,4 @@
 /* Calendario, indicadores y navegación · 3.6 */
-.navlinks svg,
 #expandCalendar svg {
   display: none;
   width: 21px;
@@ -552,40 +551,6 @@
   .expanded #calendarTop {
     padding-top: max(4px, env(safe-area-inset-top));
   }
-  .navlinks a {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 4px;
-    min-height: 62px;
-    font-size: 11px;
-    font-weight: 550;
-    border: 0;
-  }
-  .navlinks svg {
-    display: block;
-  }
-  .navlinks a[aria-current] {
-    background: none;
-    font-weight: 650;
-  }
-  .navlinks::before {
-    content: '';
-    width: calc(100% / 3);
-    height: 62px;
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform: translateX(calc(var(--current, 0) * 100%));
-    background: var(--tint);
-    border-top: 2px solid var(--accent);
-    opacity: 0;
-  }
-  .navlinks.hasCurrent::before {
-    opacity: 1;
-  }
   body {
     padding-bottom: calc(66px + env(safe-area-inset-bottom));
   }
@@ -625,18 +590,9 @@
   #elapsedArc {
     transition: stroke-dashoffset 0.65s ease;
   }
-  .navlinks::before {
-    transition:
-      opacity 0.2s,
-      transform 0.33s cubic-bezier(0.2, 0.8, 0.25, 1);
-  }
-  .navlinks a svg,
   .modelButton svg,
   .photoOpen img {
     transition: transform 0.28s ease;
-  }
-  .navlinks a[aria-current] svg {
-    transform: translateY(-2px);
   }
   #chart .caption,
   .track,
